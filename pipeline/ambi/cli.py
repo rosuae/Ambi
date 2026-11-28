@@ -5,6 +5,7 @@
   python -m ambi.cli chips --id kh-001 [--orbit asc|desc|both]       # download monthly S1 chips (batch job, cached)
   python -m ambi.cli analyze --id kh-001                    # contrast curves, key stages, plot -> cache/plots/kh-001.png
   python -m ambi.cli radar-composite [ids...]               # R/G/B = before/destroyed/now PNG -> web/public/data/radar/
+  python -m ambi.cli district-export                        # cached area chip -> web/public/data/district/
 """
 from __future__ import annotations
 
@@ -217,6 +218,22 @@ def cmd_locate(args, cfg):
     print(f"\n{sum(1 for o in out if o['lat'])}/{len(out)} geocoded, {sum(o['footprint'] for o in out)} with footprint -> {path}")
 
 
+# file names of cached area chips are historical: name the place honestly here
+AREA_NAMES = {"saltivka_north": "North-east Kharkiv (Velyka Danylivka, mostly private houses)"}
+
+
+def cmd_district_export(args, cfg):
+    from .cdse import CACHE_S1
+    from .chips import load_chip
+    from .district_export import export
+
+    chip, crs = load_chip(CACHE_S1 / f"area_{args.area}_{args.orbit}.nc")
+    out = PIPELINE_DIR.parent / "web" / "public" / "data" / "district"
+    name = args.name or AREA_NAMES.get(args.area, args.area)
+    export(chip, crs, cfg.event_date, cfg.baseline_months, out, name, args.orbit)
+    print(f"district scan written to {out}")
+
+
 def cmd_mock_export(args, cfg):
     from .mock import build_mock
 
@@ -291,6 +308,10 @@ def main():
     er.add_argument("ids", nargs="*")
     rc = sub.add_parser("radar-composite", help="R/G/B = before/destroyed/now VV PNG per building in projects.geojson")
     rc.add_argument("ids", nargs="*", help="limit to these ids (default: every building with a cached chip)")
+    de = sub.add_parser("district-export")
+    de.add_argument("--area", default="saltivka_north", help="cached chip cache/s1/area_<area>_<orbit>.nc")
+    de.add_argument("--orbit", choices=["asc", "desc"], default="asc")
+    de.add_argument("--name", help="place name shown in the UI (default: known name for --area, else the area id)")
     me = sub.add_parser("mock-export")
     me.add_argument("--n", type=int, default=5)
     args = p.parse_args()
@@ -299,7 +320,8 @@ def main():
      "dream-scan": cmd_dream_scan, "locate": cmd_locate,
      "mock-export": cmd_mock_export, "s2": cmd_s2,
      "export-real": cmd_export_real, "projects": cmd_projects,
-     "radar-composite": cmd_radar_composite}[args.cmd](args, cfg)
+     "radar-composite": cmd_radar_composite,
+     "district-export": cmd_district_export}[args.cmd](args, cfg)
 
 
 if __name__ == "__main__":

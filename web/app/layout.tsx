@@ -18,6 +18,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <nav className="flex gap-4 text-sm text-muted">
             <Link href="/" className="hover:text-foreground">Map</Link>
             <Link href="/queue" className="hover:text-foreground">Inspector queue</Link>
+            <Link href="/district" className="hover:text-foreground">District scan</Link>
           </nav>
           <span className="ml-auto text-xs text-muted">Copernicus Sentinel-1 · Sentinel-2 · Galileo</span>
         </header>

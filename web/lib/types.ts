@@ -86,3 +86,36 @@ export type Composite = {
   boundsLonLat: [[number, number], [number, number]];
   note: string;
 };
+
+// District scan (/district): written by `python -m ambi.cli district-export`.
+export type DistrictCluster = {
+  id: number;
+  n_px: number;
+  lon: number;
+  lat: number;
+  loss_month: string;         // "YYYY-MM"
+  loss_depth_z: number;
+  recovered_share: number;    // 0..1 of the cluster's pixels
+  recovery_month: string | null;
+  fill: number;               // share of the bounding box covered by the cluster's pixels
+  confidence: "high" | "low";
+};
+
+export type DistrictCollection = {
+  type: "FeatureCollection";
+  features: { type: "Feature"; geometry: GeoJSON.Polygon | GeoJSON.MultiPolygon; properties: DistrictCluster }[];
+};
+
+export type DistrictSummary = {
+  name: string;
+  orbit: "asc" | "desc";
+  bbox: [number, number, number, number];
+  months: [string, string];
+  nMonths: number;
+  eventDate: string;
+  baselineMonths: number;
+  clusters: number;
+  highConfidence: number;
+  recovered: number;
+  rule: { months: number; depthZ: number; fill: number };
+};

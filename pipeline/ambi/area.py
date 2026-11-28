@@ -90,7 +90,7 @@ def scan(chip: xr.DataArray, crs: CRS, event: date, baseline_months: int = 12, l
         clusters.append(Cluster(lab, int(m.sum()), round(lon, 6), round(lat, 6), str(months[li]),
                                 round(float(np.median(depth[m])), 2), round(share, 2), rmonth))
     clusters.sort(key=lambda c: -c.n_px)
-    return clusters, loss_idx, rec_idx, months
+    return clusters, loss_idx, rec_idx, months, labels  # labels: pixel -> Cluster.id (0 = none)
 
 
 def save(clusters: list[Cluster], path: Path) -> None:
