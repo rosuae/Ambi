@@ -1,0 +1,151 @@
+{
+ "entry": {
+  "id": "dream-200923-46320640",
+  "name": "Капітальний ремонт з усунення аварій у Комунальному закладі «Харківська загальноосвітня школа І-ІІІ ступенів № 124 Харківської міської ради Харківської області»",
+  "shortName": "ШКОЛА №124",
+  "source": "DREAM",
+  "country": "UA",
+  "city": "Kharkiv",
+  "lon": 36.347292,
+  "lat": 50.025397,
+  "state": "none",
+  "riskScore": 1.0,
+  "confidence": "high",
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "budget": 10680600.0,
+  "currency": "UAH",
+  "paidShare": 1.0,
+  "extentShare": null,
+  "heightM": 12.0,
+  "paid": 10680600.0,
+  "expectedProgress": 1.0,
+  "observedProgress": 0.0,
+  "daysNoActivity": 1165,
+  "confidenceReason": null,
+  "assets": {
+   "series": true,
+   "grid": true,
+   "s2": false,
+   "radar": true
+  }
+ },
+ "project": {
+  "id": "dream-200923-46320640",
+  "source": "DREAM",
+  "name": "Капітальний ремонт з усунення аварій у Комунальному закладі «Харківська загальноосвітня школа І-ІІІ ступенів № 124 Харківської міської ради Харківської області»",
+  "country": "UA",
+  "city": "Kharkiv",
+  "category": "school",
+  "budgetEur": 10680600.0,
+  "paidEur": 10680600.0,
+  "paidNote": "assumed on schedule (no payments published in DREAM)",
+  "currency": "UAH",
+  "plannedStart": "2023-09-20",
+  "plannedEnd": "2024-05-20",
+  "declaredStatus": "active:approved",
+  "heightM": 12.0,
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "state": "none",
+  "observedProgress": 0.0,
+  "expectedProgress": 1.0,
+  "daysNoActivity": 1165,
+  "riskScore": 1.0,
+  "confidence": "high",
+  "evidence": [
+   {
+    "check": "s1_asc",
+    "result": "confirms",
+    "detail": "this orbit says: none"
+   },
+   {
+    "check": "s1_desc",
+    "result": "inconclusive",
+    "detail": "not enough radar data on this orbit"
+   }
+  ],
+  "damage": {
+   "extentShare": null,
+   "dropDb": -1.38,
+   "bothOrbits": false
+  }
+ },
+ "footprint": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     36.3469323,
+     50.0254628
+    ],
+    [
+     36.3468728,
+     50.0254839
+    ],
+    [
+     36.3469547,
+     50.025579
+    ],
+    [
+     36.3470142,
+     50.0255578
+    ],
+    [
+     36.3472224,
+     50.0257993
+    ],
+    [
+     36.3473698,
+     50.0257469
+    ],
+    [
+     36.3471616,
+     50.0255053
+    ],
+    [
+     36.3475043,
+     50.0253834
+    ],
+    [
+     36.3477076,
+     50.0256193
+    ],
+    [
+     36.3478714,
+     50.025561
+    ],
+    [
+     36.3473772,
+     50.0249878
+    ],
+    [
+     36.3472134,
+     50.025046
+    ],
+    [
+     36.3474223,
+     50.0252884
+    ],
+    [
+     36.3470797,
+     50.0254103
+    ],
+    [
+     36.3468752,
+     50.0251732
+    ],
+    [
+     36.3467278,
+     50.0252256
+    ],
+    [
+     36.3469323,
+     50.0254628
+    ]
+   ]
+  ]
+ }
+}

@@ -1,0 +1,147 @@
+{
+ "entry": {
+  "id": "known-kharkiv-oda",
+  "name": "Kharkiv Regional State Administration, Sumska 64 — right wing destroyed 1 Mar 2022 (reference, not a register project)",
+  "shortName": "KHARKIV ODA",
+  "source": "Public reporting (not in a register)",
+  "country": "UA",
+  "city": "Kharkiv",
+  "lon": 36.236388,
+  "lat": 50.004192,
+  "state": "none",
+  "riskScore": 0.0,
+  "confidence": "high",
+  "keyStages": {
+   "before": "2022-01",
+   "destroyed": "2022-03"
+  },
+  "budget": 0,
+  "currency": "UAH",
+  "paidShare": null,
+  "extentShare": 0.72,
+  "heightM": 18.0,
+  "paid": 0,
+  "expectedProgress": null,
+  "observedProgress": 0.0,
+  "daysNoActivity": 1733,
+  "confidenceReason": null,
+  "assets": {
+   "series": true,
+   "grid": true,
+   "s2": true,
+   "radar": true
+  }
+ },
+ "project": {
+  "id": "known-kharkiv-oda",
+  "source": "Public reporting (not in a register)",
+  "name": "Kharkiv Regional State Administration, Sumska 64 — right wing destroyed 1 Mar 2022 (reference, not a register project)",
+  "country": "UA",
+  "city": "Kharkiv",
+  "category": "admin",
+  "budgetEur": 0.0,
+  "paidEur": 0.0,
+  "paidNote": "no register data",
+  "currency": "UAH",
+  "declaredStatus": "not in a register: destroyed 2022-03-01, roof covered Sep 2022, not rebuilt",
+  "heightM": 18.0,
+  "keyStages": {
+   "before": "2022-01",
+   "destroyed": "2022-03"
+  },
+  "destroyedWindow": [
+   "2022-02-01",
+   "2022-03-31"
+  ],
+  "state": "none",
+  "observedProgress": 0.0,
+  "expectedProgress": 0.0,
+  "daysNoActivity": 1733,
+  "riskScore": 0.0,
+  "confidence": "high",
+  "evidence": [
+   {
+    "check": "s1_asc",
+    "result": "confirms",
+    "detail": "this orbit says: none"
+   },
+   {
+    "check": "s1_desc",
+    "result": "confirms",
+    "detail": "this orbit says: none"
+   }
+  ],
+  "damage": {
+   "extentShare": 0.72,
+   "dropDb": -2.79,
+   "bothOrbits": true
+  }
+ },
+ "footprint": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     36.2361261,
+     50.0038972
+    ],
+    [
+     36.2366926,
+     50.0038178
+    ],
+    [
+     36.2368557,
+     50.003795
+    ],
+    [
+     36.2369109,
+     50.003958
+    ],
+    [
+     36.2363399,
+     50.0040379
+    ],
+    [
+     36.2363757,
+     50.0041437
+    ],
+    [
+     36.2365261,
+     50.0041226
+    ],
+    [
+     36.2365713,
+     50.0042559
+    ],
+    [
+     36.2364072,
+     50.0042789
+    ],
+    [
+     36.2364388,
+     50.004372
+    ],
+    [
+     36.2370124,
+     50.0042916
+    ],
+    [
+     36.2370611,
+     50.0044353
+    ],
+    [
+     36.2363428,
+     50.004536
+    ],
+    [
+     36.2362426,
+     50.0042407
+    ],
+    [
+     36.2361261,
+     50.0038972
+    ]
+   ]
+  ]
+ }
+}

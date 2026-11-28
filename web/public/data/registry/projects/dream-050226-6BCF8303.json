@@ -1,0 +1,198 @@
+{
+ "entry": {
+  "id": "dream-050226-6BCF8303",
+  "name": "Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку ОСББ «Віденський Будинок» по вул. Кричевського, 42 в м. Харків",
+  "shortName": "КРИЧЕВСЬКОГО 42",
+  "source": "DREAM",
+  "country": "UA",
+  "city": "Kharkiv",
+  "lon": 36.342939,
+  "lat": 50.041133,
+  "state": "none",
+  "riskScore": 0.0,
+  "confidence": "high",
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "budget": 87020503.0,
+  "currency": "UAH",
+  "paidShare": 0.0,
+  "extentShare": null,
+  "heightM": null,
+  "paid": 0,
+  "expectedProgress": 0.455,
+  "observedProgress": 0.0,
+  "daysNoActivity": 250,
+  "confidenceReason": null,
+  "assets": {
+   "series": true,
+   "grid": true,
+   "s2": false,
+   "radar": true
+  }
+ },
+ "project": {
+  "id": "dream-050226-6BCF8303",
+  "source": "DREAM",
+  "name": "Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку ОСББ «Віденський Будинок» по вул. Кричевського, 42 в м. Харків",
+  "country": "UA",
+  "city": "Kharkiv",
+  "category": "housing",
+  "budgetEur": 87020503.0,
+  "paidEur": 0.0,
+  "paidNote": "none published; not yet approved in DREAM, so none assumed",
+  "currency": "UAH",
+  "plannedStart": "2026-03-23",
+  "plannedEnd": "2027-09-23",
+  "declaredStatus": "pending:defined",
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "state": "none",
+  "observedProgress": 0.0,
+  "expectedProgress": 0.455,
+  "daysNoActivity": 250,
+  "riskScore": 0.0,
+  "confidence": "high",
+  "evidence": [
+   {
+    "check": "s1_asc",
+    "result": "confirms",
+    "detail": "this orbit says: none"
+   },
+   {
+    "check": "s1_desc",
+    "result": "inconclusive",
+    "detail": "not enough radar data on this orbit"
+   }
+  ],
+  "damage": {
+   "extentShare": null,
+   "dropDb": -0.9,
+   "bothOrbits": false
+  }
+ },
+ "footprint": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     36.342421,
+     50.040971
+    ],
+    [
+     36.3424228,
+     50.0410487
+    ],
+    [
+     36.3423507,
+     50.0410494
+    ],
+    [
+     36.3423539,
+     50.041189
+    ],
+    [
+     36.3426086,
+     50.0411866
+    ],
+    [
+     36.3426061,
+     50.0410788
+    ],
+    [
+     36.3428057,
+     50.0410769
+    ],
+    [
+     36.3428084,
+     50.0411948
+    ],
+    [
+     36.3428429,
+     50.0411945
+    ],
+    [
+     36.3428454,
+     50.0413064
+    ],
+    [
+     36.3427143,
+     50.0413076
+    ],
+    [
+     36.3427175,
+     50.0414439
+    ],
+    [
+     36.3431295,
+     50.04144
+    ],
+    [
+     36.3431264,
+     50.0413038
+    ],
+    [
+     36.3429654,
+     50.0413053
+    ],
+    [
+     36.3429629,
+     50.0411934
+    ],
+    [
+     36.3430722,
+     50.0411924
+    ],
+    [
+     36.3430689,
+     50.0410509
+    ],
+    [
+     36.3428866,
+     50.0410526
+    ],
+    [
+     36.3428848,
+     50.0409743
+    ],
+    [
+     36.3430752,
+     50.0409725
+    ],
+    [
+     36.3430719,
+     50.040831
+    ],
+    [
+     36.3428082,
+     50.0408335
+    ],
+    [
+     36.3428108,
+     50.0409479
+    ],
+    [
+     36.342617,
+     50.0409498
+    ],
+    [
+     36.3426144,
+     50.0408324
+    ],
+    [
+     36.3423539,
+     50.0408349
+    ],
+    [
+     36.342357,
+     50.0409716
+    ],
+    [
+     36.342421,
+     50.040971
+    ]
+   ]
+  ]
+ }
+}
