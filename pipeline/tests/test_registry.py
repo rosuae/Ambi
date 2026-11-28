@@ -42,6 +42,9 @@ def test_registry_entries_assets_and_detail(tmp_path):
     assert (a["heightM"], a["paid"], a["expectedProgress"], a["confidenceReason"]) == (27.0, 40.0, 1.0, None)
     assert (b["heightM"], b["paid"], b["expectedProgress"], b["confidenceReason"]) == (None, 5.0, None, "one orbit")
     assert (a["observedProgress"], a["daysNoActivity"]) == (0.0, 10)
+    fp = json.loads((tmp_path / "registry" / "footprints.geojson").read_text())
+    assert [f["properties"] for f in fp["features"]] == [{"id": e["id"]} for e in idx["projects"]]
+    assert fp["features"][0]["geometry"]["coordinates"] == [L_SHAPE]
     detail = json.loads((tmp_path / "registry" / "projects" / "a.json").read_text())
     assert detail["entry"] == a and detail["project"]["id"] == "a" and detail["footprint"]["type"] == "Polygon"
 

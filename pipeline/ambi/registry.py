@@ -92,5 +92,9 @@ def build_index(data: Path = WEB_DATA) -> dict:
             stale.unlink()
     for d in details:
         (out / f"{d['entry']['id']}.json").write_text(json.dumps(d, ensure_ascii=False, indent=1))
+    # footprint geometry is already in the digest via `details`
+    footprints = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": f["geometry"], "properties": {"id": e["id"]}} for e, f in zip(entries, features)]}
+    (data / "registry" / "footprints.geojson").write_text(json.dumps(footprints))
     (data / "registry" / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1))
     return index
