@@ -185,3 +185,44 @@ def test_showcase_report_upserts_by_key(tmp_path):
     write_showcase_report([row("a", True), row("b", False)], path)
     write_showcase_report([row("b", True)], path)  # subset run
     assert [(r["key"], r["shown"]) for r in csv.DictReader(open(path))] == [("a", "True"), ("b", "True")]
+
+
+def test_real_step_outranks_earlier_gradual_fallback():
+    import numpy as np
+    import pandas as pd
+
+    from ambi.classify import classify_orbits
+
+    cfg, idx = _cfg_idx()
+    rng = np.random.default_rng(4)
+    # A: no single step, a slow slide from 2022-03 (gradual-loss fallback); B: clean -6 dB step at 2022-05
+    a = np.zeros(len(idx))
+    post = idx >= pd.Period("2022-03", "M")
+    a[post] = -np.minimum(1.1 + np.arange(post.sum()) * 0.2, 3.0)
+    b = np.where(idx < pd.Period("2022-05", "M"), 0.0, -6.0) + rng.normal(0, 0.2, len(idx))
+    c, _, per_orbit, main, _ = classify_orbits({"asc": pd.Series(a, index=idx), "desc": pd.Series(b, index=idx)}, cfg)
+    assert per_orbit["asc"].destroyed.gradual and per_orbit["asc"].destroyed.month < per_orbit["desc"].destroyed.month
+    assert main == "desc" and str(c.destroyed.month) == "2022-05"
+
+
+def test_both_orbits_only_when_drops_fall_in_the_same_window():
+    import numpy as np
+    import pandas as pd
+
+    from ambi.classify import build_project
+
+    cfg, idx = _cfg_idx()
+    rng = np.random.default_rng(5)
+    meta = ProjectMeta("x", "manual", "X", "UA", "Dnipro", "housing", 0.0, 0.0, None, None, "-")
+
+    def project(desc_month):
+        asc = np.where(idx < pd.Period("2023-01", "M"), 4.0, 1.0) + rng.normal(0, 0.2, len(idx))
+        desc = np.where(idx < pd.Period(desc_month, "M"), 1.5, -2.0) + rng.normal(0, 0.2, len(idx))
+        contrasts = {"asc": pd.Series(asc, index=idx), "desc": pd.Series(desc, index=idx)}
+        return build_project(meta, contrasts, 30, cfg, date(2026, 11, 1))[0]
+
+    late = project("2024-11")  # Dnipro: desc only drops at the later dismantling
+    assert late.orbit == "asc" and late.damage.both_orbits is False
+    assert "this orbit dates a drop to 2024-11" in late.evidence[1].detail
+    same = project("2023-02")
+    assert same.damage.both_orbits is True and "dates a drop" not in same.evidence[1].detail

@@ -23,6 +23,7 @@ OBSERVED = {"none": 0.0, "construction": 0.5, "stabilised": 1.0}
 class Step:
     month: pd.Period
     shift_db: float
+    gradual: bool = False  # gradual-loss fallback, dated to the first month below: weaker than a real step
 
 
 @dataclass
@@ -115,7 +116,7 @@ def classify_series(s: pd.Series, event_date: date, baseline_months: int, th: Th
         year = v.loc[post_start : post_start + 11]
         if len(year) >= 6 and float(year.median()) <= base_med - th.min_shift_db:
             below = v.loc[post_start:] <= base_med - th.min_shift_db / 2
-            destroyed = Step(below.idxmax(), float(year.median()) - base_med)
+            destroyed = Step(below.idxmax(), float(year.median()) - base_med, gradual=True)
 
     ref_from = destroyed.month if destroyed else post_start
     ref = float(v.loc[ref_from : ref_from + (k - 1)].median())
@@ -246,12 +247,14 @@ def classify_orbits(contrasts: dict[str, pd.Series], cfg: Config):
         if s is not None and len(to_monthly(s)) >= 3 * th.step_window_months
     }
     # Orbits can move in opposite directions (layover, viewing side), so their average can cancel a real
-    # destruction. If an orbit sees a destruction, the verdict follows the orbit that sees it first (a later
-    # drop on the other orbit is the follow-up, e.g. demolition of the ruin); same month: the largest drop.
+    # destruction. If an orbit sees a destruction, the verdict follows a real step over a gradual-loss fallback,
+    # then the orbit that sees it first (a later drop on the other orbit is the follow-up, e.g. demolition of the
+    # ruin), then the largest drop.
     seen = [o for o, oc in per_orbit.items() if oc.destroyed is not None]
     main, helpers = None, []
     if seen:
-        main = min(seen, key=lambda o: (per_orbit[o].destroyed.month, per_orbit[o].destroyed.shift_db))
+        main = min(seen, key=lambda o: (per_orbit[o].destroyed.gradual, per_orbit[o].destroyed.month,
+                                         per_orbit[o].destroyed.shift_db))
         c, overall = per_orbit[main], to_monthly(contrasts[main])
         # New structure can show on one viewing side only: take construction from another orbit if this
         # one sees none after the destruction (state stays "construction": one orbit cannot prove a rebuild).
@@ -267,6 +270,10 @@ def classify_orbits(contrasts: dict[str, pd.Series], cfg: Config):
             helpers = []
 
     return c, overall, per_orbit, main, helpers
+
+
+def _same_window(a: Step, b: Step, th: Thresholds) -> bool:
+    return abs(a.month.ordinal - b.month.ordinal) <= th.step_window_months
 
 
 def build_project(
@@ -294,7 +301,10 @@ def build_project(
             evidence.append(Evidence(check, "confirms", f"new structure from {oc.construction} seen on this orbit"))
         else:
             result = "confirms" if oc.state == c.state else "contradicts"
-            evidence.append(Evidence(check, result, f"this orbit says: {oc.state}"))
+            detail = f"this orbit says: {oc.state}"
+            if orbit != main and oc.destroyed and c.destroyed and not _same_window(oc.destroyed, c.destroyed, th):
+                detail += f"; this orbit dates a drop to {oc.destroyed.month}"
+            evidence.append(Evidence(check, result, detail))
 
     # Confidence
     reasons = []
@@ -334,7 +344,8 @@ def build_project(
     damage = Damage(
         extent_share=extent_share,
         drop_db=drop,
-        both_orbits=len(per_orbit) == 2 and all(o.destroyed is not None for o in per_orbit.values()),
+        both_orbits=len(per_orbit) == 2 and all(o.destroyed is not None for o in per_orbit.values())
+        and _same_window(*(o.destroyed for o in per_orbit.values()), th),
     )
 
     project = Project(
@@ -350,5 +361,6 @@ def build_project(
         confidence_reason="; ".join(reasons) or None,
         evidence=evidence,
         damage=damage,
+        orbit=main,
     )
     return project, c, overall

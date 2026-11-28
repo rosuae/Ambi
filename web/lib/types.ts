@@ -37,6 +37,8 @@ export type Project = {
   evidence: Evidence[];
   damage?: { extentShare?: number; dropDb: number; bothOrbits: boolean };
   images?: Partial<Record<Stage, string>>;
+  /** Sentinel-1 orbit the verdict came from; absent when the orbits were averaged. */
+  orbit?: "asc" | "desc";
   clarity?: Clarity;
   /** Why the pipeline exports this project, e.g. "destroyed 2022-03 (radar)" (pipeline/README.md "Showcase rule"). */
   showcaseReason?: string;

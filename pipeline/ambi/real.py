@@ -12,7 +12,7 @@ from .cdse import chip_path, s2_path
 from .cell_heights import cells_json
 from .chips import load_chip, masks
 from .clarity import clarity, optical_clarity, radar_clarity
-from .classify import build_project, classify_orbits, expected_progress, monthly_index
+from .classify import build_project, expected_progress, monthly_index
 from .config import PIPELINE_DIR, Config
 from .export import grid_json, project_feature, series_json, write_all
 from .features import contrast_series, damage_extent, pixel_zscores
@@ -144,10 +144,11 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
                            "reason": "no radar chips"})
             continue
         meta = metas[pid]
+        # same box and grid for both orbits, so the footprint pixel count does not depend on the orbit
+        project, c, overall = build_project(meta, contrasts, int(next(iter(chips.values()))[2].sum()), cfg, snapshot)
         # pixels, heatmap and damage extent from the orbit the verdict came from (asc when orbits were averaged)
-        main = classify_orbits(contrasts, cfg)[3] or ("asc" if "asc" in chips else "desc")
+        main = project.orbit or ("asc" if "asc" in chips else "desc")
         chip, crs, inside, ring = chips[main]
-        project, c, overall = build_project(meta, contrasts, int(inside.sum()), cfg, snapshot)
         z = pixel_zscores(chip, c.baseline, cfg.thresholds.min_std_db)
         if c.destroyed and project.damage:
             project.damage.extent_share = damage_extent(z, inside, c.destroyed.month, cfg.thresholds.z_damage)

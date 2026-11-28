@@ -96,6 +96,7 @@ type Project = {
   confidenceReason?: string;  // e.g. "footprint < 20 px", "interior works"
   evidence: Evidence[];
   images?: Partial<Record<Stage, string>>;    // P1: /data/img/<id>_<stage>.png
+  orbit?: "asc" | "desc";   // S1 orbit the verdict came from; absent when the orbits were averaged
 };
 ```
 

@@ -90,8 +90,8 @@ def cmd_radar_composite(args, cfg):
     from .real import clean_id
 
     out = WEB_DATA / "radar"
-    stages = {f["properties"]["id"]: f["properties"].get("keyStages") or {}
-              for f in json.loads((WEB_DATA / "projects.geojson").read_text())["features"]}
+    feats = {f["properties"]["id"]: f["properties"] for f in json.loads((WEB_DATA / "projects.geojson").read_text())["features"]}
+    stages = {pid: p.get("keyStages") or {} for pid, p in feats.items()}
     chips = {clean_id(pid): pid for pid in sorted({p.stem.rsplit("_", 1)[0] for p in CACHE_S1.glob("*.nc")})}
     for wid, pid in chips.items():
         if wid not in stages:
@@ -101,9 +101,8 @@ def cmd_radar_composite(args, cfg):
         if args.ids and wid not in args.ids and chips.get(wid) not in args.ids:
             continue
         pid = chips.get(wid)
-        grid = WEB_DATA / "grid" / f"{wid}.json"  # holds the orbit the verdict came from (e.g. Uman: desc only)
-        first = json.loads(grid.read_text()).get("orbit") if grid.exists() else None
-        orbit = next((o for o in (first, "asc", "desc") if o and pid and chip_path(pid, o).exists()), None)
+        # the orbit the verdict came from first (e.g. Uman: desc only)
+        orbit = next((o for o in (feats[wid].get("orbit"), "asc", "desc") if o and pid and chip_path(pid, o).exists()), None)
         if not orbit:
             print(f"skip {wid}: no chip")
             continue
