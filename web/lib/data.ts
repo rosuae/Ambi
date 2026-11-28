@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { DistrictCollection, DistrictSummary, Meta, ProjectCollection } from "./types";
+import type { DistrictCollection, DistrictSummary, Meta } from "./types";
 
 // Everything is a static file under /public/data, written by the pipeline. No server, works offline.
 export async function getJson<T>(path: string): Promise<T> {
@@ -10,17 +10,18 @@ export async function getJson<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-// Map footprints only (geometry); everything else comes from lib/registry.ts.
-export const loadFootprints = () => getJson<ProjectCollection>("/data/projects.geojson");
 export const loadMeta = () => getJson<Meta>("/data/meta.json");
 export const loadDistrict = () =>
   Promise.all([getJson<DistrictSummary>("/data/district/summary.json"), getJson<DistrictCollection>("/data/district/clusters.geojson")]);
 
+/** data is undefined while loading (and after an error); a loader may resolve to null for "absent". */
 export function useData<T>(loader: () => Promise<T>, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
+  const [data, setData] = useState<T | undefined>();
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
+    setData(undefined); // deps changed: never show the previous result
+    setError(null);
     loader()
       .then((d) => alive && setData(d))
       .catch((e: Error) => alive && setError(e.message));

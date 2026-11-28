@@ -26,7 +26,7 @@ export default function RadarComposite({ composite, feature, fitKey }: Props) {
     map.on("load", () => {
       map.addSource("composite", {
         type: "image",
-        url: `/data/radar/${composite.id}_composite.png`,
+        url: `/data/radar/${encodeURIComponent(composite.id)}_composite.png`,
         coordinates: [[w, n], [e, n], [e, s], [w, s]],
       });
       map.addLayer({ id: "composite", type: "raster", source: "composite", paint: { "raster-resampling": "nearest" } });
