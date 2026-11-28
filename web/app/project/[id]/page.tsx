@@ -43,7 +43,7 @@ export default function ProjectPage() {
     if (!printing) return;
     const done = () => setPrinting(false);
     window.addEventListener("afterprint", done);
-    const t = setTimeout(() => window.print(), 800);
+    const t = setTimeout(() => window.print(), 800); // 930 px at 75% zoom = A4 width
     return () => {
       clearTimeout(t);
       window.removeEventListener("afterprint", done);
@@ -68,7 +68,7 @@ export default function ProjectPage() {
 
   return (
     <div className="h-full overflow-y-auto print:h-auto print:overflow-visible">
-      <div className={`mx-auto ${printing ? "w-[700px] py-6 print:py-0" : "max-w-7xl p-6"}`}>
+      <div className={`mx-auto ${printing ? "w-[930px] py-6 print:py-0 print:[zoom:0.75]" : "max-w-7xl p-6"}`}>
         <div className="flex items-center justify-between print:hidden">
           <Link href="/" className="text-sm text-muted hover:text-foreground">← Map</Link>
           <button onClick={() => setPrinting(true)} className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm text-muted hover:text-foreground">
@@ -111,7 +111,7 @@ export default function ProjectPage() {
                   Sentinel-1 radar · {composite && showComposite ? "colour composite" : grid?.months[monthIdx]}
                 </span>
                 {composite && (
-                  <div className="absolute right-2 top-2 flex rounded-md bg-black/70 p-0.5 text-xs print:hidden">
+                  <div className="absolute left-2 top-9 flex rounded-md bg-black/70 p-0.5 text-xs print:hidden">
                     {[false, true].map((c) => (
                       <button
                         key={String(c)}
@@ -146,7 +146,7 @@ export default function ProjectPage() {
                   {l.label}
                 </span>
               ))}
-              <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border-2 border-white" /> building footprint</span>
+              <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border-2 border-white print:border-black" /> building footprint</span>
             </div>
             )}
             {grid && !printing && <StageSlider months={grid.months} value={monthIdx} onChange={onChange} stages={p.keyStages} />}
@@ -154,7 +154,7 @@ export default function ProjectPage() {
 
           <aside className={`text-sm ${printing ? "grid grid-cols-2 gap-6" : "space-y-5"}`}>
             <div className="space-y-3">
-            <dl className="grid grid-cols-2 gap-4">
+            <dl className={`grid gap-4 ${printing ? "grid-cols-3" : "grid-cols-2"}`}>
               <div><dt className="text-muted">Budget</dt><dd className="text-base">{money(p.budgetEur, p.currency)}</dd></div>
               <div><dt className="text-muted">Paid</dt><dd className="text-base">{money(p.paidEur, p.currency)}</dd>{p.paidNote && <dd className="text-xs text-muted">{p.paidNote}</dd>}</div>
               <div><dt className="text-muted">Plan says</dt><dd className="text-base">{pct(p.expectedProgress)}</dd></div>
