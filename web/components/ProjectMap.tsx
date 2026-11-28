@@ -26,9 +26,16 @@ export default function ProjectMap({ projects }: { projects: ProjectCollection }
       ];
       map.addLayer({ id: "fill", type: "fill", source: "projects", paint: { "fill-color": color, "fill-opacity": 0.75 } });
       map.addLayer({ id: "outline", type: "line", source: "projects", paint: { "line-color": color, "line-width": 2 } });
-      // Footprints are tiny at city zoom: a dot per project keeps them findable.
+      // Footprints are tiny at city zoom: a dot per project keeps them findable. Dots come from a point
+      // per project: tiny polygons are simplified away at country zoom, and their vertices with them.
+      const centers = projects.features.map((f) => {
+        const ring = f.geometry.coordinates[0] as [number, number][];
+        const c = ring.reduce(([x, y], [a, b]) => [x + a / ring.length, y + b / ring.length], [0, 0]);
+        return { type: "Feature" as const, properties: f.properties, geometry: { type: "Point" as const, coordinates: c } };
+      });
+      map.addSource("centers", { type: "geojson", data: { type: "FeatureCollection", features: centers } });
       map.addLayer({
-        id: "dots", type: "circle", source: "projects", maxzoom: 15,
+        id: "dots", type: "circle", source: "centers", maxzoom: 15,
         paint: { "circle-color": color, "circle-radius": 6, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 },
       });
 
