@@ -1,13 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
+import CityMap from "@/components/CityMap";
 import StateBadge from "@/components/StateBadge";
 import { loadMeta, loadProjects, useData } from "@/lib/data";
 import { STATE_COLOR, STATE_LABEL } from "@/lib/format";
 import type { State } from "@/lib/types";
-
-const ProjectMap = dynamic(() => import("@/components/ProjectMap"), { ssr: false });
 
 export default function MapPage() {
   const { data: projects, error } = useData(loadProjects);
@@ -50,7 +48,7 @@ export default function MapPage() {
         </ul>
       </aside>
       <section className="relative flex-1">
-        <ProjectMap projects={projects} />
+        <CityMap projects={projects} />
       </section>
     </div>
   );
