@@ -187,7 +187,7 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
                 + validation_note(states),
         "snapshotDate": snapshot.isoformat(),
         "context": {"name": cfg.context, "eventDate": cfg.event_date.isoformat(), "baselineMonths": cfg.baseline_months},
-        "city": ", ".join(dict.fromkeys(m.city for m, *_ in states.values())),
+        "city": ", ".join(dict.fromkeys(f["properties"]["city"] for f in features)),
         "validation": validation(states),
     }, timelines=timelines)
     write_showcase_report(report)
