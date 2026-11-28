@@ -106,6 +106,7 @@ export default function ProjectPage() {
           <span>risk {p.riskScore.toFixed(2)}</span>
           {meta?.mock ? <span className="text-amber-400">mock radar data</span> : <span className="text-emerald-400">real Copernicus data</span>}
         </div>
+        {p.showcaseReason && <p className="mt-1.5 text-sm text-muted">Satellite saw: <span className="text-foreground">{p.showcaseReason}</span></p>}
 
         <div className={`grid ${printing ? "mt-4 gap-4" : "mt-6 gap-6 xl:grid-cols-[1fr_300px]"}`}>
           <section className="space-y-4">

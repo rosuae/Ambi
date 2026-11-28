@@ -27,6 +27,7 @@ class Thresholds:
     min_footprint_pixels: int = 20
     min_coverage: float = 0.6
     no_activity_cap_days: int = 90
+    showcase_min_optical: float = 0.5
 
 
 @dataclass(frozen=True)

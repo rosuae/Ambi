@@ -85,7 +85,7 @@ def cmd_s2(args, cfg):
 def cmd_radar_composite(args, cfg):
     from .cdse import CACHE_S1, chip_path
     from .chips import load_chip
-    from .export import WEB_DATA
+    from .export import WEB_DATA, remove_stale_composites
     from .radar_composite import write_composite
     from .real import clean_id
 
@@ -96,10 +96,7 @@ def cmd_radar_composite(args, cfg):
     for wid, pid in chips.items():
         if wid not in stages:
             print(f"skip {pid}: not in projects.geojson")
-    for f in out.glob("*_composite.*"):
-        if f.name.split("_composite.")[0] not in stages:
-            print(f"remove stale {f.name}")
-            f.unlink()
+    remove_stale_composites(out, set(stages))
     for wid, st in stages.items():
         if args.ids and wid not in args.ids and chips.get(wid) not in args.ids:
             continue

@@ -103,10 +103,32 @@ def read_projects(path=PROJECTS_CSV) -> list[tuple[str, ProjectMeta]]:
     return out
 
 
+SHOWCASE_STAGES = ("destroyed", "construction", "rebuilt")
+SHOWCASE_CSV = PIPELINE_DIR / "data" / "showcase.csv"
+
+
+def post_event_stages(key_stages: dict, event_month: str) -> list[str]:
+    # monthly data: a stage in the event month itself counts (it cannot be placed before/after the event day)
+    return [f"{st} {m}" for st, m in key_stages.items() if st in SHOWCASE_STAGES and m >= event_month]
+
+
+def showcase_reason(key_stages: dict, clarity: dict, event_month: str, min_optical: float) -> str | None:
+    """Why the project is worth showing (README "Showcase rule"), or None: a radar stage dated on/after the event
+    month, else a clear photo change (optical clarity >= min_optical) dated strictly after the event month."""
+    if radar := post_event_stages(key_stages, event_month):
+        return ", ".join(radar) + " (radar)"
+    month = clarity.get("month")
+    # strictly after: frames around the event month cannot tell a pre-invasion change from a post-invasion one
+    if clarity.get("optical", 0) >= min_optical and month and month > event_month:
+        return f"photo change {month} (inspector case)"
+    return None
+
+
 def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
     """Export the given keys from data/projects.csv (all rows if ids is empty)."""
     metas = dict(read_projects())
-    features, series, grids, cells, done, states = [], [], [], [], [], {}
+    features, series, grids, cells, done, states, report = [], [], [], [], [], {}, []
+    event_month = cfg.event_date.strftime("%Y-%m")
     for pid in ids or list(metas):
         poly, props = load_footprint(pid)
         contrasts, chips = {}, {}
@@ -118,6 +140,8 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
                 chips[orbit] = (chip, crs, inside, ring)
         if not contrasts:
             print(f"{pid}: no radar chips, skipped")
+            report.append({"key": pid, "id": clean_id(pid), "name": metas[pid].name, "shown": False,
+                           "reason": "no radar chips"})
             continue
         meta = metas[pid]
         # pixels, heatmap and damage extent from the orbit the verdict came from (asc when orbits were averaged)
@@ -128,20 +152,34 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         if c.destroyed and project.damage:
             project.damage.extent_share = damage_extent(z, inside, c.destroyed.month, cfg.thresholds.z_damage)
         feature = project_feature(project, poly)
-        radar, m = radar_clarity(contrasts, project.key_stages, 2 * cfg.thresholds.step_window_months)
+        k = 2 * cfg.thresholds.step_window_months
+        radar, m = radar_clarity(contrasts, project.key_stages, k)
         s2 = None
         if s2_path(pid).exists():
             ds = load_s2(pid)
             s2 = (ds, *pick_frames(ds))
-        optical = optical_clarity(s2[0], s2[1], poly, m) if s2 else 0.0
-        feature["properties"]["clarity"] = clarity(radar, optical, m)
+        if not post_event_stages(project.key_stages, event_month):
+            # no radar stage after the event: look at the photos at radar's biggest post-event step (one month, so
+            # no max-over-months inflation); radar 0 since it dated nothing there, and the exported clarity is the
+            # one the showcase rule used
+            radar, m = 0.0, radar_clarity(contrasts, {}, k, since=pd.Period(event_month, "M"))[1]
+        cl = clarity(radar, optical_clarity(s2[0], s2[1], poly, m) if s2 else 0.0, m)
+        feature["properties"]["clarity"] = cl
+        states[pid] = (meta, project.state, "destroyed" in project.key_stages)  # validation counts every analysed project
+        reason = showcase_reason(project.key_stages, cl, event_month, cfg.thresholds.showcase_min_optical)
+        report.append({"key": pid, "id": meta.id, "name": meta.name, "shown": bool(reason),
+                       "reason": reason or f"nothing seen after {event_month}: stages {project.key_stages}, "
+                                           f"photo clarity {cl['optical']} at {cl['month']}"})
+        print(f"{meta.id:24} {'SHOW' if reason else 'drop':4} {report[-1]['reason']}")
+        if not reason:
+            continue
+        feature["properties"]["showcaseReason"] = reason
         features.append(feature)
         series.append(series_json(meta.id, c, contrasts, None, monthly_index(overall, c, cfg.thresholds)))
         grids.append(grid_json(meta.id, main, z, crs, inside, ring))
         if cj := cells_json(meta.id, z, poly, crs, project.key_stages):
             cells.append(cj)
         done.append((pid, meta.id, poly, s2))
-        states[pid] = (meta, project.state, "destroyed" in project.key_stages)
         print(f"{meta.id:24} {project.state:12} clarity {feature['properties']['clarity']} stages {project.key_stages}")
 
     def timelines(out):
@@ -163,10 +201,21 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
                 + validation_note(states),
         "snapshotDate": snapshot.isoformat(),
         "context": {"name": cfg.context, "eventDate": cfg.event_date.isoformat(), "baselineMonths": cfg.baseline_months},
-        "city": ", ".join(dict.fromkeys(m.city for m, *_ in states.values())),
+        "city": ", ".join(dict.fromkeys(f["properties"]["city"] for f in features)),
         "validation": validation(states),
     }, timelines=timelines, cells=cells)
-    print(f"written to {out}")
+    write_showcase_report(report)
+    print(f"written to {out}; {len(features)} of {len(report)} analysed projects shown, report in {SHOWCASE_CSV}")
+
+
+def write_showcase_report(rows: list[dict], path=SHOWCASE_CSV) -> None:
+    """Upsert by key, so a subset run (export-real <ids>) keeps the other projects' rows."""
+    old = {r["key"]: r for r in csv.DictReader(open(path))} if path.exists() else {}
+    rows = list((old | {r["key"]: r for r in rows}).values())
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["key", "id", "name", "shown", "reason"])
+        w.writeheader()
+        w.writerows(rows)
 
 
 FINISHED = ("complete",)  # DREAM internal.status values meaning the register calls the project finished
@@ -187,7 +236,7 @@ def validation(states: dict) -> dict:
 
 def validation_note(states: dict) -> str:
     v = validation(states)
-    s = (f"Validation: {v['finished']} of {len(states)} exported projects are declared finished in the register "
+    s = (f"Validation: {v['finished']} of {len(states)} analysed projects are declared finished in the register "
          f"({v['confirmed']} confirmed by satellite).")
     scan_path = PIPELINE_DIR / "data" / "dream_kharkiv.json"
     if scan_path.exists():

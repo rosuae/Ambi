@@ -82,6 +82,13 @@ def project_feature(project: Project, footprint: Polygon) -> dict:
     return {"type": "Feature", "geometry": mapping(footprint), "properties": project.to_dict()}
 
 
+def remove_stale_composites(radar: Path, ids: set[str]) -> None:
+    for f in radar.glob("*_composite.*"):  # glob of a missing dir yields nothing
+        if f.name.split("_composite.")[0] not in ids:
+            print(f"remove stale {f.name}")
+            f.unlink()
+
+
 def write_all(features: list[dict], series: list[dict], grids: list[dict], meta: dict, out: Path = WEB_DATA,
               images: dict[str, Path] | None = None,
               timelines: Callable[[Path], Iterable[dict]] | None = None, cells: list[dict] | None = None) -> Path:
@@ -104,6 +111,7 @@ def write_all(features: list[dict], series: list[dict], grids: list[dict], meta:
     for name, src in (images or {}).items():
         shutil.copy(src, out / "img" / name)
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2))
+    remove_stale_composites(out / "radar", {f["properties"]["id"] for f in features})  # radar-composite fills the rest
     from .registry import build_index  # registry imports WEB_DATA from here
 
     idx = build_index(out)
