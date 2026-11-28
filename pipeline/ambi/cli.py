@@ -4,6 +4,7 @@
   python -m ambi.cli footprint --id kh-001 --lat 49.99 --lon 36.23   # OSM footprint (or draw data/footprints/kh-001.geojson)
   python -m ambi.cli chips --id kh-001 [--orbit asc|desc|both]       # download monthly S1 chips (batch job, cached)
   python -m ambi.cli analyze --id kh-001                    # contrast curves, key stages, plot -> cache/plots/kh-001.png
+  python -m ambi.cli district-export                        # cached area chip -> web/public/data/district/
 """
 from __future__ import annotations
 
@@ -173,6 +174,17 @@ def cmd_locate(args, cfg):
     print(f"\n{sum(1 for o in out if o['lat'])}/{len(out)} geocoded, {sum(o['footprint'] for o in out)} with footprint -> {path}")
 
 
+def cmd_district_export(args, cfg):
+    from .cdse import CACHE_S1
+    from .chips import load_chip
+    from .district_export import export
+
+    chip, crs = load_chip(CACHE_S1 / f"area_{args.area}_{args.orbit}.nc")
+    out = PIPELINE_DIR.parent / "web" / "public" / "data" / "district"
+    export(chip, crs, cfg.event_date, cfg.baseline_months, out, args.name, args.orbit)
+    print(f"district scan written to {out}")
+
+
 def cmd_mock_export(args, cfg):
     from .mock import build_mock
 
@@ -243,6 +255,10 @@ def main():
     s2.add_argument("--force", action="store_true")
     er = sub.add_parser("export-real")
     er.add_argument("ids", nargs="+")
+    de = sub.add_parser("district-export")
+    de.add_argument("--area", default="saltivka_north", help="cached chip cache/s1/area_<area>_<orbit>.nc")
+    de.add_argument("--orbit", default="asc")
+    de.add_argument("--name", default="North-east Kharkiv (Velyka Danylivka, mostly private houses)")
     me = sub.add_parser("mock-export")
     me.add_argument("--n", type=int, default=5)
     args = p.parse_args()
@@ -250,7 +266,7 @@ def main():
     {"check": cmd_check, "footprint": cmd_footprint, "chips": cmd_chips, "analyze": cmd_analyze,
      "dream-scan": cmd_dream_scan, "locate": cmd_locate,
      "mock-export": cmd_mock_export, "s2": cmd_s2,
-     "export-real": cmd_export_real}[args.cmd](args, cfg)
+     "export-real": cmd_export_real, "district-export": cmd_district_export}[args.cmd](args, cfg)
 
 
 if __name__ == "__main__":

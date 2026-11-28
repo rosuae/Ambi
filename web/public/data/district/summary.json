@@ -1,0 +1,25 @@
+{
+  "name": "North-east Kharkiv (Velyka Danylivka, mostly private houses)",
+  "orbit": "asc",
+  "bbox": [
+    36.33489,
+    50.04381,
+    36.35279,
+    50.0561
+  ],
+  "months": [
+    "2020-01",
+    "2026-11"
+  ],
+  "nMonths": 83,
+  "eventDate": "2022-02-24",
+  "baselineMonths": 12,
+  "clusters": 65,
+  "highConfidence": 3,
+  "recovered": 4,
+  "rule": {
+    "months": 6,
+    "depthZ": -4.0,
+    "fill": 0.5
+  }
+}
