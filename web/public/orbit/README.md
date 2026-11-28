@@ -9,3 +9,5 @@ Vanilla ES modules, Three.js r160 and IBM Plex fonts vendored in `vendor/`, so i
 - Links: "Full case file" → `/project/<id>`, "Queue inspection" → `/inspect/<id>`, "Enter app" → `/`.
 - Deep links: `#orbit`, `#queue`, `#detail`, `#detail/<id>`. Keys: `1` `2` `3`, `Esc`.
 - `prefers-reduced-motion` pauses the globe auto-orbit, satellite and CSS motion.
+- Case file: `PHOTO | 3D` toggle on the Sentinel-2 panel (`js/building.js`): footprint extruded to `heightProfile.h × entry.heightM`
+  (15 m when unknown, stated in the view), S2 frame of the month as ground; the same slider drives both. `‹ PREV · n/N · NEXT ›` walks the registry order.
