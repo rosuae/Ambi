@@ -21,8 +21,8 @@ export type Project = {
   paidDate?: string;
   paidNote?: string;
   currency?: string;
-  plannedStart: string;
-  plannedEnd: string;
+  plannedStart?: string | null; // null/absent: no register plan (reference buildings)
+  plannedEnd?: string | null;
   declaredStatus: string;
   heightM?: number;
   keyStages: Partial<Record<Stage, string>>;

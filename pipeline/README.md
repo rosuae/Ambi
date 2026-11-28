@@ -65,6 +65,12 @@ Not yet: `sources/`, `footprints.py`, `s1_chips.py`, `export.py`, `run.py` (stag
 - **Risk:** `(paid / budget) × (1 − observed) × min(1, days without activity / 90)`.
 - **Confidence low** if the footprint is small, radar coverage is thin, or the two orbits disagree.
 
+## TODO
+
+- `paid_eur` is frozen when `projects` runs (assumed-on-schedule amounts age); recompute at export time.
+- One `min_shift_db` (2.0) serves both the step rule and the gradual-loss rule; give each its own threshold once
+  more validated buildings exist.
+
 ## Lessons from the team's first real curves (Nov 2026)
 
 - Building 1 (reconstruction completed): no visible drop at the invasion, then a +15 dB jump in Sep 2023 that stays → new roof, dated to the month.

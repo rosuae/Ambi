@@ -7,7 +7,7 @@ Lessons from the team's first real curves (see README):
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 
 import numpy as np
@@ -39,6 +39,7 @@ class SeriesClass:
     state: str
     last_activity: pd.Period | None
     steps: list[Step] = field(default_factory=list)
+    low_from: pd.Period | None = None  # start of the cleared-lot low (demolition after destruction)
 
 
 # ---------- series helpers ----------
@@ -81,7 +82,9 @@ def _baseline(index: pd.PeriodIndex, event: date, months: int) -> tuple[pd.Perio
 
 # ---------- core classification ----------
 
-def classify_series(s: pd.Series, event_date: date, baseline_months: int, th: Thresholds) -> SeriesClass:
+def classify_series(s: pd.Series, event_date: date, baseline_months: int, th: Thresholds,
+                    destroyed_elsewhere: bool = False) -> SeriesClass:
+    """destroyed_elsewhere: another orbit saw this building destroyed, so a cleared-lot low applies here too."""
     v = to_monthly(s)
     k = th.step_window_months
     steps = detect_steps(v, k, th.min_shift_db)
@@ -119,11 +122,18 @@ def classify_series(s: pd.Series, event_date: date, baseline_months: int, th: Th
     post = v.loc[ref_from:]
     # Demolition after the event can push the level lower still: the lowest sustained level (cleared lot)
     # is the reference that construction must rise above.
+    thr = max(th.activity_db, 2 * base_std)
     low_from = ref_from
-    if len(post) >= 6:
-        roll = post.rolling(6).median()
-        if float(roll.min()) < ref:
-            ref, low_from = float(roll.min()), roll.idxmin() - 5  # construction can only start after the low
+    if destroyed is not None or destroyed_elsewhere:
+        # Demolition after a destruction can push the level lower still: the lowest sustained level before
+        # any rise (the cleared lot) is the reference that construction must rise above.
+        rise = post[post - ref > thr]
+        ruin = post.loc[: rise.index[0] - 1] if len(rise) else post
+        if len(ruin) >= 6:
+            roll = ruin.rolling(6).median()
+            end = roll.index.get_loc(roll.idxmin())
+            if float(roll.iloc[end]) < ref:
+                ref, low_from = float(roll.iloc[end]), ruin.index[end - 5]  # positional: months may be missing
     smooth = post.rolling(3, center=True, min_periods=1).median()
 
     # Rebuilt: the last `stable_months` are stable and well above the post-event level.
@@ -144,7 +154,6 @@ def classify_series(s: pd.Series, event_date: date, baseline_months: int, th: Th
                 rebuilt, rebuilt_level = run_start, lvl
 
     # Construction: sustained rise above the post-event level.
-    thr = max(th.activity_db, 2 * base_std)
     construction = None
     elevated = (post - ref) > thr
     run = 0
@@ -174,6 +183,7 @@ def classify_series(s: pd.Series, event_date: date, baseline_months: int, th: Th
         baseline_std=base_std,
         ref_from=ref_from,
         ref_level=ref,
+        low_from=low_from,
         destroyed=destroyed,
         construction=construction,
         rebuilt=rebuilt,
@@ -195,6 +205,8 @@ def monthly_index(s: pd.Series, c: SeriesClass, th: Thresholds) -> list[dict]:
     for m, val in smooth.items():
         if m < c.ref_from:
             idx = 1.0 if c.destroyed else None
+        elif c.low_from is not None and m < c.low_from:
+            idx = 0.0  # ruin, before the cleared-lot low: not progress
         else:
             idx = round(float(np.clip((val - c.ref_level) / span, 0.0, 1.0)), 3)
         out.append({"month": str(m), "index": idx})
@@ -222,8 +234,9 @@ def risk_score(paid: float, budget: float, observed: float, days_no_activity: in
     return paid_share * (1.0 - observed) * min(1.0, days_no_activity / cap)
 
 
-def classify_orbits(contrasts: dict[str, pd.Series], cfg: Config) -> tuple[SeriesClass, pd.Series, dict[str, SeriesClass]]:
-    """Overall verdict + the series it came from + each orbit's own verdict."""
+def classify_orbits(contrasts: dict[str, pd.Series], cfg: Config):
+    """-> (verdict, the series it came from, each orbit's own verdict, the verdict's orbit or None when the
+    orbits were averaged, orbits the construction was borrowed from)."""
     th = cfg.thresholds
     overall = combine_orbits(contrasts)
     c = classify_series(overall, cfg.event_date, cfg.baseline_months, th)
@@ -235,19 +248,24 @@ def classify_orbits(contrasts: dict[str, pd.Series], cfg: Config) -> tuple[Serie
     # Orbits can move in opposite directions (layover, viewing side), so their average can cancel a real
     # destruction. If an orbit sees a destruction, the verdict follows the orbit with the largest drop.
     seen = [o for o, oc in per_orbit.items() if oc.destroyed is not None]
+    main, helpers = None, []
     if seen:
         main = min(seen, key=lambda o: per_orbit[o].destroyed.shift_db)
         c, overall = per_orbit[main], to_monthly(contrasts[main])
         # New structure can show on one viewing side only: take construction from another orbit if this
         # one sees none after the destruction (state stays "construction": one orbit cannot prove a rebuild).
-        later = [oc.construction for o, oc in per_orbit.items()
-                 if o != main and oc.construction is not None and oc.construction > c.destroyed.month]
-        if c.construction is None and later:
-            from dataclasses import replace
+        for o in per_orbit:
+            if o != main and per_orbit[o].destroyed is None:
+                per_orbit[o] = classify_series(contrasts[o], cfg.event_date, cfg.baseline_months, th, True)
+        helpers = [o for o, oc in per_orbit.items()
+                   if o != main and oc.construction is not None and oc.construction > c.destroyed.month]
+        if c.construction is None and helpers:
+            c = replace(c, construction=min(per_orbit[o].construction for o in helpers), state="construction",
+                        last_activity=max(per_orbit[o].last_activity for o in helpers))
+        else:
+            helpers = []
 
-            c = replace(c, construction=min(later), state="construction", last_activity=min(later))
-
-    return c, overall, per_orbit
+    return c, overall, per_orbit, main, helpers
 
 
 def build_project(
@@ -260,7 +278,7 @@ def build_project(
 ) -> tuple[Project, SeriesClass, pd.Series]:
     """contrasts: {"asc": Series, "desc": Series} of monthly building-vs-surroundings dB."""
     th = cfg.thresholds
-    c, overall, per_orbit = classify_orbits(contrasts, cfg)
+    c, overall, per_orbit, main, helpers = classify_orbits(contrasts, cfg)
 
     # Evidence: each orbit's own verdict vs the overall one.
     evidence = []
@@ -269,8 +287,13 @@ def build_project(
             evidence.append(Evidence(check, "inconclusive", "not enough radar data on this orbit"))
             continue
         oc = per_orbit[orbit]
-        result = "confirms" if oc.state == c.state else "contradicts"
-        evidence.append(Evidence(check, result, f"this orbit says: {oc.state}"))
+        if helpers and orbit == main:  # stages split across orbits: each confirms its own part
+            evidence.append(Evidence(check, "confirms", f"destruction {oc.destroyed.month} seen on this orbit"))
+        elif orbit in helpers:
+            evidence.append(Evidence(check, "confirms", f"new structure from {oc.construction} seen on this orbit"))
+        else:
+            result = "confirms" if oc.state == c.state else "contradicts"
+            evidence.append(Evidence(check, result, f"this orbit says: {oc.state}"))
 
     # Confidence
     reasons = []
