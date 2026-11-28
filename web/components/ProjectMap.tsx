@@ -47,7 +47,7 @@ export default function ProjectMap({ projects, footprints, focus, extrude = null
       const centers = projects.map((p) => ({ type: "Feature" as const, properties: p, geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] } }));
       map.addSource("centers", { type: "geojson", data: { type: "FeatureCollection", features: centers } });
       map.addLayer({
-        id: "dots", type: "circle", source: "centers", maxzoom: 15,
+        id: "dots", type: "circle", source: "centers", maxzoom: footprints ? 15 : 24, // no polygons: dots at every zoom
         paint: { "circle-color": color, "circle-radius": 6, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 },
       });
 
