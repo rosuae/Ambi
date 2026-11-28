@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ambi — Orbital verification</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2302060F'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232F8BFF'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='5' fill='none' stroke='%238CC2FF' stroke-width='1.5' transform='rotate(-24 16 16)'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/orbit/css/fonts.css">
+<link rel="stylesheet" href="/orbit/css/style.css">
+<script type="importmap">
+{ "imports": { "three": "/orbit/vendor/three.module.js" } }
+</script>
+</head>
+<body class="booting">
+
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="fx-grid" aria-hidden="true"></div>
+<div class="fx-vignette" aria-hidden="true"></div>
+
+<!-- boot -->
+<div class="boot" id="boot">
+  <div class="boot-inner">
+    <div class="boot-brand"><span class="brand-dot"></span>AMBI</div>
+    <div class="boot-sub">ORBITAL RECONSTRUCTION VERIFICATION</div>
+    <div class="boot-bar"><i></i></div>
+    <div class="boot-status" id="boot-status">ESTABLISHING SATELLITE LINK</div>
+  </div>
+</div>
+
+<header class="hud-top">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-24 12 12)"/></svg>
+    AMBI
+  </div>
+  <div class="mission">RECONSTRUCTION VERIFICATION // MISSION 04-2417</div>
+  <div class="right">
+    <span id="hud-coords">KHARKIV 50.0041N 36.2302E</span>
+    <span class="sep"></span>
+    <span class="led"><i></i>SNAPSHOT 2026-11-28</span>
+  </div>
+</header>
+
+<main class="app">
+
+  <!-- ================= ORBIT ================= -->
+  <section class="view view-orbit is-active" data-view="orbit">
+    <aside class="panel side-panel left-panel">
+      <div class="panel-head"><span>PROJECTS / KHARKIV</span><span id="project-count">02</span></div>
+      <div class="city-block">
+        <span class="k">REGION</span>
+        <div class="city">KHARKIV, UA</div>
+        <div class="city-meta">50.0041N / 36.2302E</div>
+      </div>
+      <div class="project-list" id="project-list"></div>
+      <div class="panel-foot">
+        <span class="status ok"><i></i>LIVE SNAPSHOT</span>
+        <span class="k">DREAM</span>
+      </div>
+    </aside>
+
+    <div class="marker-layer" id="marker-layer">
+      <button class="city-marker" id="city-marker" type="button" aria-label="Open project queue for Kharkiv">
+        <span class="ring r1"></span><span class="ring r2"></span><span class="dot"></span>
+        <span class="city-label"><b>KHARKIV</b><small>02 PROJECTS</small></span>
+      </button>
+    </div>
+
+    <aside class="panel side-panel right-panel" id="telemetry">
+      <div class="panel-head"><span>SELECTED PROJECT</span><span id="tele-state" class="status bad"><i></i>NO ACTIVITY</span></div>
+      <div class="tele-body">
+        <h3 id="tele-name">BUCHMY 36</h3>
+        <p class="tele-address" id="tele-address">вул. Бучми, 36, Харків</p>
+        <div class="tele-grid">
+          <div><span class="k">RISK</span><span class="v" id="tele-risk">0.84</span></div>
+          <div><span class="k">PAID</span><span class="v" id="tele-paid">84%</span></div>
+          <div><span class="k">REGISTER</span><span class="v" id="tele-plan">85%</span></div>
+          <div><span class="k">SATELLITE</span><span class="v red" id="tele-obs">0%</span></div>
+          <div><span class="k">NO ACTIVITY</span><span class="v" id="tele-days">925 D</span></div>
+          <div><span class="k">CONFIDENCE</span><span class="v" id="tele-conf">LOW</span></div>
+        </div>
+        <div class="risk-track"><span id="risk-fill"></span></div>
+        <svg class="spark" id="tele-spark" viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <button class="btn-primary" id="open-file" type="button">OPEN FILE <span>→</span></button>
+      </div>
+      <div class="panel-foot"><span class="k">SOURCE</span><span class="k" id="tele-source">DREAM / S1 / S2</span></div>
+    </aside>
+
+    <div class="orbit-hint">DRAG TO ROTATE <span>/</span> SCROLL TO ZOOM</div>
+  </section>
+
+  <!-- ================= QUEUE ================= -->
+  <section class="view view-queue" data-view="queue">
+    <div class="view-title">
+      <span class="k">INSPECTOR QUEUE / KHARKIV</span>
+      <h2>ORDERED BY RISK.<br>NOT ALPHABETICALLY.</h2>
+    </div>
+    <div class="queue-layout">
+      <div class="queue-main">
+        <div class="queue-list" id="queue-list"></div>
+        <div class="panel queue-foot">
+          <div class="panel-head"><span>NEXT AFTER THE FLAG</span><span>HUMAN IN THE LOOP</span></div>
+          <div class="foot-grid">
+            <div><span class="k">01 / VISIT</span><p>An inspector checks the site and attaches evidence.</p></div>
+            <div><span class="k">02 / CONFIRM</span><p>A person confirms, corrects or dismisses the flag.</p></div>
+            <div><span class="k">03 / LEARN</span><p>The outcome feeds back into the risk model.</p></div>
+          </div>
+        </div>
+      </div>
+      <aside class="panel queue-summary">
+        <div class="panel-head"><span>PORTFOLIO SUMMARY</span><span class="status info"><i></i>2 PROJECTS</span></div>
+        <div class="summary-rows">
+          <div class="summary-row"><span class="k">PRIORITY</span><span class="v red" id="sum-priority">01</span></div>
+          <div class="summary-row"><span class="k">WATCH</span><span class="v amber" id="sum-watch">01</span></div>
+          <div class="summary-row"><span class="k">HIGHEST RISK</span><span class="v" id="sum-risk">0.84</span></div>
+          <div class="summary-row"><span class="k">SNAPSHOT</span><span class="v">2026-11-28</span></div>
+        </div>
+        <div class="formula">
+          <span class="k">RISK</span>
+          <p>paid share × (1 − observed progress) × time without activity</p>
+        </div>
+        <div class="panel-foot"><span class="status bad"><i></i>1 NEEDS A VISIT</span><span class="k">HUMAN CONFIRMS</span></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= DETAIL ================= -->
+  <section class="view view-detail" data-view="detail">
+    <header class="detail-head">
+      <button class="btn-ghost" id="detail-back" type="button">← ORBIT</button>
+      <div class="detail-title">
+        <span class="k">CASE FILE / <span id="detail-id">04-2417</span></span>
+        <h2 id="detail-name">BUCHMY 36</h2>
+        <p id="detail-fullname"></p>
+      </div>
+      <div class="detail-status" id="detail-status"></div>
+    </header>
+
+    <div class="detail-grid">
+      <div class="panel imagery-panel">
+        <div class="panel-head"><span>SENTINEL-2 / STAGE VIEW</span><span id="stage-date">2026-10</span></div>
+        <div class="imagery">
+          <img id="stage-a" alt="Satellite view of the project">
+          <img id="stage-b" alt="">
+          <div class="imagery-grid"></div>
+          <div class="reticle"></div>
+          <span class="imagery-tag" id="imagery-tag">10 M / 320 M BOX</span>
+        </div>
+        <div class="filmstrip" id="filmstrip"></div>
+        <input type="range" id="stage-range" min="0" max="11" value="11" aria-label="Satellite timeline">
+        <div class="stage-labels"><span>2020</span><span>2022</span><span>2024</span><span>2026</span></div>
+      </div>
+
+      <div class="panel metrics-panel">
+        <div class="panel-head"><span>REGISTER VS SATELLITE</span><span class="status bad" id="detail-risk">RISK 0.84</span></div>
+        <div class="metric-big">
+          <span class="k">REGISTER SAYS</span>
+          <span class="v amber" id="m-plan">85%</span>
+          <small>planned progress</small>
+        </div>
+        <div class="metric-big">
+          <span class="k">SATELLITE SEES</span>
+          <span class="v red" id="m-obs">0%</span>
+          <small>observed recovery</small>
+        </div>
+        <div class="metric-rows">
+          <div><span class="k">CONTRACT</span><span class="v" id="m-budget">142.8M UAH</span></div>
+          <div><span class="k">PAID</span><span class="v" id="m-paid">120.6M UAH</span></div>
+          <div><span class="k">DAYS NO ACTIVITY</span><span class="v" id="m-days">925</span></div>
+          <div><span class="k">CONFIDENCE</span><span class="v" id="m-conf">LOW</span></div>
+        </div>
+        <div class="confidence-note" id="confidence-note">Footprint has 19 px (&lt; 20). Orbits disagree.</div>
+      </div>
+
+      <div class="panel chart-panel">
+        <div class="panel-head"><span>RADAR CONTRAST / MONTHLY (DB)</span><span class="k">SENTINEL-1 / BOTH ORBITS</span></div>
+        <div class="chart" id="chart"></div>
+      </div>
+
+      <div class="panel verdict-panel">
+        <div class="verdict-copy">
+          <span class="k">RECOMMENDATION</span>
+          <h3>SEND AN INSPECTOR</h3>
+          <p>The register reports progress. The radar does not. This is a reason for a visit, not a finding of guilt.</p>
+        </div>
+        <div class="verdict-actions">
+          <span class="status bad"><i></i><span id="verdict-risk">RISK 0.84</span></span>
+          <button class="btn-danger" id="send-inspector" type="button">QUEUE INSPECTION</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="mission-nav" aria-label="Sections">
+  <button data-nav="orbit" class="on">01 ORBIT</button>
+  <button data-nav="queue">02 QUEUE</button>
+  <button data-nav="detail">03 FILE</button>
+</nav>
+
+<div class="transition" id="transition" aria-hidden="true"><span class="transition-ring"></span></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="/orbit/js/main.js"></script>
+</body>
+</html>

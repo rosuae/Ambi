@@ -1,0 +1,351 @@
+import * as THREE from 'three';
+
+const D2R = Math.PI / 180;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function latLonToVec3(lat, lon, r = 1) {
+  const phi = (90 - lat) * D2R;
+  const theta = lon * D2R;
+  return new THREE.Vector3(
+    r * Math.sin(phi) * Math.sin(theta),
+    r * Math.cos(phi),
+    r * Math.sin(phi) * Math.cos(theta)
+  );
+}
+
+function glowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.22, 'rgba(190,220,255,.85)');
+  g.addColorStop(0.55, 'rgba(90,155,255,.28)');
+  g.addColorStop(1, 'rgba(47,139,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function dotPoints(radius = 1, step = 1.3) {
+  const pos = [];
+  for (let lat = -90; lat <= 90; lat += step) {
+    const phi = (90 - lat) * D2R;
+    const n = Math.max(3, Math.round((360 / step) * Math.sin(phi)));
+    for (let i = 0; i < n; i++) {
+      const theta = (i / n) * Math.PI * 2;
+      pos.push(
+        radius * Math.sin(phi) * Math.sin(theta),
+        radius * Math.cos(phi),
+        radius * Math.sin(phi) * Math.cos(theta)
+      );
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  return geo;
+}
+
+export function createGlobe(canvas, city, onFrame) {
+  const renderer = new THREE.WebGLRenderer({
+    canvas, antialias: true, alpha: true, powerPreference: 'high-performance'
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
+  const clock = new THREE.Clock();
+  const tex = glowTexture();
+
+  /* ---------- stars ---------- */
+  const starCount = 2600;
+  const starPos = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    const r = 9 + Math.random() * 22;
+    const t = Math.random() * Math.PI * 2;
+    const p = Math.acos(2 * Math.random() - 1);
+    starPos[i * 3] = r * Math.sin(p) * Math.cos(t);
+    starPos[i * 3 + 1] = r * Math.cos(p);
+    starPos[i * 3 + 2] = r * Math.sin(p) * Math.sin(t);
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
+    color: 0xC6DCFF, size: 0.035, transparent: true, opacity: 0.65,
+    sizeAttenuation: true, depthWrite: false
+  }));
+  scene.add(stars);
+
+  /* ---------- globe ---------- */
+  const globe = new THREE.Group();
+  scene.add(globe);
+
+  const body = new THREE.Mesh(
+    new THREE.SphereGeometry(0.985, 64, 64),
+    new THREE.MeshBasicMaterial({ color: 0x061020 })
+  );
+  globe.add(body);
+
+  const pointsMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uPixel: { value: Math.min(window.devicePixelRatio || 1, 2) }
+    },
+    vertexShader: `
+      uniform float uPixel;
+      varying float vLit;
+      void main() {
+        vec3 n = normalize(position);
+        float lit = smoothstep(-0.35, 0.82, dot(n, normalize(vec3(-0.55, 0.68, 0.92))));
+        vLit = lit;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = (1.1 + lit * 2.4) * uPixel * (250.0 / max(0.001, -mv.z)) * 0.016;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      varying float vLit;
+      void main() {
+        vec2 c = gl_PointCoord - 0.5;
+        float d = length(c);
+        if (d > 0.5) discard;
+        float soft = smoothstep(0.5, 0.1, d);
+        vec3 col = mix(vec3(0.12, 0.28, 0.58), vec3(0.45, 0.68, 1.0), vLit);
+        gl_FragColor = vec4(col, (0.18 + vLit * 0.9) * soft);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  globe.add(new THREE.Points(dotPoints(1.0, 1.3), pointsMat));
+
+  /* a faint uniform fill closes the polar caps and any seams in the grid */
+  const fillCount = 2200;
+  const fillPos = new Float32Array(fillCount * 3);
+  for (let i = 0; i < fillCount; i++) {
+    const u = Math.random() * 2 - 1;
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.max(0, 1 - u * u));
+    fillPos[i * 3] = Math.cos(a) * r * 1.001;
+    fillPos[i * 3 + 1] = u * 1.001;
+    fillPos[i * 3 + 2] = Math.sin(a) * r * 1.001;
+  }
+  const fillGeo = new THREE.BufferGeometry();
+  fillGeo.setAttribute('position', new THREE.BufferAttribute(fillPos, 3));
+  globe.add(new THREE.Points(fillGeo, new THREE.PointsMaterial({
+    color: 0x4C8FE8, size: 0.006, transparent: true, opacity: 0.55,
+    blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+  })));
+
+  /* atmosphere rim */
+  const atmo = new THREE.Mesh(
+    new THREE.SphereGeometry(1.028, 64, 64),
+    new THREE.ShaderMaterial({
+      vertexShader: `
+        varying vec3 vN;
+        varying vec3 vV;
+        void main() {
+          vN = normalize(normalMatrix * normal);
+          vV = normalize(-(modelViewMatrix * vec4(position, 1.0)).xyz);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        varying vec3 vN;
+        varying vec3 vV;
+        void main() {
+          float rim = pow(1.0 - max(dot(vN, vV), 0.0), 3.0);
+          gl_FragColor = vec4(0.18, 0.55, 1.0, rim * 0.5);
+        }`,
+      transparent: true,
+      side: THREE.BackSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  scene.add(atmo);
+
+  /* halo */
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex, color: 0x2F8BFF, transparent: true, opacity: 0.34,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  halo.scale.set(3.6, 3.6, 1);
+  halo.position.set(0, 0, -0.9);
+  scene.add(halo);
+
+  /* ---------- orbits ---------- */
+  function ellipseRing(rx, ry, tilt, opacity, from = 0, to = Math.PI * 2) {
+    const curve = new THREE.EllipseCurve(0, 0, rx, ry, from, to, false, 0);
+    const pts = curve.getPoints(260).map(p => new THREE.Vector3(p.x, 0, p.y));
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({
+      color: 0x2F8BFF, transparent: true, opacity,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    line.rotation.x = tilt;
+    scene.add(line);
+    return line;
+  }
+
+  ellipseRing(1.52, 1.0, -0.36, 0.30);
+  ellipseRing(1.28, 0.84, 0.55, 0.16);
+  ellipseRing(1.52, 1.0, -0.36, 0.85, 0.9, 2.15);
+
+  const sat = new THREE.Mesh(
+    new THREE.SphereGeometry(0.014, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0xDFEAFF })
+  );
+  const satGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex, color: 0x8CC2FF, transparent: true, opacity: 0.9,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  satGlow.scale.set(0.16, 0.16, 1);
+  scene.add(sat, satGlow);
+
+  /* ---------- city marker ---------- */
+  const cityPos = latLonToVec3(city.lat, city.lon, 1.012);
+  const cityDot = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex, color: 0xBFE0FF, transparent: true, opacity: 0.95,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  cityDot.scale.set(0.11, 0.11, 1);
+  cityDot.position.copy(cityPos);
+  globe.add(cityDot);
+
+  const cityRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.030, 0.035, 48),
+    new THREE.MeshBasicMaterial({
+      color: 0x8CC2FF, transparent: true, opacity: 0.75,
+      side: THREE.DoubleSide, depthWrite: false
+    })
+  );
+  cityRing.position.copy(cityPos);
+  cityRing.lookAt(0, 0, 0);
+  globe.add(cityRing);
+
+  /* ---------- camera orbit ---------- */
+  const view = {
+    theta: city.lon * D2R, phi: (90 - city.lat) * D2R, radius: 4.8,
+    tTheta: city.lon * D2R, tPhi: (90 - city.lat) * D2R, tRadius: 3.95
+  };
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let auto = !reduceMotion;
+  let idle = 0;
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+
+  function focusCity() {
+    view.tTheta = city.lon * D2R;
+    view.tPhi = (90 - city.lat) * D2R;
+    view.tRadius = 2.92;
+    auto = false;
+    idle = 0;
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true;
+    auto = false;
+    idle = 0;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    canvas.setPointerCapture?.(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    view.tTheta -= dx * 0.0045;
+    view.tPhi = clamp(view.tPhi - dy * 0.004, 0.26, 2.56);
+  });
+  window.addEventListener('pointerup', () => {
+    if (!dragging) return;
+    dragging = false;
+    idle = 0;
+    setTimeout(() => { auto = true; }, 5000);
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    view.tRadius = clamp(view.tRadius + e.deltaY * 0.0016, 2.25, 4.8);
+  }, { passive: false });
+
+  /* ---------- loop ---------- */
+  let raf = 0;
+  function animate() {
+    raf = requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    idle += dt;
+
+    if (!dragging && auto && idle > 2.6) view.tTheta += dt * 0.013;
+
+    const k = 1 - Math.pow(0.001, dt);
+    view.theta += (view.tTheta - view.theta) * k;
+    view.phi += (view.tPhi - view.phi) * k;
+    view.radius += (view.tRadius - view.radius) * k;
+
+    camera.position.set(
+      view.radius * Math.sin(view.phi) * Math.sin(view.theta),
+      view.radius * Math.cos(view.phi),
+      view.radius * Math.sin(view.phi) * Math.cos(view.theta)
+    );
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+
+    pointsMat.uniforms.uPixel.value = renderer.getPixelRatio();
+
+    const t = reduceMotion ? 0 : performance.now() / 1000;
+    const a = t * 0.16;
+    const ex = Math.cos(a) * 1.52;
+    const ez = Math.sin(a) * 1.0;
+    sat.position.set(ex, ez * Math.sin(-0.36), ez * Math.cos(-0.36));
+    satGlow.position.copy(sat.position);
+
+    const pulse = 1 + Math.sin(t * 2.2) * 0.16;
+    cityRing.scale.setScalar(pulse);
+    cityRing.material.opacity = 0.45 + (1 - Math.sin(t * 2.2)) * 0.18;
+    halo.material.opacity = 0.30 + Math.sin(t * 0.7) * 0.03;
+
+    renderer.render(scene, camera);
+
+    if (onFrame) {
+      const camDir = camera.position.clone().normalize();
+      const n = cityPos.clone().normalize();
+      const visible = n.dot(camDir) > 0.12;
+      const p = cityPos.clone().project(camera);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      onFrame({
+        visible,
+        x: (p.x * 0.5 + 0.5) * w,
+        y: (-p.y * 0.5 + 0.5) * h
+      });
+    }
+  }
+
+  function resize() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  animate();
+
+  return {
+    focusCity,
+    resumeOrbit() {
+      auto = true;
+      view.tRadius = 3.95;
+    },
+    dispose() {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      renderer.dispose();
+    }
+  };
+}

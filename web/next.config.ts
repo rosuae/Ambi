@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // The /orbit intro is a static, no-build page in public/orbit/.
+  async rewrites() {
+    return [{ source: "/orbit", destination: "/orbit/index.html" }];
+  },
 };
 
 export default nextConfig;
