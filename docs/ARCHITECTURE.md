@@ -145,6 +145,7 @@ Readers (the Next app and the `/orbit` intro) never read `projects.geojson` or p
 | File | Size | Read by | Content |
 |---|---|---|---|
 | `/data/registry/index.json` | small (one entry per project, no geometry) | lists, queue, maps, globe | `RegistryIndex` (`web/lib/types.ts`): `version`, `snapshotDate`, `count`, `projects[]` of `RegistryEntry` incl. `assets` |
+| `/data/registry/footprints.geojson` | one file, geometry only | 2D fill, 3D extrusion | FeatureCollection, properties `{id}` |
 | `/data/registry/projects/<id>.json` | one per project | case file, PDF, inspect | `RegistryProject`: `entry` + full `Project` + `footprint` |
 | `/data/series|grid|s2|radar/<id>…` | heavy, optional | case file, 3D | unchanged; fetched **only** when `entry.assets.<kind>` is true |
 
