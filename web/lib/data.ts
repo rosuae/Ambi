@@ -10,7 +10,9 @@ export async function getJson<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const loadProjects = () => getJson<ProjectCollection>("/data/projects.geojson");
+// Map footprints only (geometry); everything else comes from lib/registry.ts.
+export const loadFootprints = () => getJson<ProjectCollection>("/data/projects.geojson");
+export const loadProjects = loadFootprints; // removed once every reader is on lib/registry.ts
 export const loadMeta = () => getJson<Meta>("/data/meta.json");
 export const loadSeries = (id: string) => getJson<Series>(`/data/series/${id}.json`);
 export const loadGrid = (id: string) => getJson<Grid>(`/data/grid/${id}.json`);

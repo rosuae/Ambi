@@ -3,31 +3,33 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import StageSlider from "@/components/StageSlider";
-import { loadSeries, useData } from "@/lib/data";
+import { loadFootprints, useData } from "@/lib/data";
 import { STAGE_COLOR, STAGE_LABEL } from "@/lib/format";
 import { FALLBACK_HEIGHT_M, heightCurve, stageAt } from "@/lib/height";
-import type { ProjectCollection, Stage } from "@/lib/types";
+import { getSeries } from "@/lib/registry";
+import type { RegistryEntry, Stage } from "@/lib/types";
 
 const ProjectMap = dynamic(() => import("@/components/ProjectMap"), { ssr: false });
 
 /** City map with a 2D/3D switch; in 3D buildings rise and recolour by stage as the month slider moves. */
-export default function CityMap({ projects }: { projects: ProjectCollection }) {
+export default function CityMap({ projects }: { projects: RegistryEntry[] }) {
+  const { data: footprints } = useData(loadFootprints);
   const [is3d, setIs3d] = useState(false);
   const [wanted, setWanted] = useState(false); // series load lazily, on the first switch to 3D
   const [mi, setMi] = useState<number | null>(null);
   const { data: series } = useData(
-    () => (wanted ? Promise.all(projects.features.map((f) => loadSeries(f.properties.id).catch(() => null))) : Promise.resolve(null)),
+    () => (wanted ? Promise.all(projects.map((p) => getSeries(p).catch(() => null))) : Promise.resolve(null)),
     [projects, wanted],
   );
 
   // Height per project per month, computed once per series load, not on every slider tick.
   const { months, curves, initial } = useMemo(() => {
     const months = [...new Set(series?.flatMap((s) => s?.monthlyIndex.map((p) => p.month) ?? []))].sort();
-    const curves = projects.features.map(({ properties: p }, i) =>
-      heightCurve(p.keyStages, series?.[i]?.monthlyIndex ?? [], months, p.damage?.extentShare).map((f) => f * (p.heightM ?? FALLBACK_HEIGHT_M)),
+    const curves = projects.map((p, i) =>
+      heightCurve(p.keyStages, series?.[i]?.monthlyIndex ?? [], months, p.extentShare ?? undefined).map((f) => f * (p.heightM ?? FALLBACK_HEIGHT_M)),
     );
     // Open on the most dramatic month: just after the earliest detected destruction, else the latest month.
-    const hit = projects.features.map((f) => f.properties.keyStages.destroyed).filter(Boolean).sort()[0];
+    const hit = projects.map((p) => p.keyStages.destroyed).filter(Boolean).sort()[0];
     const first = hit ? months.findIndex((m) => m > hit!) : -1;
     return { months, curves, initial: first >= 0 ? first : months.length - 1 };
   }, [projects, series]);
@@ -38,13 +40,13 @@ export default function CityMap({ projects }: { projects: ProjectCollection }) {
   const extrude = useMemo(() => {
     if (!is3d || !month) return null;
     return Object.fromEntries(
-      projects.features.map(({ properties: p }, i) => [p.id, { h: curves[i][idx], color: STAGE_COLOR[stageAt(p.keyStages, month)] }]),
+      projects.map((p, i) => [p.id, { h: curves[i][idx], color: STAGE_COLOR[stageAt(p.keyStages, month)] }]),
     );
   }, [is3d, month, idx, projects, curves]);
 
   return (
     <>
-      <ProjectMap projects={projects} extrude={extrude} />
+      {footprints && <ProjectMap projects={projects} footprints={footprints} extrude={extrude} />}
       <div className="absolute right-3 top-3 flex overflow-hidden rounded-md border border-border bg-panel text-sm">
         {[false, true].map((v) => (
           <button

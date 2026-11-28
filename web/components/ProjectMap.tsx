@@ -5,12 +5,15 @@ import { BASE_STYLE, maplibregl } from "@/lib/maplibre";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { STATE_COLOR } from "@/lib/format";
-import type { ProjectCollection } from "@/lib/types";
+import type { ProjectCollection, RegistryEntry } from "@/lib/types";
 
 /** 3D mode: per project id, extrusion height in metres and stage colour. null = 2D. */
 export type Extrude = Record<string, { h: number; color: string }> | null;
 
-export default function ProjectMap({ projects, extrude = null }: { projects: ProjectCollection; extrude?: Extrude }) {
+type Props = { projects: RegistryEntry[]; footprints: ProjectCollection; extrude?: Extrude };
+
+/** Dots and colours come from the registry index; `footprints` is used for geometry only. */
+export default function ProjectMap({ projects, footprints, extrude = null }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const extrudeRef = useRef<Extrude>(extrude);
@@ -22,7 +25,9 @@ export default function ProjectMap({ projects, extrude = null }: { projects: Pro
     const map = new maplibregl.Map({ container: ref.current, style: BASE_STYLE, center: [36.25, 50.0], zoom: 11 });
 
     map.on("load", () => {
-      map.addSource("projects", { type: "geojson", data: projects as unknown as GeoJSON.FeatureCollection, promoteId: "id" });
+      const byId = new Map(projects.map((p) => [p.id, p]));
+      const shapes = footprints.features.filter((f) => byId.has(f.properties.id)).map((f) => ({ type: "Feature" as const, geometry: f.geometry, properties: byId.get(f.properties.id)! }));
+      map.addSource("projects", { type: "geojson", data: { type: "FeatureCollection", features: shapes }, promoteId: "id" });
       // In 3D the stage colour (feature-state) overrides the 2D state colour.
       const color: maplibregl.ExpressionSpecification = [
         "coalesce", ["feature-state", "color"],
@@ -36,11 +41,7 @@ export default function ProjectMap({ projects, extrude = null }: { projects: Pro
       });
       // Footprints are tiny at city zoom: a dot per project keeps them findable. Dots come from a point
       // per project: tiny polygons are simplified away at country zoom, and their vertices with them.
-      const centers = projects.features.map((f) => {
-        const ring = f.geometry.coordinates[0] as [number, number][];
-        const c = ring.reduce(([x, y], [a, b]) => [x + a / ring.length, y + b / ring.length], [0, 0]);
-        return { type: "Feature" as const, properties: f.properties, geometry: { type: "Point" as const, coordinates: c } };
-      });
+      const centers = projects.map((p) => ({ type: "Feature" as const, properties: p, geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] } }));
       map.addSource("centers", { type: "geojson", data: { type: "FeatureCollection", features: centers } });
       map.addLayer({
         id: "dots", type: "circle", source: "centers", maxzoom: 15,
@@ -66,7 +67,7 @@ export default function ProjectMap({ projects, extrude = null }: { projects: Pro
       mapRef.current = null;
       map.remove();
     };
-  }, [projects, router, saved]);
+  }, [projects, footprints, router, saved]);
 
   useEffect(() => {
     const modeChanged = (extrudeRef.current === null) !== (extrude === null);
@@ -79,16 +80,16 @@ export default function ProjectMap({ projects, extrude = null }: { projects: Pro
 
 type Saved = { camera?: maplibregl.CameraOptions };
 
-function boundsOf(projects: ProjectCollection) {
+function boundsOf(projects: RegistryEntry[]) {
   const bounds = new maplibregl.LngLatBounds();
-  projects.features.forEach((f) => f.geometry.coordinates[0].forEach((c) => bounds.extend(c as [number, number])));
+  projects.forEach((p) => bounds.extend([p.lon, p.lat]));
   return bounds;
 }
 
-function apply(map: maplibregl.Map, projects: ProjectCollection, extrude: Extrude, modeChanged: boolean, saved: Saved) {
-  for (const f of projects.features) {
-    const target = { source: "projects", id: f.properties.id };
-    const e = extrude?.[f.properties.id];
+function apply(map: maplibregl.Map, projects: RegistryEntry[], extrude: Extrude, modeChanged: boolean, saved: Saved) {
+  for (const p of projects) {
+    const target = { source: "projects", id: p.id };
+    const e = extrude?.[p.id];
     if (e) map.setFeatureState(target, e);
     else map.removeFeatureState(target);
   }
