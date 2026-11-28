@@ -26,19 +26,21 @@ export default function EvidencePanel({ project: p, s2Frames }: { project: Proje
   if (!hasS2 && s2Frames) rows.push({ key: "s2", label: "Sentinel-2 photos", result: "unscored", detail: `${s2Frames} clear frames, compare visually` });
   if (!p.evidence.some((e) => e.check === "field")) rows.push({ key: "field", label: "Field inspection", result: "pending", detail: "no inspector visit yet" });
 
-  const counted = rows.filter((r) => r.result !== "unscored");
+  // Only checks that ran and gave an answer count; pending / inconclusive / not scored are listed but not counted.
+  const counted = rows.filter((r) => r.result === "confirms" || r.result === "contradicts");
   const confirms = counted.filter((r) => r.result === "confirms").length;
+  const fieldPending = rows.some((r) => r.key === "field" && r.result === "pending");
   const high = p.confidence === "high";
 
   return (
     <section aria-labelledby="evidence-h">
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="evidence-h" className="font-semibold">Evidence</h2>
-        <span className="text-xs text-muted">{confirms} of {counted.length} checks confirm</span>
+        <span className="text-xs text-muted">{confirms} of {counted.length} run checks confirm{fieldPending && " · field inspection pending"}</span>
       </div>
       <div className="mt-2 flex gap-0.5" aria-hidden>
         {counted.map((r) => (
-          <span key={r.key} className="h-1.5 flex-1 rounded-full" style={{ background: r.result === "confirms" || r.result === "contradicts" ? RESULT[r.result].color : "#233042" }} />
+          <span key={r.key} className="h-1.5 flex-1 rounded-full" style={{ background: RESULT[r.result].color }} />
         ))}
       </div>
       <ul className="mt-3 divide-y divide-border">

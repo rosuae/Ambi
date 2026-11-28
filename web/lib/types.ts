@@ -78,3 +78,11 @@ export type Meta = {
 
 export type S2Frame = { month: string; date: string; clear: number; src: string };
 export type S2Timeline = { id: string; boxM: number; frames: S2Frame[] };
+
+/** Optional, from the radar-composite pipeline step: `/data/radar/<id>_composite.{json,png}`. */
+export type Composite = {
+  id: string;
+  months: { r: string; g: string; b: string };
+  boundsLonLat: [[number, number], [number, number]];
+  note: string;
+};

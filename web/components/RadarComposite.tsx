@@ -3,23 +3,14 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { IMAGERY_STYLE, maplibregl } from "@/lib/maplibre";
 import { useEffect, useRef } from "react";
-import type { ProjectFeature } from "@/lib/types";
+import type { Composite, ProjectFeature } from "@/lib/types";
 
-/** Written by the radar-composite pipeline step next to `/data/radar/<id>_composite.png`. */
-export type Composite = {
-  id: string;
-  months: { r: string; g: string; b: string };
-  boundsLonLat: [[number, number], [number, number]];
-  note: string;
-};
+type Props = { composite: Composite; feature: ProjectFeature; fitKey?: unknown };
 
-export const loadComposite = (id: string) =>
-  fetch(`/data/radar/${id}_composite.json`)
-    .then((r) => (r.ok ? (r.json() as Promise<Composite>) : null))
-    .catch(() => null);
-
-export default function RadarComposite({ composite, feature }: { composite: Composite; feature: ProjectFeature }) {
+export default function RadarComposite({ composite, feature, fitKey }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const bounds = composite.boundsLonLat;
 
   useEffect(() => {
     if (!ref.current) return;
@@ -31,6 +22,7 @@ export default function RadarComposite({ composite, feature }: { composite: Comp
       fitBoundsOptions: { padding: 20 },
       canvasContextAttributes: { preserveDrawingBuffer: true }, // so the PDF export can print the canvas
     });
+    mapRef.current = map;
     map.on("load", () => {
       map.addSource("composite", {
         type: "image",
@@ -41,8 +33,20 @@ export default function RadarComposite({ composite, feature }: { composite: Comp
       map.addSource("footprint", { type: "geojson", data: feature });
       map.addLayer({ id: "footprint", type: "line", source: "footprint", paint: { "line-color": "#ffffff", "line-width": 2.5 } });
     });
-    return () => map.remove();
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
   }, [composite, feature]);
+
+  // Print layout changes the panel size: re-fit so the whole grid stays in view (redraw = paint before the snapshot).
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m) return;
+    m.resize();
+    m.fitBounds(bounds, { padding: 20, animate: false });
+    m.redraw();
+  }, [fitKey, bounds]);
 
   return <div ref={ref} className="h-full w-full" />;
 }

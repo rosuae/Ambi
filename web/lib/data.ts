@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Grid, Meta, ProjectCollection, S2Timeline, Series } from "./types";
+import type { Composite, Grid, Meta, ProjectCollection, S2Timeline, Series } from "./types";
 
 // Everything is a static file under /public/data, written by the pipeline. No server, works offline.
 async function getJson<T>(path: string): Promise<T> {
@@ -16,6 +16,7 @@ export const loadSeries = (id: string) => getJson<Series>(`/data/series/${id}.js
 export const loadGrid = (id: string) => getJson<Grid>(`/data/grid/${id}.json`);
 // Optional: not every project has a Sentinel-2 timeline yet.
 export const loadS2 = (id: string) => getJson<S2Timeline>(`/data/s2/${id}.json`).catch(() => null);
+export const loadComposite = (id: string) => getJson<Composite>(`/data/radar/${id}_composite.json`).catch(() => null);
 
 export function useData<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);

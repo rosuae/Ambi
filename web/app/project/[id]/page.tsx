@@ -4,15 +4,15 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { Printer } from "lucide-react";
 import AuditDetails from "@/components/AuditDetails";
 import EvidencePanel from "@/components/EvidencePanel";
-import { loadComposite } from "@/components/RadarComposite";
 import SentinelTimeline from "@/components/SentinelTimeline";
 import SeriesChart from "@/components/SeriesChart";
 import StageSlider from "@/components/StageSlider";
 import StateBadge from "@/components/StateBadge";
-import { loadGrid, loadMeta, loadProjects, loadS2, loadSeries, useData } from "@/lib/data";
+import { loadComposite, loadGrid, loadMeta, loadProjects, loadS2, loadSeries, useData } from "@/lib/data";
 import { money, pct } from "@/lib/format";
 
 const PixelHeatmap = dynamic(() => import("@/components/PixelHeatmap"), { ssr: false });
@@ -31,24 +31,36 @@ export default function ProjectPage() {
   const { data: grid } = useData(() => loadGrid(id), [id]);
   const { data: series } = useData(() => loadSeries(id), [id]);
   const { data: s2 } = useData(() => loadS2(id), [id]);
-  const { data: composite } = useData(() => loadComposite(id), [id]);
+  const { data: loaded } = useData(() => loadComposite(id), [id]);
+  const composite = loaded?.id === id ? loaded : null; // drop the previous project's composite while the new one loads
   const [monthIdx, setMonthIdx] = useState(0);
   const onChange = useCallback((i: number) => setMonthIdx(i), []);
-  const [showComposite, setShowComposite] = useState(false);
+  const [compositeFor, setCompositeFor] = useState<string | null>(null);
+  const showComposite = !!composite && compositeFor === id; // resets when the project changes
 
-  // PDF export = browser print to PDF (offline, no dependency). The page first switches to the
-  // A4 report width so MapLibre and Recharts re-fit before the print snapshot is taken.
+  // PDF export = browser print to PDF (offline, no dependency). The page switches to the A4 report
+  // layout (930 px at 75% zoom); the button waits so MapLibre and Recharts re-fit before printing.
   const [printing, setPrinting] = useState(false);
+  const [printReq, setPrintReq] = useState(0);
   useEffect(() => {
-    if (!printing) return;
-    const done = () => setPrinting(false);
-    window.addEventListener("afterprint", done);
-    const t = setTimeout(() => window.print(), 800); // 930 px at 75% zoom = A4 width
+    // Cmd/Ctrl+P: apply the report layout synchronously before the browser lays out the print.
+    const before = () => flushSync(() => setPrinting(true));
+    const after = () => setPrinting(false);
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
     return () => {
-      clearTimeout(t);
-      window.removeEventListener("afterprint", done);
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
     };
-  }, [printing]);
+  }, []);
+  useEffect(() => {
+    if (!printReq) return;
+    const t = setTimeout(() => {
+      window.print();
+      setPrinting(false); // also restores the layout if afterprint never fires
+    }, 800);
+    return () => clearTimeout(t);
+  }, [printReq]);
 
   // Open on the most telling stage: rebuilt > construction > destroyed > last month.
   const feature = projects?.features.find((f) => f.properties.id === id);
@@ -71,11 +83,11 @@ export default function ProjectPage() {
       <div className={`mx-auto ${printing ? "w-[930px] py-6 print:py-0 print:[zoom:0.75]" : "max-w-7xl p-6"}`}>
         <div className="flex items-center justify-between print:hidden">
           <Link href="/" className="text-sm text-muted hover:text-foreground">← Map</Link>
-          <button onClick={() => setPrinting(true)} className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm text-muted hover:text-foreground">
+          <button onClick={() => { setPrinting(true); setPrintReq((n) => n + 1); }} className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm text-muted hover:text-foreground">
             <Printer size={14} aria-hidden /> Export PDF
           </button>
         </div>
-        <p className="hidden text-xs text-muted print:block">Ambi satellite verification report · generated {new Date().toISOString().slice(0, 10)}</p>
+        <p className="hidden text-xs text-muted print:block">Ambi satellite verification report · generated {new Date().toLocaleDateString("en-CA")}</p>
         <h1 className="mt-2 text-lg font-semibold leading-snug">{p.name}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
           <StateBadge state={p.state} />
@@ -100,15 +112,15 @@ export default function ProjectPage() {
                 </div>
               )}
               <div className={`relative ${printing ? "h-[300px]" : "h-[420px]"} overflow-hidden rounded-lg border border-border`}>
-                {composite && showComposite ? (
-                  <RadarComposite composite={composite} feature={feature} />
+                {showComposite ? (
+                  <RadarComposite composite={composite} feature={feature} fitKey={printing} />
                 ) : grid ? (
-                  <PixelHeatmap grid={grid} feature={feature} monthIdx={monthIdx} />
+                  <PixelHeatmap grid={grid} feature={feature} monthIdx={monthIdx} fitKey={printing} />
                 ) : (
                   <p className="p-6 text-muted">Loading radar grid…</p>
                 )}
                 <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 font-mono text-xs text-white">
-                  Sentinel-1 radar · {composite && showComposite ? "colour composite" : grid?.months[monthIdx]}
+                  Sentinel-1 radar · {showComposite ? "colour composite" : grid?.months[monthIdx]}
                 </span>
                 {composite && (
                   <div className="absolute left-2 top-9 flex rounded-md bg-black/70 p-0.5 text-xs print:hidden">
@@ -116,7 +128,7 @@ export default function ProjectPage() {
                       <button
                         key={String(c)}
                         aria-pressed={showComposite === c}
-                        onClick={() => setShowComposite(c)}
+                        onClick={() => setCompositeFor(c ? id : null)}
                         className={`rounded px-2 py-0.5 ${showComposite === c ? "bg-white text-black" : "text-white/80 hover:text-white"}`}
                       >
                         {c ? "Colour composite" : "Pixels"}
@@ -126,7 +138,7 @@ export default function ProjectPage() {
                 )}
               </div>
             </div>
-            {composite && showComposite ? (
+            {showComposite ? (
               <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
                 <span>Radar brightness per month, one month per colour channel:</span>
                 {(["r", "g", "b"] as const).map((k) => (
