@@ -30,7 +30,8 @@ function fromEntry(e) {
 
 export async function loadIndex() {
   const index = await getJSON(`${BASE}/index.json`);
-  const projects = index.projects.map(fromEntry).sort((a, b) => b.riskScore - a.riskScore);
+  const registry = index.projects.map(fromEntry); // registry order, for prev / next in the case file
+  const projects = [...registry].sort((a, b) => b.riskScore - a.riskScore);
   const byCity = new Map();
   for (const p of projects) {
     if (!byCity.has(p.city)) byCity.set(p.city, []);
@@ -43,7 +44,7 @@ export async function loadIndex() {
     lon: list.reduce((s, p) => s + p.lon, 0) / list.length
   }));
   version = index.version;
-  return { projects, cities, snapshotDate: index.snapshotDate };
+  return { projects, registry, cities, snapshotDate: index.snapshotDate };
 }
 
 // Readers cache by id + version (ARCHITECTURE "Registry"); a failed load is not cached.
@@ -72,6 +73,9 @@ async function fetchCase(p) {
     daysNoActivity: d.daysNoActivity ?? p.daysNoActivity,
     confidenceReason: d.confidenceReason ?? p.confidenceReason,
     series,
+    footprint: detail?.footprint || null,
+    heightProfile: detail?.heightProfile || null,
+    boxM: s2?.boxM || 320,
     frames: s2?.frames || []
   };
 }
@@ -80,3 +84,7 @@ export function fmtMoney(v, currency) {
   if (!v) return '—';
   return `${(v / 1e6).toFixed(1)}M ${currency || ''}`.trim();
 }
+
+// All registry footprints, once (neighbour ghosts in the 3D view).
+let footprints = null;
+export const loadFootprints = () => (footprints ||= getJSON(`${BASE}/footprints.geojson`).catch(err => { footprints = null; throw err; }));

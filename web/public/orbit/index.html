@@ -129,23 +129,27 @@
         <h2 id="detail-name"></h2>
         <p id="detail-fullname"></p>
       </div>
-      <div class="detail-status"><span id="detail-status"></span><a class="btn-ghost" id="detail-link" href="/map">FULL CASE FILE ↗</a></div>
+      <div class="detail-status">
+        <nav class="case-nav" aria-label="Projects in the registry"><button type="button" class="btn-ghost" id="case-prev" aria-label="Previous project">‹ PREV</button><span id="case-pos">—</span><button type="button" class="btn-ghost" id="case-next" aria-label="Next project">NEXT ›</button></nav>
+        <span id="detail-status"></span><a class="btn-ghost" id="detail-link" href="/map">FULL CASE FILE ↗</a></div>
     </header>
 
     <div class="detail-grid">
       <div class="panel imagery-panel">
-        <div class="panel-head"><span>SENTINEL-2 / STAGE VIEW</span><span id="stage-date"></span></div>
-        <div class="imagery">
+        <div class="panel-head"><span>SENTINEL-2 / STAGE VIEW</span>
+          <span class="mode-toggle" role="group" aria-label="Stage view mode"><button type="button" data-mode="photo" aria-pressed="true">PHOTO</button><button type="button" data-mode="3d" aria-pressed="false">3D</button></span>
+          <span id="stage-date"></span></div>
+        <div class="imagery" id="imagery">
           <img id="stage-a" alt="Satellite view of the project">
           <img id="stage-b" alt="">
           <div class="imagery-grid"></div>
           <div class="reticle"></div>
           <span class="imagery-tag" id="imagery-tag">10 M / 320 M BOX</span>
           <span class="imagery-empty">NO SENTINEL-2 FRAMES FOR THIS PROJECT</span>
+          <div class="stage-card" id="stage-card"></div>
         </div>
         <div class="filmstrip" id="filmstrip"></div>
         <input type="range" id="stage-range" min="0" max="11" value="11" aria-label="Satellite timeline">
-        <div class="stage-labels"><span>2020</span><span>2022</span><span>2024</span><span>2026</span></div>
       </div>
 
       <div class="panel metrics-panel">
