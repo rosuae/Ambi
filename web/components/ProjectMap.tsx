@@ -79,6 +79,7 @@ function apply(map: maplibregl.Map, projects: ProjectCollection, extrude: Extrud
   }
   if (!modeChanged) return;
   map.setLayoutProperty("extrude", "visibility", extrude ? "visible" : "none");
-  map.setLayoutProperty("fill", "visibility", extrude ? "none" : "visible");
-  map.easeTo({ pitch: extrude ? 60 : 0, bearing: extrude ? -20 : 0 });
+  // Dots would hide the buildings in 3D; zoom in instead so the footprints are big enough.
+  for (const l of ["fill", "dots"]) map.setLayoutProperty(l, "visibility", extrude ? "none" : "visible");
+  map.easeTo({ pitch: extrude ? 60 : 0, bearing: extrude ? -20 : 0, zoom: extrude ? Math.max(map.getZoom(), 15) : map.getZoom() });
 }
