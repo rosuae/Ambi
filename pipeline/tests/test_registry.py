@@ -47,6 +47,7 @@ def test_registry_entries_assets_and_detail(tmp_path):
     assert fp["features"][0]["geometry"]["coordinates"] == [L_SHAPE]
     detail = json.loads((tmp_path / "registry" / "projects" / "a.json").read_text())
     assert detail["entry"] == a and detail["project"]["id"] == "a" and detail["footprint"]["type"] == "Polygon"
+    assert detail["heightProfile"] == []  # series file without monthlyIndex
 
 
 def test_version_changes_with_content_and_stale_files_removed(tmp_path):
