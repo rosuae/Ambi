@@ -26,5 +26,23 @@ def test_projects_csv_roundtrip_and_validation(tmp_path):
         w.writerow({"key": "k", **asdict(m)})
     [(key, back)] = read_projects(path)
     assert key == "k" and back == m
-    assert validation({"k": (back, "stabilised")}) == {
+    assert validation({"k": (back, "stabilised", False)}) == {
         "finished": 1, "confirmed": 1, "knownRebuilt": 1, "knownRebuiltConfirmed": 1}
+
+
+def test_gradual_loss_then_construction_on_cleared_lot():
+    import numpy as np
+    import pandas as pd
+
+    from ambi.classify import classify_series
+    from ambi.config import load_config
+
+    cfg = load_config("ukraine")
+    idx = pd.period_range("2020-01", "2026-10", freq="M")
+    v = np.where(idx < pd.Period("2022-03", "M"), 5.0, 0.0)
+    decay = (idx >= pd.Period("2022-03", "M")) & (idx < pd.Period("2024-01", "M"))
+    v[decay] = np.linspace(3.0, 0.0, decay.sum())        # collapse, then demolition over ~2 years
+    v[idx >= pd.Period("2025-10", "M")] = 4.0           # new building rises from the cleared lot
+    c = classify_series(pd.Series(v, index=idx), cfg.event_date, cfg.baseline_months, cfg.thresholds)
+    assert str(c.destroyed.month) == "2022-03"
+    assert str(c.construction) == "2025-10"

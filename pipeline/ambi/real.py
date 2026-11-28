@@ -123,17 +123,17 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         series.append(series_json(meta.id, c, contrasts, None, monthly_index(overall, c, cfg.thresholds)))
         grids.append(grid_json(meta.id, main, z, crs, inside, ring))
         done.append((pid, meta.id, poly))
-        states[pid] = (meta, project.state)
+        states[pid] = (meta, project.state, "destroyed" in project.key_stages)
         print(f"{meta.id:24} {project.state:12} stages {project.key_stages}")
 
     out = write_all(features, series, grids, {
         "mock": False,
         "note": "Real data: DREAM projects, OSM footprints, Copernicus Sentinel-1 (monthly) and Sentinel-2. "
-                "Budgets in UAH; payments from DREAM contract records where published, else assumed on schedule. "
+                "Budgets in UAH; payments from DREAM contract records where published, else assumed on schedule for approved projects and 0 for not-yet-approved ones. "
                 + validation_note(states),
         "snapshotDate": snapshot.isoformat(),
         "context": {"name": cfg.context, "eventDate": cfg.event_date.isoformat(), "baselineMonths": cfg.baseline_months},
-        "city": ", ".join(dict.fromkeys(m.city for m, _ in states.values())),
+        "city": ", ".join(dict.fromkeys(m.city for m, *_ in states.values())),
         "validation": validation(states),
     })
     for pid, cid, poly in done:
@@ -150,9 +150,12 @@ FINISHED = ("complete",)  # DREAM internal.status values meaning the register ca
 
 def validation(states: dict) -> dict:
     """Register says finished vs satellite sees a stable new structure; plus known-rebuilt reference buildings."""
-    fin = [st for m, st in states.values() if m.declared_status in FINISHED]
-    known = [st for m, st in states.values() if m.ground_truth == "rebuilt"]
+    fin = [st for m, st, _ in states.values() if m.declared_status in FINISHED]
+    known = [st for m, st, _ in states.values() if m.ground_truth == "rebuilt"]
+    hit = [seen for m, _, seen in states.values() if (m.ground_truth or "").startswith("destroyed")]
     out = {"finished": len(fin), "confirmed": sum(st == "stabilised" for st in fin)}
+    if hit:
+        out |= {"knownDestroyed": len(hit), "knownDestroyedConfirmed": sum(hit)}
     if known:
         out |= {"knownRebuilt": len(known), "knownRebuiltConfirmed": sum(st == "stabilised" for st in known)}
     return out
@@ -165,7 +168,13 @@ def validation_note(states: dict) -> str:
     s = (f"Validation: {v['finished']} of {len(states)} exported projects are declared finished in the register "
          f"({v['confirmed']} confirmed by satellite); in the whole DREAM Kharkiv-oblast scan {done} of {len(scan)} "
          "records are 'complete' (internal.status is an approval stage, not construction progress).")
-    if "knownRebuilt" in v:
+    if "knownDestroyed" in v:
+        s += (f" Destruction check: Sentinel-1 dates a destruction for {v['knownDestroyedConfirmed']} of "
+              f"{v['knownDestroyed']} buildings known (public reporting) to have been destroyed.")
+    if "knownRebuilt" not in v:
+        s += (" No large reconstruction in this set is complete yet (completions of big buildings are only starting"
+              " now), so 'rebuilt' detection is not yet validated on a real completed building.")
+    else:
         s += (f" Independent check: {v['knownRebuiltConfirmed']} of {v['knownRebuilt']} buildings known to be "
               "rebuilt (from public reporting) are seen as stabilised by Sentinel-1.")
     return s

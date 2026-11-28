@@ -10,7 +10,7 @@ city: Kharkiv                 # chosen: hard to access, projects in every stage
 # All thresholds are first guesses; calibrate on the validation projects.
 thresholds:
   step_window_months: 4       # months compared before/after a candidate step
-  min_shift_db: 3.0           # minimum size of a destruction step (dB, building vs. surroundings)
+  min_shift_db: 2.0           # minimum size of a destruction step (dB); 3.0 missed the Kharkiv ODA strike (~2 dB)
   rebuilt_min_shift_db: 5.0   # final level must be this much above the post-event level to count as rebuilt
   rebuilt_frac: 0.6           # rebuilt month = when the smoothed curve stays above ref + frac * (final - ref)
   stable_months: 6            # length of the final window checked for stability

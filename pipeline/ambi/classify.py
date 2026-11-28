@@ -106,9 +106,20 @@ def classify_series(s: pd.Series, event_date: date, baseline_months: int, th: Th
                 destroyed = st
                 break
 
+    if destroyed is None:
+        # Gradual loss (collapse, then demolition over months): no single step, but the first post-event
+        # year sits well below the baseline. Dated to the first month clearly below it.
+        year = v.loc[post_start : post_start + 11]
+        if len(year) >= 6 and float(year.median()) <= base_med - th.min_shift_db:
+            below = v.loc[post_start:] <= base_med - th.min_shift_db / 2
+            destroyed = Step(below.idxmax(), float(year.median()) - base_med)
+
     ref_from = destroyed.month if destroyed else post_start
     ref = float(v.loc[ref_from : ref_from + (k - 1)].median())
     post = v.loc[ref_from:]
+    # Demolition after the event can push the level lower still: the lowest sustained level (cleared lot)
+    # is the reference that construction must rise above.
+    ref = min(ref, float(post.rolling(6).median().min())) if len(post) >= 6 else ref
     smooth = post.rolling(3, center=True, min_periods=1).median()
 
     # Rebuilt: the last `stable_months` are stable and well above the post-event level.
