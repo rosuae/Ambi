@@ -155,3 +155,15 @@ def test_dropped_ids_leave_no_files_behind(tmp_path):
     left = {str(p.relative_to(tmp_path)) for p in tmp_path.rglob("*") if p.is_file()}
     assert not [p for p in left if "gone" in p]
     assert "radar/a_composite.png" in left and "registry/projects/a.json" in left
+
+
+def test_showcase_report_upserts_by_key(tmp_path):
+    import csv
+
+    from ambi.real import write_showcase_report
+
+    path = tmp_path / "s.csv"
+    row = lambda k, shown: {"key": k, "id": k, "name": k, "shown": shown, "reason": "r"}
+    write_showcase_report([row("a", True), row("b", False)], path)
+    write_showcase_report([row("b", True)], path)  # subset run
+    assert [(r["key"], r["shown"]) for r in csv.DictReader(open(path))] == [("a", "True"), ("b", "True")]

@@ -107,11 +107,15 @@ SHOWCASE_STAGES = ("destroyed", "construction", "rebuilt")
 SHOWCASE_CSV = PIPELINE_DIR / "data" / "showcase.csv"
 
 
+def post_event_stages(key_stages: dict, event_month: str) -> list[str]:
+    # monthly data: a stage in the event month itself counts (it cannot be placed before/after the event day)
+    return [f"{st} {m}" for st, m in key_stages.items() if st in SHOWCASE_STAGES and m >= event_month]
+
+
 def showcase_reason(key_stages: dict, clarity: dict, event_month: str, min_optical: float) -> str | None:
     """Why the project is worth showing (README "Showcase rule"), or None: a radar stage dated on/after the event
     month, else a clear photo change (optical clarity >= min_optical) dated on/after the event month."""
-    radar = [f"{st} {m}" for st, m in key_stages.items() if st in SHOWCASE_STAGES and m >= event_month]
-    if radar:
+    if radar := post_event_stages(key_stages, event_month):
         return ", ".join(radar) + " (radar)"
     month = clarity.get("month")
     if clarity.get("optical", 0) >= min_optical and month and month >= event_month:
@@ -147,13 +151,19 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         if c.destroyed and project.damage:
             project.damage.extent_share = damage_extent(z, inside, c.destroyed.month, cfg.thresholds.z_damage)
         feature = project_feature(project, poly)
-        radar, m = radar_clarity(contrasts, project.key_stages, 2 * cfg.thresholds.step_window_months)
+        k = 2 * cfg.thresholds.step_window_months
+        radar, m = radar_clarity(contrasts, project.key_stages, k)
         s2 = None
         if s2_path(pid).exists():
             ds = load_s2(pid)
             s2 = (ds, *pick_frames(ds))
-        optical = optical_clarity(s2[0], s2[1], poly, m) if s2 else 0.0
-        feature["properties"]["clarity"] = cl = clarity(radar, optical, m)
+        if not post_event_stages(project.key_stages, event_month):
+            # no radar stage after the event: look at the photos at radar's biggest post-event step (one month, so
+            # no max-over-months inflation); radar 0 since it dated nothing there, and the exported clarity is the
+            # one the showcase rule used
+            radar, m = 0.0, radar_clarity(contrasts, {}, k, since=pd.Period(event_month, "M"))[1]
+        cl = clarity(radar, optical_clarity(s2[0], s2[1], poly, m) if s2 else 0.0, m)
+        feature["properties"]["clarity"] = cl
         states[pid] = (meta, project.state, "destroyed" in project.key_stages)  # validation counts every analysed project
         reason = showcase_reason(project.key_stages, cl, event_month, cfg.thresholds.showcase_min_optical)
         report.append({"key": pid, "id": meta.id, "name": meta.name, "shown": bool(reason),
@@ -198,6 +208,9 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
 
 
 def write_showcase_report(rows: list[dict], path=SHOWCASE_CSV) -> None:
+    """Upsert by key, so a subset run (export-real <ids>) keeps the other projects' rows."""
+    old = {r["key"]: r for r in csv.DictReader(open(path))} if path.exists() else {}
+    rows = list((old | {r["key"]: r for r in rows}).values())
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["key", "id", "name", "shown", "reason"])
         w.writeheader()

@@ -29,18 +29,19 @@ def _noise(s: pd.Series, floor: float = 0.3) -> float:
 
 
 def radar_clarity(contrasts: dict[str, pd.Series], key_stages: dict[str, str],
-                  k: int) -> tuple[float, pd.Period | None]:
+                  k: int, since: pd.Period | None = None) -> tuple[float, pd.Period | None]:
     """Level change at a key-stage month (k months each side) vs the orbit's own noise; both orbits must agree.
     Returns the score and the month it refers to: the change stage with the clearest step. When the classifier
     found no change the score is 0 (a max over all months would be inflated by testing them all) and the month
-    is the biggest step anywhere, only so the optical check has somewhere to look."""
+    is the biggest step anywhere (from `since` on, if given), only so the optical check has somewhere to look."""
     series = {o: to_monthly(s) for o, s in contrasts.items() if s.notna().any()}
     if not series:
         return 0.0, None
     months = [pd.Period(v, "M") for st, v in key_stages.items() if st != "before"]
     if not months:
         overall = to_monthly(combine_orbits({o: contrasts[o] for o in series}))
-        steps = {m: abs(v) for m in overall.index if (v := _step(overall, m, k)) is not None}
+        steps = {m: abs(v) for m in overall.index
+                 if (since is None or m >= since) and (v := _step(overall, m, k)) is not None}
         return 0.0, (max(steps, key=steps.get) if steps else None)
 
     def at(m):

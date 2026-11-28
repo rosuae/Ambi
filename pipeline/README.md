@@ -103,10 +103,16 @@ nothing at 10 m. `export-real` analyses every row of `data/projects.csv` but exp
   (`event_date`, 2022-02 for Ukraine) — e.g. "destroyed 2022-03, construction 2025-10 (radar)"; earlier stages are
   pre-event artefacts; or
 - a clear photo change: `clarity.optical` ≥ `thresholds.showcase_min_optical` (0.5) with `clarity.month` also in or
-  after the event month — "photo change 2025-10 (inspector case)": radar sees nothing, the photos do.
+  after the event month — "photo change 2025-10 (inspector case)": radar sees nothing, the photos do. Without a
+  post-event radar stage, `clarity` is measured at radar's biggest level step on or after the event month (radar
+  score 0), not at a pre-event wiggle or artefact stage. One month is tested, not the best of all post-event months:
+  that max lets 16 of 19 flat buildings pass on noise.
+- Months, not days: a stage in the event month itself counts (monthly composites cannot place it before/after the
+  event day).
 
 Everything else is dropped from the web data (its series/grid/s2/img/radar/registry files are removed) but stays in
-`data/projects.csv`; `data/showcase.csv` lists every analysed project with `shown` and the reason. Validation
+`data/projects.csv`; `data/showcase.csv` lists every analysed project with `shown` and the reason (upserted by key, so a
+`export-real <ids>` run keeps the other rows). Validation
 counts in `meta.json` are over all analysed projects.
 
 ## TODO
