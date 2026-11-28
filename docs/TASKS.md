@@ -31,9 +31,9 @@ Gates: P0 done by Saturday 20:00 (else cut P1), code freeze Sunday 09:00, video 
 
 ## Web app — P1 (only if P0 done by Saturday 20:00)
 - [ ] 18. 3D map: `fill-extrusion` height = `monthlyIndex` × `heightM`, month slider.
-- [ ] 19. Project page: Sentinel-2 image per stage + radar colour composite toggle. (Partial: Sentinel-2 timeline done — frame per month beside the heatmap, same slider; composite toggle still to do.)
-- [ ] 20. Evidence panel ("3/4 checks confirm") + confidence badge.
-- [ ] 21. PDF export of the project page.
+- [ ] 19. Project page: Sentinel-2 image per stage + radar colour composite toggle. (Partial: Sentinel-2 timeline done — frame per month beside the heatmap, same slider; composite toggle done in the UI, shown only when `data/radar/<id>_composite.json` exists; waiting for the composite PNG/JSON from task 12.)
+- [x] 20. Evidence panel ("3/4 checks confirm") + confidence badge.
+- [x] 21. PDF export of the project page.
 - [ ] 22. `/inspect/[id]`: photo + geolocation + Galileo badge (simulated if unavailable).
 
 ## P2 — slide only

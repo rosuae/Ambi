@@ -4,14 +4,19 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import { Printer } from "lucide-react";
+import AuditDetails from "@/components/AuditDetails";
+import EvidencePanel from "@/components/EvidencePanel";
 import SentinelTimeline from "@/components/SentinelTimeline";
 import SeriesChart from "@/components/SeriesChart";
 import StageSlider from "@/components/StageSlider";
 import StateBadge from "@/components/StateBadge";
-import { loadGrid, loadMeta, loadProjects, loadS2, loadSeries, useData } from "@/lib/data";
+import { loadComposite, loadGrid, loadMeta, loadProjects, loadS2, loadSeries, useData } from "@/lib/data";
 import { money, pct } from "@/lib/format";
 
 const PixelHeatmap = dynamic(() => import("@/components/PixelHeatmap"), { ssr: false });
+const RadarComposite = dynamic(() => import("@/components/RadarComposite"), { ssr: false });
 
 const LEGEND = [
   { color: "#b91c1c", label: "structure lost" },
@@ -26,8 +31,36 @@ export default function ProjectPage() {
   const { data: grid } = useData(() => loadGrid(id), [id]);
   const { data: series } = useData(() => loadSeries(id), [id]);
   const { data: s2 } = useData(() => loadS2(id), [id]);
+  const { data: loaded } = useData(() => loadComposite(id), [id]);
+  const composite = loaded?.id === id ? loaded : null; // drop the previous project's composite while the new one loads
   const [monthIdx, setMonthIdx] = useState(0);
   const onChange = useCallback((i: number) => setMonthIdx(i), []);
+  const [compositeFor, setCompositeFor] = useState<string | null>(null);
+  const showComposite = !!composite && compositeFor === id; // resets when the project changes
+
+  // PDF export = browser print to PDF (offline, no dependency). The page switches to the A4 report
+  // layout (930 px at 75% zoom); the button waits so MapLibre and Recharts re-fit before printing.
+  const [printing, setPrinting] = useState(false);
+  const [printReq, setPrintReq] = useState(0);
+  useEffect(() => {
+    // Cmd/Ctrl+P: apply the report layout synchronously before the browser lays out the print.
+    const before = () => flushSync(() => setPrinting(true));
+    const after = () => setPrinting(false);
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
+  }, []);
+  useEffect(() => {
+    if (!printReq) return;
+    const t = setTimeout(() => {
+      window.print();
+      setPrinting(false); // also restores the layout if afterprint never fires
+    }, 800);
+    return () => clearTimeout(t);
+  }, [printReq]);
 
   // Open on the most telling stage: rebuilt > construction > destroyed > last month.
   const feature = projects?.features.find((f) => f.properties.id === id);
@@ -46,9 +79,15 @@ export default function ProjectPage() {
   const eventMonth = meta?.context.eventDate.slice(0, 7) ?? "2022-02";
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-7xl p-6">
-        <Link href="/" className="text-sm text-muted hover:text-foreground">← Map</Link>
+    <div className="h-full overflow-y-auto print:h-auto print:overflow-visible">
+      <div className={`mx-auto ${printing ? "w-[930px] py-6 print:py-0 print:[zoom:0.75]" : "max-w-7xl p-6"}`}>
+        <div className="flex items-center justify-between print:hidden">
+          <Link href="/" className="text-sm text-muted hover:text-foreground">← Map</Link>
+          <button onClick={() => { setPrinting(true); setPrintReq((n) => n + 1); }} className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm text-muted hover:text-foreground">
+            <Printer size={14} aria-hidden /> Export PDF
+          </button>
+        </div>
+        <p className="hidden text-xs text-muted print:block">Ambi satellite verification report · generated {new Date().toLocaleDateString("en-CA")}</p>
         <h1 className="mt-2 text-lg font-semibold leading-snug">{p.name}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
           <StateBadge state={p.state} />
@@ -57,11 +96,11 @@ export default function ProjectPage() {
           {meta?.mock ? <span className="text-amber-400">mock radar data</span> : <span className="text-emerald-400">real Copernicus data</span>}
         </div>
 
-        <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_300px]">
+        <div className={`grid ${printing ? "mt-4 gap-4" : "mt-6 gap-6 xl:grid-cols-[1fr_300px]"}`}>
           <section className="space-y-4">
             <div className={`grid gap-3 ${s2 ? "md:grid-cols-2" : ""}`}>
               {s2 && grid && (
-                <div className="h-[420px] overflow-hidden rounded-lg border border-border">
+                <div className={`${printing ? "h-[300px]" : "h-[420px]"} overflow-hidden rounded-lg border border-border print:text-white print:[&>div>div:last-child]:hidden`}>
                   <SentinelTimeline
                     timeline={s2}
                     month={grid.months[monthIdx]}
@@ -72,13 +111,45 @@ export default function ProjectPage() {
                   />
                 </div>
               )}
-              <div className="relative h-[420px] overflow-hidden rounded-lg border border-border">
-                {grid ? <PixelHeatmap grid={grid} feature={feature} monthIdx={monthIdx} /> : <p className="p-6 text-muted">Loading radar grid…</p>}
-                <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 font-mono text-xs">
-                  Sentinel-1 radar · {grid?.months[monthIdx]}
+              <div className={`relative ${printing ? "h-[300px]" : "h-[420px]"} overflow-hidden rounded-lg border border-border`}>
+                {showComposite ? (
+                  <RadarComposite composite={composite} feature={feature} fitKey={printing} />
+                ) : grid ? (
+                  <PixelHeatmap grid={grid} feature={feature} monthIdx={monthIdx} fitKey={printing} />
+                ) : (
+                  <p className="p-6 text-muted">Loading radar grid…</p>
+                )}
+                <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 font-mono text-xs text-white">
+                  Sentinel-1 radar · {showComposite ? "colour composite" : grid?.months[monthIdx]}
                 </span>
+                {composite && (
+                  <div className="absolute left-2 top-9 flex rounded-md bg-black/70 p-0.5 text-xs print:hidden">
+                    {[false, true].map((c) => (
+                      <button
+                        key={String(c)}
+                        aria-pressed={showComposite === c}
+                        onClick={() => setCompositeFor(c ? id : null)}
+                        className={`rounded px-2 py-0.5 ${showComposite === c ? "bg-white text-black" : "text-white/80 hover:text-white"}`}
+                      >
+                        {c ? "Colour composite" : "Pixels"}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
+            {showComposite ? (
+              <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
+                <span>Radar brightness per month, one month per colour channel:</span>
+                {(["r", "g", "b"] as const).map((k) => (
+                  <span key={k} className="flex items-center gap-1.5">
+                    <span className="h-3 w-3 rounded-sm" style={{ background: { r: "#ff0000", g: "#00ff00", b: "#0000ff" }[k] }} />
+                    {composite.months[k]}
+                  </span>
+                ))}
+                <span className="basis-full">{composite.note}</span>
+              </div>
+            ) : (
             <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
               <span>10 m Sentinel-1 pixels, change vs. pre-event baseline:</span>
               {LEGEND.map((l) => (
@@ -87,44 +158,36 @@ export default function ProjectPage() {
                   {l.label}
                 </span>
               ))}
-              <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border-2 border-white" /> building footprint</span>
+              <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border-2 border-white print:border-black" /> building footprint</span>
             </div>
-            {grid && <StageSlider months={grid.months} value={monthIdx} onChange={onChange} stages={p.keyStages} />}
+            )}
+            {grid && !printing && <StageSlider months={grid.months} value={monthIdx} onChange={onChange} stages={p.keyStages} />}
           </section>
 
-          <aside className="space-y-5 text-sm">
-            <dl className="grid grid-cols-2 gap-4">
+          <aside className={`text-sm ${printing ? "grid grid-cols-2 gap-6" : "space-y-5"}`}>
+            <div className="space-y-3">
+            <dl className={`grid gap-4 ${printing ? "grid-cols-3" : "grid-cols-2"}`}>
               <div><dt className="text-muted">Budget</dt><dd className="text-base">{money(p.budgetEur, p.currency)}</dd></div>
               <div><dt className="text-muted">Paid</dt><dd className="text-base">{money(p.paidEur, p.currency)}</dd>{p.paidNote && <dd className="text-xs text-muted">{p.paidNote}</dd>}</div>
               <div><dt className="text-muted">Plan says</dt><dd className="text-base">{pct(p.expectedProgress)}</dd></div>
               <div><dt className="text-muted">Satellite sees</dt><dd className="text-base">{pct(p.observedProgress)}</dd></div>
               <div><dt className="text-muted">Days w/o activity</dt><dd className="text-base">{p.state === "stabilised" ? "—" : p.daysNoActivity}</dd></div>
-              <div><dt className="text-muted">Confidence</dt><dd className="text-base">{p.confidence}</dd></div>
             </dl>
-            {p.confidenceReason && <p className="text-xs text-amber-400">{p.confidenceReason}</p>}
-            <div>
-              <h2 className="font-semibold">Evidence</h2>
-              <ul className="mt-2 space-y-1">
-                {p.evidence.map((e) => (
-                  <li key={e.check} className="flex gap-2">
-                    <span>{e.result === "confirms" ? "✅" : e.result === "contradicts" ? "⚠️" : "⬜"}</span>
-                    <span>{e.check.replace("s1_asc", "Radar, ascending orbit").replace("s1_desc", "Radar, descending orbit")}
-                      <span className="block text-xs text-muted">{e.detail}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
             {p.state === "none" && p.riskScore > 0.5 && (
-              <button className="w-full rounded-md bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-500">Send inspector</button>
+              <button className="w-full rounded-md bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-500 print:hidden">Send inspector</button>
             )}
+            </div>
+            <EvidencePanel project={p} s2Frames={s2?.frames.length} />
           </aside>
         </div>
 
-        <section className="mt-8">
+        <section className={printing ? "mt-4 break-inside-avoid" : "mt-8"}>
           <h2 className="text-sm font-semibold">Sentinel-1: building vs. surroundings (dB, monthly)</h2>
           {series && grid ? <SeriesChart series={series} currentMonth={grid.months[monthIdx]} eventMonth={eventMonth} /> : <p className="text-muted">Loading…</p>}
         </section>
+        <div className={printing ? "mt-4" : "mt-8"}>
+          <AuditDetails project={p} meta={meta} />
+        </div>
       </div>
     </div>
   );

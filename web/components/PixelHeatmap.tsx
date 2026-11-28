@@ -30,17 +30,28 @@ function cellsGeoJSON(grid: Grid, monthIdx: number): GeoJSON.FeatureCollection {
   };
 }
 
-export default function PixelHeatmap({ grid, feature, monthIdx }: { grid: Grid; feature: ProjectFeature; monthIdx: number }) {
+type Props = { grid: Grid; feature: ProjectFeature; monthIdx: number; fitKey?: unknown };
+
+export default function PixelHeatmap({ grid, feature, monthIdx, fitKey }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const initial = useMemo(() => cellsGeoJSON(grid, monthIdx), [grid]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bounds = useMemo(() => {
+    const b = new maplibregl.LngLatBounds();
+    grid.cells.forEach((c) => c.polygon.forEach((p) => b.extend(p)));
+    return b;
+  }, [grid]);
 
   useEffect(() => {
     if (!ref.current) return;
     const ring = feature.geometry.coordinates[0];
-    const bounds = new maplibregl.LngLatBounds();
-    grid.cells.forEach((c) => c.polygon.forEach((p) => bounds.extend(p)));
-    const map = new maplibregl.Map({ container: ref.current, style: IMAGERY_STYLE, bounds, fitBoundsOptions: { padding: 20 } });
+    const map = new maplibregl.Map({
+      container: ref.current,
+      style: IMAGERY_STYLE,
+      bounds,
+      fitBoundsOptions: { padding: 20 },
+      canvasContextAttributes: { preserveDrawingBuffer: true }, // so the PDF export can print the canvas
+    });
     mapRef.current = map;
     map.on("load", () => {
       map.addSource("cells", { type: "geojson", data: initial });
@@ -61,7 +72,16 @@ export default function PixelHeatmap({ grid, feature, monthIdx }: { grid: Grid; 
       map.remove();
       mapRef.current = null;
     };
-  }, [grid, feature, initial]);
+  }, [grid, feature, initial, bounds]);
+
+  // Print layout changes the panel size: re-fit so the whole grid stays in view (redraw = paint before the snapshot).
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m) return;
+    m.resize();
+    m.fitBounds(bounds, { padding: 20, animate: false });
+    m.redraw();
+  }, [fitKey, bounds]);
 
   // Month change: only swap the data, no map rebuild.
   useEffect(() => {
