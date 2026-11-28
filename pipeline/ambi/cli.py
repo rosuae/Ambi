@@ -2,6 +2,7 @@
 
   python -m ambi.cli check                                  # login + what the S1 collection offers
   python -m ambi.cli footprint --id kh-001 --lat 49.99 --lon 36.23   # OSM footprint (or draw data/footprints/kh-001.geojson)
+  python -m ambi.cli footprint --id br-1 --osm-ways 1,2 --width 25    # bridge/dam: OSM ways, centre lines buffered
   python -m ambi.cli chips --id kh-001 [--orbit asc|desc|both]       # download monthly S1 chips (batch job, cached)
   python -m ambi.cli analyze --id kh-001                    # contrast curves, key stages, plot -> cache/plots/kh-001.png
   python -m ambi.cli radar-composite [ids...]               # R/G/B = before/destroyed/now PNG -> web/public/data/radar/
@@ -25,12 +26,17 @@ def cmd_check(args, cfg):
 
 
 def cmd_footprint(args, cfg):
-    from .footprints import footprint_path, osm_building_at, save_footprint
+    from .footprints import footprint_path, osm_building_at, osm_ways_footprint, save_footprint
 
     if footprint_path(args.id).exists() and not args.force:
         print(f"Footprint already exists: {footprint_path(args.id)} (use --force to replace)")
         return
-    poly, props = osm_building_at(args.lat, args.lon)
+    if args.osm_ways:
+        poly, props = osm_ways_footprint([int(w) for w in args.osm_ways.split(",")], args.width, args.gap)
+    else:
+        poly, props = osm_building_at(args.lat, args.lon)
+    if args.name:
+        props["name"] = args.name
     path = save_footprint(args.id, poly, props)
     print(f"Saved {path}  props={props}  area~{_area_m2(poly):.0f} m2")
 
@@ -291,8 +297,12 @@ def main():
     sub.add_parser("check")
     f = sub.add_parser("footprint")
     f.add_argument("--id", required=True)
-    f.add_argument("--lat", type=float, required=True)
-    f.add_argument("--lon", type=float, required=True)
+    f.add_argument("--lat", type=float)
+    f.add_argument("--lon", type=float)
+    f.add_argument("--osm-ways", help="comma-separated OSM way ids (bridges, dams) instead of --lat/--lon")
+    f.add_argument("--width", type=float, default=20.0, help="deck width (m) for open ways in --osm-ways")
+    f.add_argument("--gap", type=float, default=0, help="close gaps up to this many metres between the ways")
+    f.add_argument("--name")
     f.add_argument("--force", action="store_true")
     ch = sub.add_parser("chips")
     ch.add_argument("--id", required=True)
