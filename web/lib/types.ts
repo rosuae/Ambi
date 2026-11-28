@@ -37,7 +37,12 @@ export type Project = {
   evidence: Evidence[];
   damage?: { extentShare?: number; dropDb: number; bothOrbits: boolean };
   images?: Partial<Record<Stage, string>>;
+  clarity?: Clarity;
 };
+
+/** 0..1 how clearly the satellites show the key change; `month` = the month it was measured at
+ *  (pipeline/README.md "Clarity score"). */
+export type Clarity = { radar: number; optical: number; overall: number; month: string | null };
 
 export type ProjectFeature = {
   type: "Feature";
@@ -124,7 +129,19 @@ export type DistrictSummary = {
 // One small index for lists/maps/globe + one detail file per project, loaded on demand.
 // `assets` says which optional per-project files exist, so readers never probe for 404s.
 
-export type RegistryAssets = { series: boolean; grid: boolean; s2: boolean; radar: boolean };
+export type RegistryAssets = { series: boolean; grid: boolean; s2: boolean; radar: boolean; cells: boolean };
+
+/** Optional `/data/cells/<id>.json` (pipeline/ambi/cell_heights.py): the 3D building as one column per 10 m radar
+ *  cell, each with its own smoothed, stage-like 0..1 height. Absent when no column ever leaves full height. */
+export type CellHeights = {
+  id: string;
+  cellSizeM: number;
+  months: string[];
+  // same squares and ids as Grid; parts = the cell clipped to the footprint (GeoJSON MultiPolygon coordinates,
+  // holes kept); share = part of the cell inside it (cells under 2 % are left out)
+  cells: { id: string; parts: [number, number][][][]; share: number }[];
+  h: number[][]; // [monthIndex][cellIndex], 0..1
+};
 
 export type RegistryEntry = {
   id: string;
@@ -149,6 +166,8 @@ export type RegistryEntry = {
   observedProgress: number;         // Project.observedProgress (0 | 0.5 | 1)
   daysNoActivity: number;           // Project.daysNoActivity
   confidenceReason: string | null;  // Project.confidenceReason or null
+  /** 0..1 how clearly the satellites show the key change (pipeline/README.md "Clarity score"). */
+  clarity?: Clarity;
   assets: RegistryAssets;
 };
 

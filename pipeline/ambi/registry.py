@@ -64,11 +64,13 @@ def _entry(f: dict, data: Path) -> dict:
         "expectedProgress": p.get("expectedProgress") if p.get("plannedStart") and p.get("plannedEnd") else None,
         "observedProgress": p["observedProgress"], "daysNoActivity": p["daysNoActivity"],
         "confidenceReason": p.get("confidenceReason"),
+        **({"clarity": p["clarity"]} if p.get("clarity") else {}),
         "assets": {
             "series": (data / "series" / f"{pid}.json").exists(),
             "grid": (data / "grid" / f"{pid}.json").exists(),
             "s2": (data / "s2" / f"{pid}.json").exists(),
             "radar": (data / "radar" / f"{pid}_composite.json").exists(),
+            "cells": (data / "cells" / f"{pid}.json").exists(),
         },
     }
 
@@ -95,7 +97,7 @@ def build_index(data: Path = WEB_DATA) -> dict:
         if pid in series:
             h.update(f"series/{pid}.json".encode() + hashlib.sha1(series[pid]).digest())
         for f in (f"grid/{pid}.json", f"s2/{pid}.json", f"radar/{pid}_composite.json",
-                  f"radar/{pid}_composite.png"):
+                  f"radar/{pid}_composite.png", f"cells/{pid}.json"):
             if (data / f).exists():
                 h.update(f.encode() + hashlib.sha1((data / f).read_bytes()).digest())
     digest = h.hexdigest()[:8]

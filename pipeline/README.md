@@ -65,6 +65,35 @@ Not yet: `sources/`, `footprints.py`, `s1_chips.py`, `export.py`, `run.py` (stag
 - **Risk:** `(paid / budget) × (1 − observed) × min(1, days without activity / 90)`.
 - **Confidence low** if the footprint is small, radar coverage is thin, or the two orbits disagree.
 
+## Sentinel-2 frames (`s2_scenes.pick_frames`)
+
+- Candidate = ≥ 90 % of the 300 m box clear in SCL (vegetation / soil / water / unclassified) and ≤ 0.5 % snow (SCL 11).
+- Haze = mean B02 (blue) over the whole box, cloudy pixels included: a veil or a small bright cloud raises it.
+- A candidate is hazy if its haze is > 1.3 × the median haze of the candidates in the 6 months before it AND of
+  those in the 6 months after it (local in time: a lasting change such as a new roof keeps its frames). Frames
+  with no valid blue pixels are dropped. Per month the lowest-haze frame is kept (by position, so duplicate
+  timestamps are harmless).
+- One 2–98 % stretch over all kept frames, so brightness stays comparable between dates.
+
+## Clarity score (`ambi/clarity.py`, `clarity` in the project properties and the registry entry)
+
+How clearly the satellites show the building's key change, 0..1 each. `score(x) = 1 − exp(−x / 4)` (x = 4 → 0.63).
+
+- **Month m** (exported as `clarity.month`): the change stage (`destroyed` / `construction` / `rebuilt`) with the
+  highest radar score. If the classifier found no change, radar = 0 (the biggest step over ~80 tested months is
+  inflated by multiple testing) and m = the month of that biggest step, only so optical has somewhere to look.
+- **radar** = mean over orbits of `score(|step| / noise)` × agreement. `step` = median of the 8 months from m minus
+  the 8 months before (each side needs ≥ 4 months); `noise` = 1.4826 · median |month-to-month difference| / √2
+  (floor 0.3 dB). Agreement: 1 if both orbits step the same way above their noise, 0.5 if not (opposite or one
+  weak), 0.75 if only one orbit covers m. Empty series give 0.
+- **optical** = `score(d / noise)`. Per clean S2 frame: footprint mean minus box mean of B04/B03/B02 reflectance
+  (a 3-vector, so seasonal light cancels). `d` = distance between the median of the 3 frames before m and the 3
+  after (within 12 months, month m skipped); `noise` = frame-to-frame noise: 1.4826 · median |difference between
+  consecutive frames| / √2 (norm over bands,
+  floor 0.005), so the real change, which happens once, does not count as noise.
+  0 if there is no S2 cube or no frames on one side.
+- **overall** = 0.6 · radar + 0.4 · optical (radar is the primary sensor; S2 only confirms what a person can see).
+
 ## TODO
 
 - `paid_eur` is frozen when `projects` runs (assumed-on-schedule amounts age); recompute at export time.
