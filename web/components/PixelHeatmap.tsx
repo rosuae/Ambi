@@ -40,7 +40,13 @@ export default function PixelHeatmap({ grid, feature, monthIdx }: { grid: Grid; 
     const ring = feature.geometry.coordinates[0];
     const bounds = new maplibregl.LngLatBounds();
     grid.cells.forEach((c) => c.polygon.forEach((p) => bounds.extend(p)));
-    const map = new maplibregl.Map({ container: ref.current, style: IMAGERY_STYLE, bounds, fitBoundsOptions: { padding: 20 } });
+    const map = new maplibregl.Map({
+      container: ref.current,
+      style: IMAGERY_STYLE,
+      bounds,
+      fitBoundsOptions: { padding: 20 },
+      canvasContextAttributes: { preserveDrawingBuffer: true }, // so the PDF export can print the canvas
+    });
     mapRef.current = map;
     map.on("load", () => {
       map.addSource("cells", { type: "geojson", data: initial });
