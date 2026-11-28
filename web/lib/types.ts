@@ -38,6 +38,8 @@ export type Project = {
   damage?: { extentShare?: number; dropDb: number; bothOrbits: boolean };
   images?: Partial<Record<Stage, string>>;
   clarity?: Clarity;
+  /** Why the pipeline exports this project, e.g. "destroyed 2022-03 (radar)" (pipeline/README.md "Showcase rule"). */
+  showcaseReason?: string;
 };
 
 /** 0..1 how clearly the satellites show the key change; `month` = the month it was measured at
@@ -168,6 +170,8 @@ export type RegistryEntry = {
   confidenceReason: string | null;  // Project.confidenceReason or null
   /** 0..1 how clearly the satellites show the key change (pipeline/README.md "Clarity score"). */
   clarity?: Clarity;
+  /** Project.showcaseReason. */
+  showcaseReason?: string;
   assets: RegistryAssets;
 };
 
