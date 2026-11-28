@@ -1,4 +1,5 @@
 import numpy as np
+import shapely
 import pandas as pd
 import xarray as xr
 from pyproj import CRS
@@ -69,28 +70,50 @@ def test_construction_rises_monotonically_cell_by_cell():
     assert hh[M("2025-06"), :, :3].mean() > 0.7 and hh[M("2025-06"), :, 5:].mean() < 0.3
 
 
-def test_clipped_shares_sum_to_footprint_area():
+def test_clipped_shares_sum_to_footprint_area_and_keep_holes():
     xs = np.arange(5, 200, 10.0) + 500000
     ys = np.arange(195, 0, -10.0) + 5600000
     to_ll = Transformer.from_crs(UTM, "EPSG:4326", always_xy=True).transform
+    hole = [(500052, 5600052), (500058, 5600052), (500058, 5600058), (500052, 5600058)]  # inside one cell
     fp_m = Polygon([(500033, 5600041), (500127, 5600047), (500121, 5600133), (500078, 5600129), (500081, 5600090),
-                    (500031, 5600088)])
+                    (500031, 5600088)], [hole])
     cells, size = footprint_cells(xs, ys, transform(to_ll, fp_m), UTM)
     assert size == 10
     assert abs(sum(s for _, _, s in cells) - fp_m.area / 100) < 0.01 * fp_m.area / 100
     assert all(0 < s <= 1 for _, _, s in cells)
-    z = xr.DataArray(np.zeros((3, len(ys), len(xs))), dims=("time", "y", "x"),
-                     coords={"time": pd.date_range("2021-01-01", periods=3, freq="MS"), "y": ys, "x": xs})
-    out = cells_json("p", z, transform(to_ll, fp_m), UTM, {})
-    assert len(out["h"]) == 3 and len(out["h"][0]) == len(out["cells"]) == len(cells)
-    assert out["h"][0][0] == 1
+    assert any(len(parts[0]) == 2 for _, parts, _ in cells)  # the courtyard hole survives clipping
+    # same squares and ids as the heatmap grid: every cell whose centre is on the footprint is there
+    X, Y = np.meshgrid(xs, ys)
+    centre_in = set(np.flatnonzero(shapely.contains_xy(fp_m, X, Y)))
+    assert centre_in <= {i for i, _, _ in cells}
 
 
-def test_no_cells_file_when_the_cells_do_not_show_the_block_destruction():
+def test_no_cells_file_unless_some_column_changes():
     xs, ys = np.arange(5, 80, 10.0) + 500000, np.arange(75, 0, -10.0) + 5600000
     to_ll = Transformer.from_crs(UTM, "EPSG:4326", always_xy=True).transform
     fp = transform(to_ll, Polygon([(500010, 5600010), (500070, 5600010), (500070, 5600070), (500010, 5600070)]))
     z = xr.DataArray(noisy(len(ys), len(xs)), dims=("time", "y", "x"),
                      coords={"time": pd.date_range("2021-01-01", periods=T, freq="MS"), "y": ys, "x": xs})
-    assert cells_json("p", z, fp, UTM, S) is None
-    assert cells_json("p", z.copy(data=wing(z.values)), fp, UTM, S) is not None
+    assert cells_json("p", z, fp, UTM, S) is None  # destroyed stage, but no cell shows it
+    assert cells_json("p", z, fp, UTM, {"before": "2022-01"}) is None  # intact
+    out = cells_json("p", z.copy(data=wing(z.values)), fp, UTM, S)
+    assert len(out["h"]) == T and len(out["h"][0]) == len(out["cells"])
+    assert all(len(c["parts"][0][0]) >= 4 and c["parts"][0][0][0] == c["parts"][0][0][-1] for c in out["cells"])
+
+
+def test_rebuilt_without_construction_drops_then_ramps_to_full():
+    h = heights(wing(noisy()), {"destroyed": "2022-03", "rebuilt": "2024-03"})
+    assert (h[M("2022-04"), :, 6:] < 0.2).all() and (h[M("2022-04"), :, :4] == 1).all()
+    wing_mean = h[M("2022-03"):M("2024-03"), :, 6:].mean(axis=(1, 2))
+    assert (np.diff(wing_mean) >= -1e-9).all()
+    assert (h[M("2024-03"):] == 1).all()
+
+
+def test_nan_months_do_not_poison_heights():
+    z = wing(noisy())
+    z[M("2025-01")] = np.nan  # missing month at the construction start (the rise base)
+    z[: M("2021-04"), 0, 0] = np.nan  # a cell with no data at the start
+    z[M("2025-03"):, :, 5:] += 6
+    h = heights(z)
+    assert np.isfinite(h).all()
+    assert h[-1, :, 6:].min() > 0.5  # the wing still rises

@@ -66,24 +66,25 @@ function columnBuffers(cells, proj) {
   const cap = [], side = [], capOf = [], sideOf = [], edge = [], edgeOf = [], rim = [], rimOf = [];
   const centres = [];
   cells.forEach((c, i) => {
-    const pts = c.polygon.map(proj);
-    const g = prism([new THREE.Shape(pts)]);
+    const g = prism(shapesOf({ type: 'MultiPolygon', coordinates: c.parts }, proj));
     const a = g.attributes.position.array;
     for (const gr of g.groups) {
       const [dst, of] = gr.materialIndex ? [side, sideOf] : [cap, capOf];
       for (let v = gr.start; v < gr.start + gr.count; v++) { dst.push(a[v * 3], a[v * 3 + 1], a[v * 3 + 2]); of.push(i); }
     }
     g.dispose();
-    let cx = 0, cy = 0;
-    for (let k = 0; k < pts.length - 1; k++) {
-      const p = pts[k], q = pts[k + 1];
-      cx += p.x; cy += p.y;
-      edge.push(p.x, 0, -p.y, q.x, 0, -q.y, p.x, 1, -p.y, q.x, 1, -q.y, p.x, 0, -p.y, p.x, 1, -p.y);
-      rim.push(p.x, 1, -p.y, q.x, 1, -q.y);
-      for (let j = 0; j < 6; j++) edgeOf.push(i);
-      rimOf.push(i, i);
+    for (const ring of c.parts.flat()) {
+      const pts = ring.map(proj);
+      for (let k = 0; k < pts.length - 1; k++) {
+        const p = pts[k], q = pts[k + 1];
+        edge.push(p.x, 0, -p.y, q.x, 0, -q.y, p.x, 1, -p.y, q.x, 1, -q.y, p.x, 0, -p.y, p.x, 1, -p.y);
+        rim.push(p.x, 1, -p.y, q.x, 1, -q.y);
+        for (let j = 0; j < 6; j++) edgeOf.push(i);
+        rimOf.push(i, i);
+      }
     }
-    centres.push([cx / (pts.length - 1), -cy / (pts.length - 1)]); // x, z
+    const ctr = proj(centroid({ type: 'MultiPolygon', coordinates: c.parts }));
+    centres.push([ctr.x, -ctr.y]); // x, z
   });
   const nCap = capOf.length;
   return {
@@ -94,15 +95,14 @@ function columnBuffers(cells, proj) {
   };
 }
 
-// Stage of each column at month index mi: intact columns read 'before', dropped ones 'destroyed' until they rise.
-function columnStages(cells, mi, global) {
-  return cells.cells.map((_, c) => {
-    if (global === 'before' || global === 'rebuilt' || mi < 0) return global;
-    let low = 1;
-    for (let m = 0; m <= mi; m++) low = Math.min(low, cells.h[m][c]);
-    const h = cells.h[mi][c];
-    return low >= 1 ? 'before' : h > low + 0.01 ? 'construction' : 'destroyed';
-  });
+// Stage of every column at every cell month, once: never dropped 'before', at its low 'destroyed', above it
+// 'construction'; back at full height after a drop 'rebuilt'.
+function columnStages(cells) {
+  const low = cells.cells.map(() => 1);
+  return cells.h.map(row => row.map((h, c) => {
+    low[c] = Math.min(low[c], h);
+    return low[c] >= 1 ? 'before' : h >= 1 ? 'rebuilt' : h > low[c] + 0.01 ? 'construction' : 'destroyed';
+  }));
 }
 
 // Area centroid in lon/lat of the whole geometry (holes subtract, all parts of a MultiPolygon count),
@@ -210,6 +210,7 @@ export function createBuildingView(host, { entry, footprint, profile, cells = nu
     for (const m of [capMat, sideMat, edgeMat]) m.vertexColors = true;
     edgeMat.opacity = 0.6;
     building.add(new THREE.Mesh(cols.faces.geo, [capMat, sideMat]), new THREE.LineSegments(cols.edges.geo, edgeMat));
+    building.children.forEach(o => { o.frustumCulled = false; }); // bounds change with every height update
   } else {
     building.add(new THREE.Mesh(geo, [capMat, sideMat]), new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
   }
@@ -226,6 +227,7 @@ export function createBuildingView(host, { entry, footprint, profile, cells = nu
   const topLoop = new THREE.Group();
   if (cols) {
     topLoop.add(new THREE.LineSegments(cols.rims.geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })));
+    topLoop.children[0].frustumCulled = false;
   } else {
     for (const s of shapes) {
       const pts = s.getPoints().map(p => new THREE.Vector3(p.x, 0, -p.y));
@@ -275,6 +277,7 @@ export function createBuildingView(host, { entry, footprint, profile, cells = nu
   const share = cols ? cells.cells.map(c => c.share || 1) : [];
   const shareSum = share.reduce((a, b) => a + b, 0) || 1;
   const col = { h: new Float32Array(C), rgb: new Float32Array(C * 3), H: new Float32Array(C), glow: new Float32Array(C * 3), stages: null };
+  const stagesAt = cols ? columnStages(cells) : null;
   const rgbOf = Object.fromEntries(STAGES.map(s => [s, new THREE.Color(STAGE_COLOR[s]).toArray()]));
   let shockSpan = span * 0.6;
   let tw = null;               // { t0, ms, h0, h1, c0, c1 }
@@ -350,10 +353,10 @@ export function createBuildingView(host, { entry, footprint, profile, cells = nu
     cur.stage = p.stage;
     const month = entry.keyStages?.[p.stage] || frame.month;
     if (cols) {
-      let mi = -1;
-      for (let i = 0; i < cells.months.length && cells.months[i] <= frame.month; i++) mi = i;
-      const stages = columnStages(cells, mi, p.stage);
-      const h1 = Float32Array.from(stages, (_, c) => (mi < 0 ? 1 : cells.h[mi][c]));
+      let mi = 0; // nearest cell month at or before the frame (the first one for earlier frames)
+      for (let i = 1; i < cells.months.length && cells.months[i] <= frame.month; i++) mi = i;
+      const stages = stagesAt[mi];
+      const h1 = Float32Array.from(cells.h[mi]);
       tw.cols = { h0: first ? h1 : col.h.slice(), h1, c0: first ? null : col.rgb.slice(), c1: Float32Array.from(stages.flatMap(s => rgbOf[s])) };
       if (first) tw.cols.c0 = tw.cols.c1;
       const was = col.stages;
@@ -371,13 +374,15 @@ export function createBuildingView(host, { entry, footprint, profile, cells = nu
           if (!reduced) burst(dropped);
           showEvent(`DESTROYED · ${frame.month} · ${dropped.length} OF ${C} CELLS`, 'destroyed');
         }
-        if (rising.length && !reduced) {
-          col.glow.fill(0);
-          for (const c of rising) col.glow.set(rgbOf.construction, c * 3);
-          rise = { t0: performance.now() };
+        if (rising.length) {
+          showEvent(`RISING · ${frame.month} · ${rising.length} OF ${C} CELLS`, 'construction');
+          if (!reduced) {
+            col.glow.fill(0);
+            for (const c of rising) col.glow.set(rgbOf.construction, c * 3);
+            rise = { t0: performance.now() };
+          }
         }
-        if (p.stage === 'construction' && prev === 'destroyed') showEvent(`CONSTRUCTION STARTS · ${month}`, 'construction');
-        if (p.stage === 'rebuilt' && prev !== 'rebuilt') showEvent(`REBUILT · ${month}`, 'rebuilt');
+        if (stages.includes('rebuilt') && !was.includes('rebuilt')) showEvent(`REBUILT · ${frame.month}`, 'rebuilt');
       }
     } else {
       hud.querySelectorAll('li').forEach(li => li.classList.toggle('on', li.dataset.stage === p.stage));

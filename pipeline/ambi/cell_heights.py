@@ -7,7 +7,7 @@ rest stands. Per-pixel radar is noisy, so each column follows the same stage-lik
 - a column drops (to RUBBLE) only if its smoothed z stays below Z_LOSS for RUN consecutive months while the
   project is in its 'destroyed' stage; runs starting within SYNC months of the stage are dated at the stage
   month (the block's step detection back-dates the same way), later runs at their own start;
-- columns without a clear loss never drop, even when the block does (no cells file is written if none drops);
+- columns without a clear loss never drop, even when the block does (no cells file when no column changes);
 - dropped columns rise monotonically from 'construction' (running max of the recovery towards the
   pre-event level z = 0, capped below full height until 'rebuilt'); columns that never dropped stay at 1.
 """
@@ -18,10 +18,10 @@ import warnings
 import numpy as np
 import pandas as pd
 import xarray as xr
-from pyproj import CRS, Transformer
-from shapely.geometry import Polygon, box
-from shapely.ops import transform
+from pyproj import CRS
+from shapely.geometry import Polygon
 
+from .export import cell_polygons
 from .height import CAP, RUBBLE, _n
 
 WINDOW = 4  # months, trailing median
@@ -32,22 +32,21 @@ MIN_SHARE = 0.02  # ignore slivers of a cell on the footprint edge
 
 
 def footprint_cells(xs: np.ndarray, ys: np.ndarray, footprint_lonlat: Polygon, crs: CRS):
-    """Cells (row-major over y, x) whose square touches the footprint: (flat index, lon/lat ring clipped to
-    the footprint, share of the cell inside it)."""
-    fp = transform(Transformer.from_crs("EPSG:4326", crs, always_xy=True).transform, footprint_lonlat)
-    to_ll = Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
+    """Grid cells (same squares and row-major ids as the heatmap grid, export.cell_polygons) with at least
+    MIN_SHARE of their area on the footprint: (flat index, parts clipped to the footprint as GeoJSON
+    MultiPolygon coordinates with holes, share inside). Every cell whose centre is on the footprint qualifies,
+    plus edge cells; all of them are in the grid file (footprint + ring), so ids match."""
     cell = abs(float(xs[1] - xs[0])) if len(xs) > 1 else 10.0
-    h, out = cell / 2, []
-    for iy, y in enumerate(ys):
-        for ix, x in enumerate(xs):
-            part = box(x - h, y - h, x + h, y + h).intersection(fp)
-            share = part.area / cell**2
-            if share < MIN_SHARE:
-                continue
-            # shortcut: one ring per cell (largest part, no holes); fine for 10 m cells on building outlines
-            part = max(getattr(part, "geoms", [part]), key=lambda g: g.area)
-            ring = [[round(a, 7), round(b, 7)] for a, b in (to_ll.transform(*p) for p in part.exterior.coords)]
-            out.append((iy * len(xs) + ix, ring, round(share, 3)))
+    out = []
+    for i, ring in enumerate(cell_polygons(xs, ys, crs, cell)):
+        sq = Polygon(ring)
+        part = sq.intersection(footprint_lonlat)
+        share = part.area / sq.area  # lon/lat area ratio == metric ratio at 10 m scale
+        if share < MIN_SHARE:
+            continue
+        polys = [g for g in getattr(part, "geoms", [part]) if isinstance(g, Polygon) and g.area > 0]
+        parts = [[[[round(a, 7), round(b, 7)] for a, b in r.coords] for r in (p.exterior, *p.interiors)] for p in polys]
+        out.append((i, parts, round(share, 3)))
     return out, cell
 
 
@@ -67,13 +66,15 @@ def cell_curves(zs: np.ndarray, months: list[str], stages: dict) -> np.ndarray:
     """zs [T, C] smoothed z per month and cell -> h [T, C] in 0..1."""
     T, C = zs.shape
     h = np.ones((T, C))
+    zs = pd.DataFrame(zs).ffill().fillna(0).to_numpy()  # missing months: last value; none yet: baseline
     destroyed, construction, rebuilt = stages.get("destroyed"), stages.get("construction"), stages.get("rebuilt")
     if not destroyed:
         return h  # never collapses without a detected destruction (same as the block)
     n = np.array([_n(m) for m in months])
     d = _n(destroyed)
     start = construction if construction is not None else (destroyed if rebuilt else None)
-    end = _n(start) if start else (_n(rebuilt) if rebuilt else 10**9)
+    # losses count until rebuilding starts (or until 'rebuilt' when no construction month is known)
+    end = _n(construction) if construction else (_n(rebuilt) if rebuilt else 10**9)
     low = np.full(C, np.inf)  # month number each cell drops at (inf: never)
     level = RUBBLE
     for c in range(C):
@@ -86,7 +87,7 @@ def cell_curves(zs: np.ndarray, months: list[str], stages: dict) -> np.ndarray:
                 break
     s0 = int(np.searchsorted(n, _n(start))) if start else T
     base = zs[min(s0, T - 1)] if start else np.zeros(C)
-    span = np.maximum(-np.nan_to_num(base, nan=-Z_LOSS), -Z_LOSS)  # rubble depth, at least |Z_LOSS|
+    span = np.maximum(-base, -Z_LOSS)  # rubble depth, at least |Z_LOSS|
     env = np.zeros(C)
     for t in range(T):
         dropped = n[t] >= low
@@ -94,7 +95,7 @@ def cell_curves(zs: np.ndarray, months: list[str], stages: dict) -> np.ndarray:
             h[t] = 1
             continue
         if start and t >= s0:
-            prog = np.clip((np.nan_to_num(zs[t], nan=-1e9) - base) / span, 0, 1)
+            prog = np.clip((zs[t] - base) / span, 0, 1)
             env = np.maximum(env, prog)
             rise = level + np.maximum(0, CAP - level) * env
             if rebuilt:
@@ -107,8 +108,8 @@ def cell_curves(zs: np.ndarray, months: list[str], stages: dict) -> np.ndarray:
 
 def cells_json(pid: str, z: xr.DataArray, footprint_lonlat: Polygon, crs: CRS, stages: dict) -> dict | None:
     """z: per-pixel monthly z-scores (time, y, x) of the main orbit, the same as the heatmap grid.
-    None when the block has a destroyed stage but no cell shows a clear loss: the 3D view then keeps the block,
-    rather than a standing building labelled destroyed."""
+    None when no column ever leaves full height (intact, or a destruction no cell shows clearly): the 3D view
+    then keeps the single block."""
     cells, size = footprint_cells(z["x"].values, z["y"].values, footprint_lonlat, crs)
     on = np.zeros(z.shape[1:], bool)
     idx = [i for i, _, _ in cells]
@@ -116,11 +117,12 @@ def cells_json(pid: str, z: xr.DataArray, footprint_lonlat: Polygon, crs: CRS, s
     months = [str(pd.Timestamp(t).to_period("M")) for t in z["time"].values]
     zs = smooth(z.values, on).reshape(len(months), -1)[:, idx]
     h = cell_curves(zs, months, stages)
-    if stages.get("destroyed") and (h == 1).all():
+    if (h == 1).all():
         return None
+    assert np.isfinite(h).all(), pid
     return {
         "id": pid, "cellSizeM": round(size),
         "months": months,
-        "cells": [{"id": f"c{i}", "polygon": ring, "share": share} for i, ring, share in cells],
+        "cells": [{"id": f"c{i}", "parts": parts, "share": share} for i, parts, share in cells],
         "h": [[(v if v % 1 else int(v)) for v in np.round(row, 3).tolist()] for row in h],
     }
