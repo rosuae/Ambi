@@ -15,7 +15,7 @@ export type Project = {
   name: string;
   country: string;
   city: string;
-  category: "school" | "hospital" | "housing" | "admin" | "other";
+  category: "school" | "hospital" | "housing" | "admin" | "bridge" | "dam" | "other";
   budgetEur: number;
   paidEur: number;
   paidDate?: string;
