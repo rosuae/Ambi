@@ -3,18 +3,21 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import StageSlider from "@/components/StageSlider";
-import { loadFootprints, useData } from "@/lib/data";
+import { useData } from "@/lib/data";
 import { STAGE_COLOR, STAGE_LABEL } from "@/lib/format";
 import { FALLBACK_HEIGHT_M, heightCurve, stageAt } from "@/lib/height";
-import { getSeries } from "@/lib/registry";
+import { getFootprints, getSeries } from "@/lib/registry";
 import type { RegistryEntry, Stage } from "@/lib/types";
 
 const ProjectMap = dynamic(() => import("@/components/ProjectMap"), { ssr: false });
 
 /** City map with a 2D/3D switch; in 3D buildings rise and recolour by stage as the month slider moves. */
 export default function CityMap({ projects }: { projects: RegistryEntry[] }) {
-  const { data: footprints } = useData(loadFootprints);
+  // Polygons are optional: if the file fails or lacks an id, the map still draws dots from the index.
+  const { data: footprints, error: fpError } = useData(getFootprints);
+  const missing = footprints ? projects.filter((p) => !footprints.features.some((f) => f.properties.id === p.id)).length : 0;
   const [is3d, setIs3d] = useState(false);
+  const [pickedCity, setCity] = useState<string | null>(null);
   const [wanted, setWanted] = useState(false); // series load lazily, on the first switch to 3D
   const [mi, setMi] = useState<number | null>(null);
   const { data: series } = useData(
@@ -34,6 +37,18 @@ export default function CityMap({ projects }: { projects: RegistryEntry[] }) {
     return { months, curves, initial: first >= 0 ? first : months.length - 1 };
   }, [projects, series]);
 
+  // 3D fits one city (the projects span several, so an all-cities fit makes buildings invisible).
+  // Default: the city of the earliest destruction, else the city with most projects.
+  const { cities, defaultCity } = useMemo(() => {
+    const count = new Map<string, number>();
+    projects.forEach((p) => count.set(p.city, (count.get(p.city) ?? 0) + 1));
+    const cities = [...count.keys()].sort((a, b) => count.get(b)! - count.get(a)!);
+    const firstHit = projects.filter((p) => p.keyStages.destroyed).sort((a, b) => a.keyStages.destroyed!.localeCompare(b.keyStages.destroyed!))[0];
+    return { cities, defaultCity: firstHit?.city ?? cities[0] };
+  }, [projects]);
+  const city = pickedCity ?? defaultCity;
+  const focus = useMemo(() => projects.filter((p) => p.city === city).map((p) => p.id), [projects, city]);
+
   const idx = Math.min(mi ?? initial, months.length - 1);
   const month = months[idx];
 
@@ -46,7 +61,26 @@ export default function CityMap({ projects }: { projects: RegistryEntry[] }) {
 
   return (
     <>
-      {footprints && <ProjectMap projects={projects} footprints={footprints} extrude={extrude} />}
+      {(footprints !== undefined || fpError) && <ProjectMap projects={projects} footprints={footprints ?? null} focus={focus} extrude={extrude} />}
+      {(fpError || missing > 0) && (
+        <p className="absolute left-3 top-3 rounded-md border border-border bg-panel px-3 py-1.5 text-xs text-muted">
+          {fpError ? "Building outlines unavailable: showing points only." : `${missing} of ${projects.length} buildings have no outline yet.`}
+        </p>
+      )}
+      {is3d && cities.length > 1 && (
+        <div className="absolute right-3 top-14 flex overflow-hidden rounded-md border border-border bg-panel text-sm">
+          {cities.map((c) => (
+            <button
+              key={c}
+              onClick={() => setCity(c)}
+              aria-pressed={city === c}
+              className={`px-3 py-1.5 ${city === c ? "bg-white/15 text-white" : "text-muted hover:text-foreground"}`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="absolute right-3 top-3 flex overflow-hidden rounded-md border border-border bg-panel text-sm">
         {[false, true].map((v) => (
           <button
