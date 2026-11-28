@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import CityMap from "@/components/CityMap";
 import StateBadge from "@/components/StateBadge";
 import { loadMeta, useData } from "@/lib/data";
@@ -15,12 +15,13 @@ export default function MapPage() {
   // In 3D a list click flies the map to the building instead of opening its page (2D: unchanged).
   const [is3d, setIs3d] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  // Stable reference: a new array would rebuild the map on every selection.
+  const sorted = useMemo(() => [...(projects ?? [])].sort((a, b) => b.riskScore - a.riskScore), [projects]);
 
   if (error) return <p className="p-6 text-red-400">Could not load data: {error}</p>;
   if (!projects) return <p className="p-6 text-muted">Loading…</p>;
 
   const byState = (s: State) => projects.filter((p) => p.state === s).length;
-  const sorted = [...projects].sort((a, b) => b.riskScore - a.riskScore);
 
   return (
     <div className="flex h-full">
