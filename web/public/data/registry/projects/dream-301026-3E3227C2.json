@@ -1,0 +1,147 @@
+{
+ "entry": {
+  "id": "dream-301026-3E3227C2",
+  "name": "Капітальний ремонт нежитлових будівель Комунального закладу «Харківський ліцей з посиленою військово-фізичною підготовкою «Рятувальник» Харківської обласної рад",
+  "shortName": "ЛІЦЕЙ «РЯТУВАЛЬНИК»",
+  "source": "DREAM",
+  "country": "UA",
+  "city": "Kharkiv",
+  "lon": 36.384605,
+  "lat": 49.941643,
+  "state": "none",
+  "riskScore": 0.0,
+  "confidence": "high",
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "budget": 124560839.0,
+  "currency": "UAH",
+  "paidShare": 0.0,
+  "extentShare": null,
+  "heightM": 9.0,
+  "paid": 0,
+  "expectedProgress": 0.053,
+  "observedProgress": 0.0,
+  "daysNoActivity": 29,
+  "confidenceReason": null,
+  "assets": {
+   "series": true,
+   "grid": true,
+   "s2": false,
+   "radar": true
+  }
+ },
+ "project": {
+  "id": "dream-301026-3E3227C2",
+  "source": "DREAM",
+  "name": "Капітальний ремонт нежитлових будівель Комунального закладу «Харківський ліцей з посиленою військово-фізичною підготовкою «Рятувальник» Харківської обласної рад",
+  "country": "UA",
+  "city": "Kharkiv",
+  "category": "school",
+  "budgetEur": 124560839.0,
+  "paidEur": 0.0,
+  "paidNote": "none published; not yet approved in DREAM, so none assumed",
+  "currency": "UAH",
+  "plannedStart": "2026-10-30",
+  "plannedEnd": "2028-04-30",
+  "declaredStatus": "pending:defined",
+  "heightM": 9.0,
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "state": "none",
+  "observedProgress": 0.0,
+  "expectedProgress": 0.053,
+  "daysNoActivity": 29,
+  "riskScore": 0.0,
+  "confidence": "high",
+  "evidence": [
+   {
+    "check": "s1_asc",
+    "result": "confirms",
+    "detail": "this orbit says: none"
+   },
+   {
+    "check": "s1_desc",
+    "result": "inconclusive",
+    "detail": "not enough radar data on this orbit"
+   }
+  ],
+  "damage": {
+   "extentShare": null,
+   "dropDb": -0.95,
+   "bothOrbits": false
+  }
+ },
+ "footprint": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     36.3852785,
+     49.9412585
+    ],
+    [
+     36.3850825,
+     49.9413185
+    ],
+    [
+     36.3852759,
+     49.9415831
+    ],
+    [
+     36.3853665,
+     49.9417034
+    ],
+    [
+     36.3848974,
+     49.9418485
+    ],
+    [
+     36.3848063,
+     49.9417247
+    ],
+    [
+     36.3846405,
+     49.9414995
+    ],
+    [
+     36.3844095,
+     49.9415705
+    ],
+    [
+     36.3846386,
+     49.9418815
+    ],
+    [
+     36.3847456,
+     49.9420264
+    ],
+    [
+     36.3850165,
+     49.9419425
+    ],
+    [
+     36.3850625,
+     49.9420065
+    ],
+    [
+     36.3854636,
+     49.9418825
+    ],
+    [
+     36.3853985,
+     49.9417945
+    ],
+    [
+     36.3856225,
+     49.9417255
+    ],
+    [
+     36.3852785,
+     49.9412585
+    ]
+   ]
+  ]
+ }
+}

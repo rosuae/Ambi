@@ -1,0 +1,219 @@
+{
+ "entry": {
+  "id": "dream-290126-4AEB0FD1",
+  "name": "  Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку по вул. Леся Сердюка, 48/2 в м. Харків",
+  "shortName": "ЛЕСЯ СЕРДЮКА 48/2",
+  "source": "DREAM",
+  "country": "UA",
+  "city": "Kharkiv",
+  "lon": 36.349089,
+  "lat": 50.039343,
+  "state": "none",
+  "riskScore": 0.0,
+  "confidence": "high",
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "budget": 220837340.0,
+  "currency": "UAH",
+  "paidShare": 0.0,
+  "extentShare": null,
+  "heightM": 27.0,
+  "paid": 0,
+  "expectedProgress": 0.45,
+  "observedProgress": 0.0,
+  "daysNoActivity": 247,
+  "confidenceReason": null,
+  "assets": {
+   "series": true,
+   "grid": true,
+   "s2": false,
+   "radar": true
+  }
+ },
+ "project": {
+  "id": "dream-290126-4AEB0FD1",
+  "source": "DREAM",
+  "name": "  Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку по вул. Леся Сердюка, 48/2 в м. Харків",
+  "country": "UA",
+  "city": "Kharkiv",
+  "category": "housing",
+  "budgetEur": 220837340.0,
+  "paidEur": 0.0,
+  "paidNote": "none published; not yet approved in DREAM, so none assumed",
+  "currency": "UAH",
+  "plannedStart": "2026-03-26",
+  "plannedEnd": "2027-09-26",
+  "declaredStatus": "pending:defined",
+  "heightM": 27.0,
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "state": "none",
+  "observedProgress": 0.0,
+  "expectedProgress": 0.45,
+  "daysNoActivity": 247,
+  "riskScore": 0.0,
+  "confidence": "high",
+  "evidence": [
+   {
+    "check": "s1_asc",
+    "result": "confirms",
+    "detail": "this orbit says: none"
+   },
+   {
+    "check": "s1_desc",
+    "result": "inconclusive",
+    "detail": "not enough radar data on this orbit"
+   }
+  ],
+  "damage": {
+   "extentShare": null,
+   "dropDb": -0.13,
+   "bothOrbits": false
+  }
+ },
+ "footprint": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     36.3496057,
+     50.0398267
+    ],
+    [
+     36.3495708,
+     50.039807
+    ],
+    [
+     36.3495097,
+     50.0397725
+    ],
+    [
+     36.3495376,
+     50.0397627
+    ],
+    [
+     36.3490924,
+     50.0392406
+    ],
+    [
+     36.3490684,
+     50.039249
+    ],
+    [
+     36.3490677,
+     50.039216
+    ],
+    [
+     36.3490668,
+     50.0391786
+    ],
+    [
+     36.3491244,
+     50.039189
+    ],
+    [
+     36.3493721,
+     50.0386215
+    ],
+    [
+     36.3491894,
+     50.0385886
+    ],
+    [
+     36.3491469,
+     50.038686
+    ],
+    [
+     36.3490739,
+     50.0388533
+    ],
+    [
+     36.3489843,
+     50.0390585
+    ],
+    [
+     36.3489417,
+     50.0391561
+    ],
+    [
+     36.3489878,
+     50.0391644
+    ],
+    [
+     36.3489891,
+     50.0392184
+    ],
+    [
+     36.3489904,
+     50.0392765
+    ],
+    [
+     36.3489524,
+     50.0392898
+    ],
+    [
+     36.3490428,
+     50.0393959
+    ],
+    [
+     36.3491918,
+     50.0395706
+    ],
+    [
+     36.3493425,
+     50.0397473
+    ],
+    [
+     36.3493976,
+     50.039812
+    ],
+    [
+     36.3494308,
+     50.0398003
+    ],
+    [
+     36.3495126,
+     50.0398465
+    ],
+    [
+     36.3495786,
+     50.0398837
+    ],
+    [
+     36.3495653,
+     50.0399114
+    ],
+    [
+     36.3497368,
+     50.0399452
+    ],
+    [
+     36.3500337,
+     50.0400036
+    ],
+    [
+     36.3503152,
+     50.040059
+    ],
+    [
+     36.3504492,
+     50.0400854
+    ],
+    [
+     36.3504992,
+     50.0399809
+    ],
+    [
+     36.3496153,
+     50.0398068
+    ],
+    [
+     36.3496057,
+     50.0398267
+    ]
+   ]
+  ]
+ }
+}

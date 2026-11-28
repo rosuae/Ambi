@@ -1,0 +1,150 @@
+{
+ "entry": {
+  "id": "dream-200923-ABC7E4F5",
+  "name": "Капітальний ремонт з усунення аварій у Комунальному закладі «Харківська загальноосвітня школа І-ІІІ ступенів № 123 Харківської міської ради Харківської області»",
+  "shortName": "ШКОЛА №123",
+  "source": "DREAM",
+  "country": "UA",
+  "city": "Kharkiv",
+  "lon": 36.336439,
+  "lat": 50.01956,
+  "state": "none",
+  "riskScore": 1.0,
+  "confidence": "high",
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "budget": 9196662.0,
+  "currency": "UAH",
+  "paidShare": 1.0,
+  "extentShare": null,
+  "heightM": null,
+  "paid": 9196662.0,
+  "expectedProgress": 1.0,
+  "observedProgress": 0.0,
+  "daysNoActivity": 1165,
+  "confidenceReason": null,
+  "assets": {
+   "series": true,
+   "grid": true,
+   "s2": false,
+   "radar": true
+  }
+ },
+ "project": {
+  "id": "dream-200923-ABC7E4F5",
+  "source": "DREAM",
+  "name": "Капітальний ремонт з усунення аварій у Комунальному закладі «Харківська загальноосвітня школа І-ІІІ ступенів № 123 Харківської міської ради Харківської області»",
+  "country": "UA",
+  "city": "Kharkiv",
+  "category": "school",
+  "budgetEur": 9196662.0,
+  "paidEur": 9196662.0,
+  "paidNote": "assumed on schedule (no payments published in DREAM)",
+  "currency": "UAH",
+  "plannedStart": "2023-09-20",
+  "plannedEnd": "2024-05-20",
+  "declaredStatus": "active:approved",
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "state": "none",
+  "observedProgress": 0.0,
+  "expectedProgress": 1.0,
+  "daysNoActivity": 1165,
+  "riskScore": 1.0,
+  "confidence": "high",
+  "evidence": [
+   {
+    "check": "s1_asc",
+    "result": "confirms",
+    "detail": "this orbit says: none"
+   },
+   {
+    "check": "s1_desc",
+    "result": "inconclusive",
+    "detail": "not enough radar data on this orbit"
+   }
+  ],
+  "damage": {
+   "extentShare": null,
+   "dropDb": -0.36,
+   "bothOrbits": false
+  }
+ },
+ "footprint": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     36.3358781,
+     50.0193862
+    ],
+    [
+     36.3360738,
+     50.0196237
+    ],
+    [
+     36.3360263,
+     50.0196398
+    ],
+    [
+     36.3361042,
+     50.0197343
+    ],
+    [
+     36.3361517,
+     50.0197182
+    ],
+    [
+     36.3363532,
+     50.0199628
+    ],
+    [
+     36.3365097,
+     50.0199095
+    ],
+    [
+     36.3363081,
+     50.0196649
+    ],
+    [
+     36.3366471,
+     50.0195496
+    ],
+    [
+     36.3368506,
+     50.0197966
+    ],
+    [
+     36.3370222,
+     50.0197382
+    ],
+    [
+     36.3365384,
+     50.019151
+    ],
+    [
+     36.3363667,
+     50.0192094
+    ],
+    [
+     36.3365692,
+     50.0194551
+    ],
+    [
+     36.3362303,
+     50.0195704
+    ],
+    [
+     36.3360346,
+     50.0193329
+    ],
+    [
+     36.3358781,
+     50.0193862
+    ]
+   ]
+  ]
+ }
+}
