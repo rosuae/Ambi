@@ -101,7 +101,9 @@ def cmd_radar_composite(args, cfg):
         if args.ids and wid not in args.ids and chips.get(wid) not in args.ids:
             continue
         pid = chips.get(wid)
-        orbit = next((o for o in ("asc", "desc") if pid and chip_path(pid, o).exists()), None)
+        grid = WEB_DATA / "grid" / f"{wid}.json"  # holds the orbit the verdict came from (e.g. Uman: desc only)
+        first = json.loads(grid.read_text()).get("orbit") if grid.exists() else None
+        orbit = next((o for o in (first, "asc", "desc") if o and pid and chip_path(pid, o).exists()), None)
         if not orbit:
             print(f"skip {wid}: no chip")
             continue
