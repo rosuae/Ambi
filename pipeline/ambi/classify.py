@@ -246,11 +246,12 @@ def classify_orbits(contrasts: dict[str, pd.Series], cfg: Config):
         if s is not None and len(to_monthly(s)) >= 3 * th.step_window_months
     }
     # Orbits can move in opposite directions (layover, viewing side), so their average can cancel a real
-    # destruction. If an orbit sees a destruction, the verdict follows the orbit with the largest drop.
+    # destruction. If an orbit sees a destruction, the verdict follows the orbit that sees it first (a later
+    # drop on the other orbit is the follow-up, e.g. demolition of the ruin); same month: the largest drop.
     seen = [o for o, oc in per_orbit.items() if oc.destroyed is not None]
     main, helpers = None, []
     if seen:
-        main = min(seen, key=lambda o: per_orbit[o].destroyed.shift_db)
+        main = min(seen, key=lambda o: (per_orbit[o].destroyed.month, per_orbit[o].destroyed.shift_db))
         c, overall = per_orbit[main], to_monthly(contrasts[main])
         # New structure can show on one viewing side only: take construction from another orbit if this
         # one sees none after the destruction (state stays "construction": one orbit cannot prove a rebuild).

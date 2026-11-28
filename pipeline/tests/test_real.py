@@ -120,3 +120,20 @@ def test_payments_without_id_are_not_collapsed():
     contract = {"implementation": {"financialProgress": {"breakdown": [entry, dict(entry)]}}}
     raw = {"cdu_response": {"contractingProcesses": [{"summary": {"contracts": [contract]}}]}}
     assert dream_payments(raw) == (20.0, "2025-05")
+
+
+def test_both_orbits_destroyed_verdict_follows_the_earlier_one():
+    # Dnipro, Peremohy 118: asc drops at the strike (2023-01); desc only at the later dismantling (2024-11),
+    # by a slightly larger step. The verdict must date the strike, not the follow-up.
+    import numpy as np
+    import pandas as pd
+
+    from ambi.classify import classify_orbits
+
+    cfg, idx = _cfg_idx()
+    rng = np.random.default_rng(3)
+    asc = np.where(idx < pd.Period("2023-01", "M"), 4.0, 2.0) + rng.normal(0, 0.2, len(idx))
+    desc = np.where(idx < pd.Period("2024-11", "M"), 1.5, -1.5) + rng.normal(0, 0.2, len(idx))
+    c, _, per_orbit, main, _ = classify_orbits({"asc": pd.Series(asc, index=idx), "desc": pd.Series(desc, index=idx)}, cfg)
+    assert per_orbit["desc"].destroyed.shift_db < per_orbit["asc"].destroyed.shift_db  # desc drop is larger
+    assert main == "asc" and str(c.destroyed.month) == "2023-01"
