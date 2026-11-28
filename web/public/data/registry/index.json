@@ -1,5 +1,5 @@
 {
- "version": "2026-11-28-de7be13e",
+ "version": "2026-11-28-0f37410b",
  "snapshotDate": "2026-11-28",
  "count": 19,
  "projects": [
@@ -32,8 +32,9 @@
    "confidenceReason": "orbits disagree",
    "clarity": {
     "radar": 0.258,
-    "optical": 0.539,
-    "overall": 0.37
+    "optical": 0.7,
+    "overall": 0.435,
+    "month": "2025-04"
    },
    "assets": {
     "series": true,
@@ -68,9 +69,10 @@
    "daysNoActivity": 925,
    "confidenceReason": "footprint has 19 px (< 20)",
    "clarity": {
-    "radar": 0.187,
-    "optical": 0.141,
-    "overall": 0.169
+    "radar": 0.0,
+    "optical": 0.515,
+    "overall": 0.206,
+    "month": "2022-03"
    },
    "assets": {
     "series": true,
@@ -105,9 +107,10 @@
    "daysNoActivity": 507,
    "confidenceReason": "footprint has 12 px (< 20)",
    "clarity": {
-    "radar": 0.165,
-    "optical": 0.494,
-    "overall": 0.297
+    "radar": 0.0,
+    "optical": 0.595,
+    "overall": 0.238,
+    "month": "2023-08"
    },
    "assets": {
     "series": true,
@@ -142,9 +145,10 @@
    "daysNoActivity": 1165,
    "confidenceReason": null,
    "clarity": {
-    "radar": 0.151,
-    "optical": 0.08,
-    "overall": 0.123
+    "radar": 0.0,
+    "optical": 0.236,
+    "overall": 0.094,
+    "month": "2023-02"
    },
    "assets": {
     "series": true,
@@ -179,9 +183,10 @@
    "daysNoActivity": 1165,
    "confidenceReason": null,
    "clarity": {
-    "radar": 0.137,
-    "optical": 0.044,
-    "overall": 0.1
+    "radar": 0.0,
+    "optical": 0.178,
+    "overall": 0.071,
+    "month": "2021-08"
    },
    "assets": {
     "series": true,
@@ -216,9 +221,10 @@
    "daysNoActivity": 613,
    "confidenceReason": "footprint has 6 px (< 20)",
    "clarity": {
-    "radar": 0.23,
-    "optical": 0.46,
-    "overall": 0.322
+    "radar": 0.0,
+    "optical": 0.479,
+    "overall": 0.192,
+    "month": "2022-04"
    },
    "assets": {
     "series": true,
@@ -253,9 +259,10 @@
    "daysNoActivity": 424,
    "confidenceReason": "footprint has 19 px (< 20)",
    "clarity": {
-    "radar": 0.273,
-    "optical": 0.987,
-    "overall": 0.559
+    "radar": 0.0,
+    "optical": 0.997,
+    "overall": 0.399,
+    "month": "2025-10"
    },
    "assets": {
     "series": true,
@@ -292,8 +299,9 @@
    "confidenceReason": "footprint has 11 px (< 20)",
    "clarity": {
     "radar": 0.395,
-    "optical": 0.305,
-    "overall": 0.359
+    "optical": 0.439,
+    "overall": 0.413,
+    "month": "2025-10"
    },
    "assets": {
     "series": true,
@@ -328,9 +336,10 @@
    "daysNoActivity": 247,
    "confidenceReason": null,
    "clarity": {
-    "radar": 0.239,
-    "optical": 0.333,
-    "overall": 0.277
+    "radar": 0.0,
+    "optical": 0.348,
+    "overall": 0.139,
+    "month": "2022-05"
    },
    "assets": {
     "series": true,
@@ -365,9 +374,10 @@
    "daysNoActivity": 250,
    "confidenceReason": null,
    "clarity": {
-    "radar": 0.224,
-    "optical": 0.213,
-    "overall": 0.22
+    "radar": 0.0,
+    "optical": 0.542,
+    "overall": 0.217,
+    "month": "2020-09"
    },
    "assets": {
     "series": true,
@@ -402,9 +412,10 @@
    "daysNoActivity": 41,
    "confidenceReason": "footprint has 6 px (< 20)",
    "clarity": {
-    "radar": 0.291,
-    "optical": 0.455,
-    "overall": 0.357
+    "radar": 0.0,
+    "optical": 0.897,
+    "overall": 0.359,
+    "month": "2021-12"
    },
    "assets": {
     "series": true,
@@ -439,9 +450,10 @@
    "daysNoActivity": 40,
    "confidenceReason": null,
    "clarity": {
-    "radar": 0.116,
-    "optical": 0.154,
-    "overall": 0.131
+    "radar": 0.0,
+    "optical": 0.289,
+    "overall": 0.116,
+    "month": "2022-05"
    },
    "assets": {
     "series": true,
@@ -476,9 +488,10 @@
    "daysNoActivity": 32,
    "confidenceReason": null,
    "clarity": {
-    "radar": 0.141,
-    "optical": 0.127,
-    "overall": 0.135
+    "radar": 0.0,
+    "optical": 0.252,
+    "overall": 0.101,
+    "month": "2023-10"
    },
    "assets": {
     "series": true,
@@ -513,9 +526,10 @@
    "daysNoActivity": 29,
    "confidenceReason": null,
    "clarity": {
-    "radar": 0.145,
-    "optical": 0.102,
-    "overall": 0.128
+    "radar": 0.0,
+    "optical": 0.202,
+    "overall": 0.081,
+    "month": "2026-05"
    },
    "assets": {
     "series": true,
@@ -550,9 +564,10 @@
    "daysNoActivity": 39,
    "confidenceReason": "footprint has 15 px (< 20)",
    "clarity": {
-    "radar": 0.146,
-    "optical": 0.226,
-    "overall": 0.178
+    "radar": 0.0,
+    "optical": 0.212,
+    "overall": 0.085,
+    "month": "2025-07"
    },
    "assets": {
     "series": true,
@@ -590,7 +605,8 @@
    "clarity": {
     "radar": 0.34,
     "optical": 0.343,
-    "overall": 0.341
+    "overall": 0.341,
+    "month": "2021-05"
    },
    "assets": {
     "series": true,
@@ -627,8 +643,9 @@
    "confidenceReason": null,
    "clarity": {
     "radar": 0.552,
-    "optical": 0.119,
-    "overall": 0.379
+    "optical": 0.241,
+    "overall": 0.428,
+    "month": "2022-03"
    },
    "assets": {
     "series": true,
@@ -666,8 +683,9 @@
    "confidenceReason": "footprint has 16 px (< 20)",
    "clarity": {
     "radar": 0.84,
-    "optical": 0.288,
-    "overall": 0.619
+    "optical": 0.74,
+    "overall": 0.8,
+    "month": "2025-10"
    },
    "assets": {
     "series": true,
@@ -702,9 +720,10 @@
    "daysNoActivity": 1761,
    "confidenceReason": null,
    "clarity": {
-    "radar": 0.208,
-    "optical": 0.099,
-    "overall": 0.164
+    "radar": 0.0,
+    "optical": 0.164,
+    "overall": 0.066,
+    "month": "2021-10"
    },
    "assets": {
     "series": true,

@@ -37,7 +37,12 @@ export type Project = {
   evidence: Evidence[];
   damage?: { extentShare?: number; dropDb: number; bothOrbits: boolean };
   images?: Partial<Record<Stage, string>>;
+  clarity?: Clarity;
 };
+
+/** 0..1 how clearly the satellites show the key change; `month` = the month it was measured at
+ *  (pipeline/README.md "Clarity score"). */
+export type Clarity = { radar: number; optical: number; overall: number; month: string | null };
 
 export type ProjectFeature = {
   type: "Feature";
@@ -150,7 +155,7 @@ export type RegistryEntry = {
   daysNoActivity: number;           // Project.daysNoActivity
   confidenceReason: string | null;  // Project.confidenceReason or null
   /** 0..1 how clearly the satellites show the key change (pipeline/README.md "Clarity score"). */
-  clarity?: { radar: number; optical: number; overall: number };
+  clarity?: Clarity;
   assets: RegistryAssets;
 };
 
