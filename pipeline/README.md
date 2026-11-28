@@ -57,6 +57,7 @@ Not yet: `sources/`, `footprints.py`, `s1_chips.py`, `export.py`, `run.py` (stag
 - **Signal:** monthly mean backscatter on the footprint minus mean on a ring around it (dB), per orbit, averaged in linear power. Removes seasonal and sensor-wide variations.
 - **Baseline:** `baseline_months` before `event_date`; moved earlier if a strong drop is detected before the event.
 - **Destroyed (optional):** a negative step ≥ `min_shift_db` after the baseline that lands well below it. Not every destruction is visible in radar.
+- **Orbits:** each orbit is classified on its own. If one sees a destruction, the verdict follows the orbit with the largest drop (the average of opposite-moving orbits can cancel it, e.g. Borodianka); construction may then come from the other orbit. Otherwise the orbit average is classified.
 - **Destroyed, gradual:** no single step, but the first post-event year sits ≥ `min_shift_db` below the baseline (collapse, then demolition).
 - **Reference level:** median of the first months after the destruction (or after the event if no destruction is seen), or the lowest 6-month level after it if lower (cleared lot after demolition).
 - **Rebuilt:** the last `stable_months` are stable (MAD ≤ `stable_mad_db`) and ≥ `rebuilt_min_shift_db` above the reference. A rebuilt building does **not** need to return to its pre-war level — a new metal roof can be +15 dB above it.

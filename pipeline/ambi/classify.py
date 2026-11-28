@@ -119,7 +119,11 @@ def classify_series(s: pd.Series, event_date: date, baseline_months: int, th: Th
     post = v.loc[ref_from:]
     # Demolition after the event can push the level lower still: the lowest sustained level (cleared lot)
     # is the reference that construction must rise above.
-    ref = min(ref, float(post.rolling(6).median().min())) if len(post) >= 6 else ref
+    low_from = ref_from
+    if len(post) >= 6:
+        roll = post.rolling(6).median()
+        if float(roll.min()) < ref:
+            ref, low_from = float(roll.min()), roll.idxmin() - 5  # construction can only start after the low
     smooth = post.rolling(3, center=True, min_periods=1).median()
 
     # Rebuilt: the last `stable_months` are stable and well above the post-event level.
@@ -144,7 +148,7 @@ def classify_series(s: pd.Series, event_date: date, baseline_months: int, th: Th
     construction = None
     elevated = (post - ref) > thr
     run = 0
-    for m, flag in elevated.items():
+    for m, flag in elevated.loc[low_from:].items():
         if destroyed is not None and m == ref_from:
             continue
         run = run + 1 if flag else 0
@@ -218,6 +222,34 @@ def risk_score(paid: float, budget: float, observed: float, days_no_activity: in
     return paid_share * (1.0 - observed) * min(1.0, days_no_activity / cap)
 
 
+def classify_orbits(contrasts: dict[str, pd.Series], cfg: Config) -> tuple[SeriesClass, pd.Series, dict[str, SeriesClass]]:
+    """Overall verdict + the series it came from + each orbit's own verdict."""
+    th = cfg.thresholds
+    overall = combine_orbits(contrasts)
+    c = classify_series(overall, cfg.event_date, cfg.baseline_months, th)
+    per_orbit = {
+        o: classify_series(s, cfg.event_date, cfg.baseline_months, th)
+        for o, s in contrasts.items()
+        if s is not None and len(to_monthly(s)) >= 3 * th.step_window_months
+    }
+    # Orbits can move in opposite directions (layover, viewing side), so their average can cancel a real
+    # destruction. If an orbit sees a destruction, the verdict follows the orbit with the largest drop.
+    seen = [o for o, oc in per_orbit.items() if oc.destroyed is not None]
+    if seen:
+        main = min(seen, key=lambda o: per_orbit[o].destroyed.shift_db)
+        c, overall = per_orbit[main], to_monthly(contrasts[main])
+        # New structure can show on one viewing side only: take construction from another orbit if this
+        # one sees none after the destruction (state stays "construction": one orbit cannot prove a rebuild).
+        later = [oc.construction for o, oc in per_orbit.items()
+                 if o != main and oc.construction is not None and oc.construction > c.destroyed.month]
+        if c.construction is None and later:
+            from dataclasses import replace
+
+            c = replace(c, construction=min(later), state="construction", last_activity=min(later))
+
+    return c, overall, per_orbit
+
+
 def build_project(
     meta: ProjectMeta,
     contrasts: dict[str, pd.Series],
@@ -228,18 +260,15 @@ def build_project(
 ) -> tuple[Project, SeriesClass, pd.Series]:
     """contrasts: {"asc": Series, "desc": Series} of monthly building-vs-surroundings dB."""
     th = cfg.thresholds
-    overall = combine_orbits(contrasts)
-    c = classify_series(overall, cfg.event_date, cfg.baseline_months, th)
+    c, overall, per_orbit = classify_orbits(contrasts, cfg)
 
-    # Evidence: classify each orbit on its own and compare with the combined verdict.
-    evidence, per_orbit = [], {}
+    # Evidence: each orbit's own verdict vs the overall one.
+    evidence = []
     for orbit, check in (("asc", "s1_asc"), ("desc", "s1_desc")):
-        s = contrasts.get(orbit)
-        if s is None or len(to_monthly(s)) < 3 * th.step_window_months:
+        if orbit not in per_orbit:
             evidence.append(Evidence(check, "inconclusive", "not enough radar data on this orbit"))
             continue
-        oc = classify_series(s, cfg.event_date, cfg.baseline_months, th)
-        per_orbit[orbit] = oc
+        oc = per_orbit[orbit]
         result = "confirms" if oc.state == c.state else "contradicts"
         evidence.append(Evidence(check, result, f"this orbit says: {oc.state}"))
 

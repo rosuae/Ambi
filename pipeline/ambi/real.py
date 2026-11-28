@@ -10,10 +10,10 @@ import pandas as pd
 
 from .cdse import chip_path, s2_path
 from .chips import load_chip, masks
-from .classify import build_project, combine_orbits, expected_progress, monthly_index
+from .classify import build_project, combine_orbits, expected_progress, monthly_index, to_monthly
 from .config import PIPELINE_DIR, Config
 from .export import grid_json, project_feature, series_json, write_all
-from .features import contrast_series, pixel_zscores
+from .features import contrast_series, damage_extent, pixel_zscores
 from .footprints import load_footprint
 from .mock import _category
 from .models import ProjectMeta
@@ -115,10 +115,14 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
             print(f"{pid}: no radar chips, skipped")
             continue
         meta = metas[pid]
-        main = "asc" if "asc" in chips else "desc"
+        any_inside = next(iter(chips.values()))[2]
+        project, c, overall = build_project(meta, contrasts, int(any_inside.sum()), cfg, snapshot)
+        # heatmap + damage extent from the orbit the verdict came from (asc when the orbits were averaged)
+        main = next((o for o in chips if to_monthly(contrasts[o]).equals(overall)), "asc" if "asc" in chips else "desc")
         chip, crs, inside, ring = chips[main]
-        project, c, overall = build_project(meta, contrasts, int(inside.sum()), cfg, snapshot)
         z = pixel_zscores(chip, c.baseline, cfg.thresholds.min_std_db)
+        if c.destroyed and project.damage:
+            project.damage.extent_share = damage_extent(z, inside, c.destroyed.month, cfg.thresholds.z_damage)
         features.append(project_feature(project, poly))
         series.append(series_json(meta.id, c, contrasts, None, monthly_index(overall, c, cfg.thresholds)))
         grids.append(grid_json(meta.id, main, z, crs, inside, ring))
@@ -128,7 +132,7 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
 
     out = write_all(features, series, grids, {
         "mock": False,
-        "note": "Real data: DREAM projects, OSM footprints, Copernicus Sentinel-1 (monthly) and Sentinel-2. "
+        "note": "Real data: DREAM projects plus reference buildings from public reporting, OSM footprints, Copernicus Sentinel-1 (monthly) and Sentinel-2. "
                 "Budgets in UAH; payments from DREAM contract records where published, else assumed on schedule for approved projects and 0 for not-yet-approved ones. "
                 + validation_note(states),
         "snapshotDate": snapshot.isoformat(),

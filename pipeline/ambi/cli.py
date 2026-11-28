@@ -82,7 +82,7 @@ def cmd_s2(args, cfg):
 def cmd_analyze(args, cfg):
     from .cdse import chip_path
     from .chips import load_chip, masks
-    from .classify import classify_series, combine_orbits
+    from .classify import classify_orbits
     from .features import contrast_series
     from .footprints import load_footprint
 
@@ -100,8 +100,7 @@ def cmd_analyze(args, cfg):
     if not contrasts:
         print("No chips yet: run `chips` first.")
         return
-    overall = combine_orbits(contrasts)
-    c = classify_series(overall, cfg.event_date, cfg.baseline_months, cfg.thresholds)
+    c, overall, _ = classify_orbits(contrasts, cfg)
     print(f"baseline {c.baseline[0]}..{c.baseline[1]}  median {c.baseline_median:.1f} dB  std {c.baseline_std:.1f}")
     print(f"destroyed:    {c.destroyed.month if c.destroyed else '-'}"
           f"{f'  ({c.destroyed.shift_db:+.1f} dB)' if c.destroyed else ''}")
@@ -202,7 +201,7 @@ def _plot(pid, title, contrasts, overall, c, cfg):
     fig, ax = plt.subplots(figsize=(11, 4.5))
     for orbit, s in contrasts.items():
         ax.plot(s.index.to_timestamp(), s.values, lw=1, alpha=0.5, label=f"{orbit}")
-    ax.plot(overall.index.to_timestamp(), overall.values, lw=2, color="black", label="combined")
+    ax.plot(overall.index.to_timestamp(), overall.values, lw=2, color="black", label="verdict series")
     ax.axvline(pd.Timestamp(cfg.event_date), ls="--", color="grey")
     ax.axvspan(c.baseline[0].start_time, c.baseline[1].end_time, color="grey", alpha=0.1, label="baseline")
     marks = {"destroyed": c.destroyed.month if c.destroyed else None, "construction": c.construction, "rebuilt": c.rebuilt}

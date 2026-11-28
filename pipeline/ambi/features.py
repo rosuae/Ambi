@@ -68,12 +68,13 @@ def pixel_zscores(
     return (monthly - mu) / sd
 
 
-def damage_extent(z: xr.DataArray, footprint, after: pd.Period, z_damage: float) -> float | None:
-    """Share of footprint pixels whose worst post-`after` z-score is below z_damage."""
+def damage_extent(z: xr.DataArray, footprint, after: pd.Period, z_damage: float, months: int = 6) -> float | None:
+    """Share of footprint pixels whose median z-score over the `months` from `after` is below z_damage.
+    A median, not the minimum: over years of speckle almost every pixel dips below -2 once."""
     fp = _mask(footprint)
-    post = z.sel(time=slice(after.to_timestamp(), None)).where(fp)
+    post = z.sel(time=slice(after.to_timestamp(), (after + months - 1).end_time)).where(fp)
     if post.sizes.get("time", 0) == 0:
         return None
-    worst = post.min("time", skipna=True)
+    worst = post.median("time", skipna=True)
     n = int(fp.sum())
     return round(float((worst < z_damage).sum()) / n, 3) if n else None
