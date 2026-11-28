@@ -1,6 +1,6 @@
 {
   "mock": false,
-  "note": "Real data. Projects: DREAM; Public reporting (not in a register). OSM footprints, Copernicus Sentinel-1 (monthly) and Sentinel-2. Payments from the register's contract records where published, else assumed on schedule for approved projects and 0 for not-yet-approved ones (see each project's paidNote). Validation: 0 of 22 analysed projects are declared finished in the register (0 confirmed by satellite). In the whole DREAM Kharkiv-oblast scan 1 of 288 records are 'complete' (DREAM's status is an approval stage, not construction progress). Destruction check: Sentinel-1 dates a destruction for 4 of 5 buildings known (public reporting) to have been destroyed. Independent check: 0 of 1 buildings known to be rebuilt (from public reporting) are seen as stabilised by Sentinel-1.",
+  "note": "Real data. Projects: DREAM; Public reporting (not in a register). OSM footprints, Copernicus Sentinel-1 (monthly) and Sentinel-2. Payments from the register's contract records where published, else assumed on schedule for approved projects and 0 for not-yet-approved ones (see each project's paidNote). Validation: 0 of 22 analysed projects are declared finished in the register (0 confirmed by satellite). In the whole DREAM Kharkiv-oblast scan 1 of 288 records are 'complete' (DREAM's status is an approval stage, not construction progress). Destruction check: Sentinel-1 dates a destruction for 5 of 6 buildings known (public reporting) to have been destroyed. No large reconstruction in this set is complete yet (completions of big buildings are only starting now), so 'rebuilt' detection is not yet validated on a real completed building.",
   "snapshotDate": "2026-11-29",
   "context": {
     "name": "ukraine",
@@ -11,9 +11,7 @@
   "validation": {
     "finished": 0,
     "confirmed": 0,
-    "knownDestroyed": 5,
-    "knownDestroyedConfirmed": 4,
-    "knownRebuilt": 1,
-    "knownRebuiltConfirmed": 0
+    "knownDestroyed": 6,
+    "knownDestroyedConfirmed": 5
   }
 }

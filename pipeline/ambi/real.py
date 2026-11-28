@@ -210,14 +210,15 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         "city": ", ".join(dict.fromkeys(f["properties"]["city"] for f in features)),
         "validation": validation(states),
     }, timelines=timelines, cells=cells)
-    write_showcase_report(report)
+    write_showcase_report(report, metas)
     print(f"written to {out}; {len(features)} of {len(report)} analysed projects shown, report in {SHOWCASE_CSV}")
 
 
-def write_showcase_report(rows: list[dict], path=SHOWCASE_CSV) -> None:
-    """Upsert by key, so a subset run (export-real <ids>) keeps the other projects' rows."""
+def write_showcase_report(rows: list[dict], keys, path=SHOWCASE_CSV) -> None:
+    """Upsert by key, so a subset run (export-real <ids>) keeps the other projects' rows; rows whose key is no
+    longer in `keys` (the projects.csv keys) are dropped."""
     old = {r["key"]: r for r in csv.DictReader(open(path))} if path.exists() else {}
-    rows = list((old | {r["key"]: r for r in rows}).values())
+    rows = [r for k, r in (old | {r["key"]: r for r in rows}).items() if k in keys]
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["key", "id", "name", "shown", "reason"])
         w.writeheader()

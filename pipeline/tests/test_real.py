@@ -159,13 +159,15 @@ def test_dropped_ids_leave_no_files_behind(tmp_path):
     assert "radar/a_composite.png" in left and "registry/projects/a.json" in left
 
 
-def test_showcase_report_upserts_by_key(tmp_path):
+def test_showcase_report_upserts_and_drops_removed_projects(tmp_path):
     import csv
 
     from ambi.real import write_showcase_report
 
-    path = tmp_path / "s.csv"
+    path = tmp_path / "showcase.csv"
     row = lambda k, shown: {"key": k, "id": k, "name": k, "shown": shown, "reason": "r"}
-    write_showcase_report([row("a", True), row("b", False)], path)
-    write_showcase_report([row("b", True)], path)  # subset run
-    assert [(r["key"], r["shown"]) for r in csv.DictReader(open(path))] == [("a", "True"), ("b", "True")]
+    write_showcase_report([row("a", True), row("b", True)], {"a", "b"}, path)
+    write_showcase_report([row("b", False)], {"a", "b"}, path)  # subset run keeps a
+    assert [(r["key"], r["shown"]) for r in csv.DictReader(open(path))] == [("a", "True"), ("b", "False")]
+    write_showcase_report([], {"b"}, path)  # a left projects.csv
+    assert [r["key"] for r in csv.DictReader(open(path))] == ["b"]
