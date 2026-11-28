@@ -12,3 +12,4 @@ pyproj
 requests
 matplotlib
 pytest
+scipy

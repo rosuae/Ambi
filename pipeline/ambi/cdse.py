@@ -129,3 +129,15 @@ def download_chip(con, project_id: str, footprint: Polygon, cfg: Config, orbit: 
     cube = s1_monthly_cube(con, chip_bbox(footprint, cfg), cfg.date_start, end, orbit)
     cube.execute_batch(outputfile=str(path), out_format="netCDF", title=f"ambi {project_id} S1 {orbit}")
     return path
+
+
+def download_area(con, name: str, bbox: dict, cfg: Config, orbit: str, force: bool = False) -> Path:
+    """One batch job for a whole district: every building in it can then be analysed locally."""
+    path = CACHE_S1 / f"area_{name}_{orbit}.nc"
+    if path.exists() and not force:
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    end = cfg.date_end or date.today()
+    cube = s1_monthly_cube(con, bbox, cfg.date_start, end, orbit)
+    cube.execute_batch(outputfile=str(path), out_format="netCDF", title=f"ambi area {name} S1 {orbit}")
+    return path

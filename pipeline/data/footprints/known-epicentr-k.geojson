@@ -1,0 +1,51 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              36.2736712,
+              49.9099564
+            ],
+            [
+              36.274508,
+              49.9082912
+            ],
+            [
+              36.2758384,
+              49.9085538
+            ],
+            [
+              36.2757418,
+              49.908768
+            ],
+            [
+              36.2760315,
+              49.9088233
+            ],
+            [
+              36.2753564,
+              49.9102744
+            ],
+            [
+              36.2736712,
+              49.9099564
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "known-epicentr-k",
+        "osm_id": 128161999,
+        "name": "\u0415\u043f\u0456\u0446\u0435\u043d\u0442\u0440 \u041a (\u0410\u0435\u0440\u043e\u043a\u043e\u0441\u043c\u0456\u0447\u043d\u0438\u0439 \u043f\u0440., 352)",
+        "source": "osm-nominatim",
+        "known_event": "destroyed by strike 2024-05-25",
+        "building": "ruins"
+      }
+    }
+  ]
+}
