@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import numpy as np
@@ -82,7 +83,9 @@ def project_feature(project: Project, footprint: Polygon) -> dict:
 
 
 def write_all(features: list[dict], series: list[dict], grids: list[dict], meta: dict, out: Path = WEB_DATA,
-              images: dict[str, Path] | None = None, timelines: list[dict] | None = None) -> Path:
+              images: dict[str, Path] | None = None,
+              timelines: Callable[[Path], Iterable[dict]] | None = None) -> Path:
+    """`timelines(out)` runs after img/ and s2/ are cleared, so it can write its frames into out/img/."""
     for sub in ("series", "grid", "img", "s2"):
         d = out / sub
         if d.exists():
@@ -94,9 +97,13 @@ def write_all(features: list[dict], series: list[dict], grids: list[dict], meta:
         (out / "series" / f"{s['id']}.json").write_text(json.dumps(s, ensure_ascii=False))
     for g in grids:
         (out / "grid" / f"{g['id']}.json").write_text(json.dumps(g))
-    for t in timelines or []:
+    for t in timelines(out) if timelines else []:
         (out / "s2" / f"{t['id']}.json").write_text(json.dumps(t))
     for name, src in (images or {}).items():
         shutil.copy(src, out / "img" / name)
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2))
+    from .registry import build_index  # registry imports WEB_DATA from here
+
+    idx = build_index(out)
+    print(f"registry {idx['version']}: {idx['count']} projects")
     return out

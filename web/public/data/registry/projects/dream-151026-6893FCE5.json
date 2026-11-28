@@ -1,0 +1,183 @@
+{
+ "entry": {
+  "id": "dream-151026-6893FCE5",
+  "name": "Капітальний ремонт будівлі КОМУНАЛЬНОГО ЗАКЛАДУ «ХАРКІВСЬКИЙ ПАЛАЦ ДИТЯЧОЇ ТА ЮНАЦЬКОЇ ТВОРЧОСТІ ХАРКІВСЬКОЇ МІСЬКОЇ РАДИ ХАРКІВСЬКОЇ ОБЛАСТІ» за адресою: м. Ха",
+  "shortName": "ПАЛАЦ ДИТ. ТВОРЧОСТІ",
+  "source": "DREAM",
+  "country": "UA",
+  "city": "Kharkiv",
+  "lon": 36.337992,
+  "lat": 49.992726,
+  "state": "none",
+  "riskScore": 0.0,
+  "confidence": "high",
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "budget": 36500000.0,
+  "currency": "UAH",
+  "paidShare": 0.0,
+  "extentShare": null,
+  "heightM": 18.0,
+  "paid": 0,
+  "expectedProgress": 0.073,
+  "observedProgress": 0.0,
+  "daysNoActivity": 40,
+  "confidenceReason": null,
+  "assets": {
+   "series": true,
+   "grid": true,
+   "s2": false,
+   "radar": true
+  }
+ },
+ "project": {
+  "id": "dream-151026-6893FCE5",
+  "source": "DREAM",
+  "name": "Капітальний ремонт будівлі КОМУНАЛЬНОГО ЗАКЛАДУ «ХАРКІВСЬКИЙ ПАЛАЦ ДИТЯЧОЇ ТА ЮНАЦЬКОЇ ТВОРЧОСТІ ХАРКІВСЬКОЇ МІСЬКОЇ РАДИ ХАРКІВСЬКОЇ ОБЛАСТІ» за адресою: м. Ха",
+  "country": "UA",
+  "city": "Kharkiv",
+  "category": "other",
+  "budgetEur": 36500000.0,
+  "paidEur": 0.0,
+  "paidNote": "none published; not yet approved in DREAM, so none assumed",
+  "currency": "UAH",
+  "plannedStart": "2026-10-19",
+  "plannedEnd": "2028-04-19",
+  "declaredStatus": "pending:defined",
+  "heightM": 18.0,
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "state": "none",
+  "observedProgress": 0.0,
+  "expectedProgress": 0.073,
+  "daysNoActivity": 40,
+  "riskScore": 0.0,
+  "confidence": "high",
+  "evidence": [
+   {
+    "check": "s1_asc",
+    "result": "confirms",
+    "detail": "this orbit says: none"
+   },
+   {
+    "check": "s1_desc",
+    "result": "inconclusive",
+    "detail": "not enough radar data on this orbit"
+   }
+  ],
+  "damage": {
+   "extentShare": null,
+   "dropDb": -1.1,
+   "bothOrbits": false
+  }
+ },
+ "footprint": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     36.3382711,
+     49.9927729
+    ],
+    [
+     36.3382702,
+     49.9926769
+    ],
+    [
+     36.3377138,
+     49.9926793
+    ],
+    [
+     36.3377155,
+     49.9928479
+    ],
+    [
+     36.3378042,
+     49.9928476
+    ],
+    [
+     36.3378057,
+     49.9929882
+    ],
+    [
+     36.3377479,
+     49.9929885
+    ],
+    [
+     36.3377494,
+     49.9931354
+    ],
+    [
+     36.338283,
+     49.9931331
+    ],
+    [
+     36.3382821,
+     49.9930429
+    ],
+    [
+     36.3384682,
+     49.9930421
+    ],
+    [
+     36.3384683,
+     49.9930481
+    ],
+    [
+     36.3385913,
+     49.9930476
+    ],
+    [
+     36.3385928,
+     49.9931936
+    ],
+    [
+     36.3389062,
+     49.9931923
+    ],
+    [
+     36.3389047,
+     49.9930462
+    ],
+    [
+     36.3389848,
+     49.9930459
+    ],
+    [
+     36.3389776,
+     49.9923458
+    ],
+    [
+     36.3388916,
+     49.9923462
+    ],
+    [
+     36.3388906,
+     49.9922465
+    ],
+    [
+     36.3386267,
+     49.9922476
+    ],
+    [
+     36.3386277,
+     49.9923473
+    ],
+    [
+     36.3384611,
+     49.992348
+    ],
+    [
+     36.3384654,
+     49.9927721
+    ],
+    [
+     36.3382711,
+     49.9927729
+    ]
+   ]
+  ]
+ }
+}

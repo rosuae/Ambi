@@ -1,0 +1,126 @@
+{
+ "entry": {
+  "id": "dream-300925-FB6F5678",
+  "name": "Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку по вул. Леся Сердюка, 56 в м. Харків",
+  "shortName": "ЛЕСЯ СЕРДЮКА 56",
+  "source": "DREAM",
+  "country": "UA",
+  "city": "Kharkiv",
+  "lon": 36.353306,
+  "lat": 50.042853,
+  "state": "none",
+  "riskScore": 0.0,
+  "confidence": "low",
+  "keyStages": {
+   "before": "2022-01",
+   "destroyed": "2025-10"
+  },
+  "budget": 406434546.0,
+  "currency": "UAH",
+  "paidShare": 0.0,
+  "extentShare": 0.091,
+  "heightM": 27.0,
+  "paid": 0,
+  "expectedProgress": 0.777,
+  "observedProgress": 0.0,
+  "daysNoActivity": 423,
+  "confidenceReason": "footprint has 11 px (< 20)",
+  "assets": {
+   "series": true,
+   "grid": true,
+   "s2": false,
+   "radar": true
+  }
+ },
+ "project": {
+  "id": "dream-300925-FB6F5678",
+  "source": "DREAM",
+  "name": "Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку по вул. Леся Сердюка, 56 в м. Харків",
+  "country": "UA",
+  "city": "Kharkiv",
+  "category": "housing",
+  "budgetEur": 406434546.0,
+  "paidEur": 0.0,
+  "paidNote": "none published; not yet approved in DREAM, so none assumed",
+  "currency": "UAH",
+  "plannedStart": "2025-09-30",
+  "plannedEnd": "2027-03-30",
+  "declaredStatus": "pending:defined",
+  "heightM": 27.0,
+  "keyStages": {
+   "before": "2022-01",
+   "destroyed": "2025-10"
+  },
+  "destroyedWindow": [
+   "2025-09-01",
+   "2025-10-31"
+  ],
+  "state": "none",
+  "observedProgress": 0.0,
+  "expectedProgress": 0.777,
+  "daysNoActivity": 423,
+  "riskScore": 0.0,
+  "confidence": "low",
+  "confidenceReason": "footprint has 11 px (< 20)",
+  "evidence": [
+   {
+    "check": "s1_asc",
+    "result": "confirms",
+    "detail": "this orbit says: none"
+   },
+   {
+    "check": "s1_desc",
+    "result": "inconclusive",
+    "detail": "not enough radar data on this orbit"
+   }
+  ],
+  "damage": {
+   "extentShare": 0.091,
+   "dropDb": -1.27,
+   "bothOrbits": false
+  }
+ },
+ "footprint": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     36.3526958,
+     50.0427411
+    ],
+    [
+     36.3526718,
+     50.0428603
+    ],
+    [
+     36.3527803,
+     50.0428693
+    ],
+    [
+     36.3530191,
+     50.0428892
+    ],
+    [
+     36.3533462,
+     50.0429164
+    ],
+    [
+     36.3536701,
+     50.0429434
+    ],
+    [
+     36.353917,
+     50.0429639
+    ],
+    [
+     36.353941,
+     50.0428447
+    ],
+    [
+     36.3526958,
+     50.0427411
+    ]
+   ]
+  ]
+ }
+}

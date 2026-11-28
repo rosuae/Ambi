@@ -1,0 +1,116 @@
+{
+ "entry": {
+  "id": "dream-181026-370843DC",
+  "name": "Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку за адресою: місто Харків, вулиця Мироносицька, 34",
+  "shortName": "МИРОНОСИЦЬКА 34",
+  "source": "DREAM",
+  "country": "UA",
+  "city": "Kharkiv",
+  "lon": 36.238212,
+  "lat": 50.004837,
+  "state": "none",
+  "riskScore": 0.0,
+  "confidence": "low",
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "budget": 41159581.0,
+  "currency": "UAH",
+  "paidShare": 0.0,
+  "extentShare": null,
+  "heightM": 15.0,
+  "paid": 0,
+  "expectedProgress": 0.075,
+  "observedProgress": 0.0,
+  "daysNoActivity": 41,
+  "confidenceReason": "footprint has 6 px (< 20)",
+  "assets": {
+   "series": true,
+   "grid": true,
+   "s2": false,
+   "radar": true
+  }
+ },
+ "project": {
+  "id": "dream-181026-370843DC",
+  "source": "DREAM",
+  "name": "Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку за адресою: місто Харків, вулиця Мироносицька, 34",
+  "country": "UA",
+  "city": "Kharkiv",
+  "category": "housing",
+  "budgetEur": 41159581.0,
+  "paidEur": 0.0,
+  "paidNote": "none published; not yet approved in DREAM, so none assumed",
+  "currency": "UAH",
+  "plannedStart": "2026-10-18",
+  "plannedEnd": "2028-04-18",
+  "declaredStatus": "pending:defined",
+  "heightM": 15.0,
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "state": "none",
+  "observedProgress": 0.0,
+  "expectedProgress": 0.075,
+  "daysNoActivity": 41,
+  "riskScore": 0.0,
+  "confidence": "low",
+  "confidenceReason": "footprint has 6 px (< 20)",
+  "evidence": [
+   {
+    "check": "s1_asc",
+    "result": "confirms",
+    "detail": "this orbit says: none"
+   },
+   {
+    "check": "s1_desc",
+    "result": "inconclusive",
+    "detail": "not enough radar data on this orbit"
+   }
+  ],
+  "damage": {
+   "extentShare": null,
+   "dropDb": -0.33,
+   "bothOrbits": false
+  }
+ },
+ "footprint": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     36.2379414,
+     50.0048027
+    ],
+    [
+     36.2379901,
+     50.0049564
+    ],
+    [
+     36.2382182,
+     50.0049144
+    ],
+    [
+     36.2384791,
+     50.0048575
+    ],
+    [
+     36.2384627,
+     50.0048159
+    ],
+    [
+     36.2384251,
+     50.0047204
+    ],
+    [
+     36.2381606,
+     50.0047677
+    ],
+    [
+     36.2379414,
+     50.0048027
+    ]
+   ]
+  ]
+ }
+}

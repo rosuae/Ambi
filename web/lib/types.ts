@@ -143,12 +143,12 @@ export type RegistryEntry = {
   currency: string;
   paidShare: number | null;   // 0..1, null when budget is 0
   extentShare: number | null; // share of the footprint that lost structure (partial collapse), if known
-  heightM: number | null;           // building height for 3D (null → fallback)
-  paid: number;                     // in `currency`
-  expectedProgress: number | null;  // 0..1 from the plan, null when no plan dates
-  observedProgress: number;         // 0 | 0.5 | 1 from the satellite verdict
-  daysNoActivity: number;
-  confidenceReason: string | null;
+  heightM: number | null;           // from Project.heightM (null if unknown)
+  paid: number;                     // Project.paidEur, in `currency`
+  expectedProgress: number | null;  // Project.expectedProgress, null when the project has no plan dates
+  observedProgress: number;         // Project.observedProgress (0 | 0.5 | 1)
+  daysNoActivity: number;           // Project.daysNoActivity
+  confidenceReason: string | null;  // Project.confidenceReason or null
   assets: RegistryAssets;
 };
 

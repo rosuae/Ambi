@@ -5,7 +5,6 @@ vegetation / bare soil / water / unclassified (no cloud, shadow, snow, saturatio
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import numpy as np
@@ -62,7 +61,3 @@ def build_timeline(pid: str, footprint_ll: Polygon, out_dir: Path, web_prefix: s
         frames.append({"month": month, "date": str(pd.Timestamp(t).date()), "clear": round(cl, 3), "src": f"{web_prefix}/{name}"})
     return {"id": pid, "boxM": int(round(w * abs(dx))), "frames": frames}
 
-
-def write_timeline(timeline: dict, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(timeline))
