@@ -1,0 +1,94 @@
+"""Write the web app's static data (web/public/data/) following docs/ARCHITECTURE.md."""
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import xarray as xr
+from pyproj import CRS, Transformer
+from shapely.geometry import Polygon, mapping
+
+from .classify import SeriesClass, to_monthly
+from .config import PIPELINE_DIR
+from .models import Project
+
+WEB_DATA = PIPELINE_DIR.parent / "web" / "public" / "data"
+
+
+def _r(x, nd=2):
+    return None if x is None or (isinstance(x, float) and np.isnan(x)) else round(float(x), nd)
+
+
+def series_json(pid: str, c: SeriesClass, contrasts: dict[str, pd.Series], vv_db: dict[str, pd.Series] | None,
+                monthly_idx: list[dict]) -> dict:
+    orbits = {}
+    for orbit, s in contrasts.items():
+        s = to_monthly(s)
+        vv = to_monthly(vv_db[orbit]) if vv_db and orbit in vv_db else None
+        orbits[orbit] = [
+            {"month": str(m), "contrastDb": _r(v), **({"vvDb": _r(vv.get(m))} if vv is not None else {})}
+            for m, v in s.items()
+        ]
+    return {
+        "id": pid,
+        "baseline": {"start": str(c.baseline[0]), "end": str(c.baseline[1])},
+        "referenceDb": _r(c.ref_level),
+        "orbits": orbits,
+        "monthlyIndex": monthly_idx,
+    }
+
+
+def cell_polygons(xs: np.ndarray, ys: np.ndarray, crs: CRS, cell_m: float = 10.0) -> list[list[list[float]]]:
+    """Lon/lat rings for every cell (row-major over y, x) of a projected grid given by pixel centres."""
+    to_ll = Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
+    h = cell_m / 2
+    rings = []
+    for y in ys:
+        for x in xs:
+            corners = [(x - h, y - h), (x + h, y - h), (x + h, y + h), (x - h, y + h), (x - h, y - h)]
+            rings.append([[round(a, 7), round(b, 7)] for a, b in (to_ll.transform(cx, cy) for cx, cy in corners)])
+    return rings
+
+
+def grid_json(pid: str, orbit: str, z: xr.DataArray, crs: CRS, inside: np.ndarray, ring: np.ndarray) -> dict:
+    """Only cells in the footprint or the ring are exported, to keep the file small."""
+    keep = (inside | ring).ravel()
+    rings = cell_polygons(z["x"].values, z["y"].values, crs)
+    months = [str(pd.Timestamp(t).to_period("M")) for t in z["time"].values]
+    flat = z.values.reshape(z.sizes["time"], -1)[:, keep]
+    cells = [{"id": f"c{i}", "polygon": rings[i]} for i in np.flatnonzero(keep)]
+    return {
+        "id": pid,
+        "orbit": orbit,
+        "cellSizeM": 10,
+        "cells": cells,
+        "months": months,
+        "z": [[_r(v, 2) for v in row] for row in flat],
+        "inFootprint": inside.ravel()[keep].tolist(),
+    }
+
+
+def project_feature(project: Project, footprint: Polygon) -> dict:
+    return {"type": "Feature", "geometry": mapping(footprint), "properties": project.to_dict()}
+
+
+def write_all(features: list[dict], series: list[dict], grids: list[dict], meta: dict, out: Path = WEB_DATA,
+              images: dict[str, Path] | None = None) -> Path:
+    for sub in ("series", "grid", "img"):
+        d = out / sub
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir(parents=True)
+    (out / "projects.geojson").write_text(
+        json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False))
+    for s in series:
+        (out / "series" / f"{s['id']}.json").write_text(json.dumps(s, ensure_ascii=False))
+    for g in grids:
+        (out / "grid" / f"{g['id']}.json").write_text(json.dumps(g))
+    for name, src in (images or {}).items():
+        shutil.copy(src, out / "img" / name)
+    (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2))
+    return out

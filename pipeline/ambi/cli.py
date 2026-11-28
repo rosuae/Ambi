@@ -154,6 +154,13 @@ def cmd_locate(args, cfg):
     print(f"\n{sum(1 for o in out if o['lat'])}/{len(out)} geocoded, {sum(o['footprint'] for o in out)} with footprint -> {path}")
 
 
+def cmd_mock_export(args, cfg):
+    from .mock import build_mock
+
+    out = build_mock(cfg, n=args.n)
+    print(f"mock data written to {out}")
+
+
 def _plot(pid, title, contrasts, overall, c, cfg):
     import matplotlib
 
@@ -212,10 +219,13 @@ def main():
     lo = sub.add_parser("locate")
     lo.add_argument("--limit", type=int, default=60)
     lo.add_argument("--offline", action="store_true", help="use only cached geocodes/footprints (no network)")
+    me = sub.add_parser("mock-export")
+    me.add_argument("--n", type=int, default=5)
     args = p.parse_args()
     cfg = load_config(args.config)
     {"check": cmd_check, "footprint": cmd_footprint, "chips": cmd_chips, "analyze": cmd_analyze,
-     "dream-scan": cmd_dream_scan, "locate": cmd_locate}[args.cmd](args, cfg)
+     "dream-scan": cmd_dream_scan, "locate": cmd_locate,
+     "mock-export": cmd_mock_export}[args.cmd](args, cfg)
 
 
 if __name__ == "__main__":
