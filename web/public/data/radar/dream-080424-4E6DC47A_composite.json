@@ -3,8 +3,23 @@
  "months": {
   "r": "2022-01",
   "g": "2025-10",
-  "b": "2026-11"
+  "b": "2026-10"
  },
+ "windows": {
+  "r": [
+   "2021-11",
+   "2022-01"
+  ],
+  "g": [
+   "2025-10",
+   "2025-12"
+  ],
+  "b": [
+   "2026-08",
+   "2026-10"
+  ]
+ },
+ "g_stage": "construction",
  "boundsLonLat": [
   [
    36.354688,
@@ -15,5 +30,24 @@
    50.043321
   ]
  ],
- "note": "Sentinel-1 VV radar, 3-month medians. Grey = unchanged; red = strong before, gone later (loss); yellow = strong before and at the middle date, gone now; blue = new since (rebuilt or new structure); cyan = appeared by the middle date and still there; magenta = there before and now but missing at the middle date (destroyed, then rebuilt); dark = weak return at all dates (open ground, flat roof)."
+ "cornersLonLat": [
+  [
+   36.354688,
+   50.043232
+  ],
+  [
+   36.358594,
+   50.043321
+  ],
+  [
+   36.358732,
+   50.040805
+  ],
+  [
+   36.354826,
+   50.040716
+  ]
+ ],
+ "warnings": [],
+ "note": "Sentinel-1 VV radar, 3-month medians, one brightness scale for all three dates. Red = before, green = construction start, blue = now. Grey = similar signal at all three dates; dark = weak signal throughout. Red tint = signal present before, weaker later; yellow tint = present before and at construction start, weaker now; cyan tint = appeared by construction start and still there; blue tint = stronger now than at both earlier dates. Tints are radar changes, not a verdict."
 }

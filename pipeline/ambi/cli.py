@@ -71,24 +71,37 @@ def cmd_s2(args, cfg):
 
 
 def cmd_radar_composite(args, cfg):
-    from .cdse import chip_path
+    from .cdse import CACHE_S1, chip_path
     from .chips import load_chip
+    from .export import WEB_DATA
     from .radar_composite import write_composite
     from .real import clean_id
 
-    web = PIPELINE_DIR.parent / "web" / "public" / "data"
+    out = WEB_DATA / "radar"
     stages = {f["properties"]["id"]: f["properties"].get("keyStages") or {}
-              for f in json.loads((web / "projects.geojson").read_text())["features"]}
-    for path in sorted((PIPELINE_DIR / "cache" / "s1").glob("*_asc.nc")) + sorted((PIPELINE_DIR / "cache" / "s1").glob("*_desc.nc")):
-        pid, orbit = path.stem.rsplit("_", 1)
-        wid = clean_id(pid)
-        if wid not in stages or (args.ids and wid not in args.ids and pid not in args.ids):
+              for f in json.loads((WEB_DATA / "projects.geojson").read_text())["features"]}
+    chips = {clean_id(pid): pid for pid in sorted({p.stem.rsplit("_", 1)[0] for p in CACHE_S1.glob("*.nc")})}
+    for wid, pid in chips.items():
+        if wid not in stages:
+            print(f"skip {pid}: not in projects.geojson")
+    for f in out.glob("*_composite.*"):
+        if f.name.split("_composite.")[0] not in stages:
+            print(f"remove stale {f.name}")
+            f.unlink()
+    for wid, st in stages.items():
+        if args.ids and wid not in args.ids and chips.get(wid) not in args.ids:
             continue
-        if orbit == "desc" and chip_path(pid, "asc").exists():
-            continue  # one orbit per building; ascending preferred
-        db, crs = load_chip(path)
-        meta = write_composite(wid, db, crs, stages[wid], web / "radar")
-        print(f"{wid} [{orbit}] {meta['months']}")
+        pid = chips.get(wid)
+        orbit = next((o for o in ("asc", "desc") if pid and chip_path(pid, o).exists()), None)
+        if not orbit:
+            print(f"skip {wid}: no chip")
+            continue
+        db, crs = load_chip(chip_path(pid, orbit))
+        db = db.load()
+        db.close()
+        meta = write_composite(wid, db, crs, st, out)
+        if meta:
+            print(f"{wid} [{orbit}] {meta['g_stage']} {meta['windows']}")
 
 
 def cmd_analyze(args, cfg):

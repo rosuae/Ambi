@@ -2,9 +2,24 @@
  "id": "dream-170524-41B97AB3",
  "months": {
   "r": "2022-01",
-  "g": "2024-06",
-  "b": "2026-11"
+  "g": "2024-05",
+  "b": "2026-10"
  },
+ "windows": {
+  "r": [
+   "2021-11",
+   "2022-01"
+  ],
+  "g": [
+   "2024-04",
+   "2024-06"
+  ],
+  "b": [
+   "2026-08",
+   "2026-10"
+  ]
+ },
+ "g_stage": "midpoint",
  "boundsLonLat": [
   [
    36.359856,
@@ -15,5 +30,24 @@
    50.028056
   ]
  ],
- "note": "Sentinel-1 VV radar, 3-month medians. Grey = unchanged; red = strong before, gone later (loss); yellow = strong before and at the middle date, gone now; blue = new since (rebuilt or new structure); cyan = appeared by the middle date and still there; magenta = there before and now but missing at the middle date (destroyed, then rebuilt); dark = weak return at all dates (open ground, flat roof)."
+ "cornersLonLat": [
+  [
+   36.359856,
+   50.027967
+  ],
+  [
+   36.363761,
+   50.028056
+  ],
+  [
+   36.363899,
+   50.02554
+  ],
+  [
+   36.359994,
+   50.025452
+  ]
+ ],
+ "warnings": [],
+ "note": "Sentinel-1 VV radar, 3-month medians, one brightness scale for all three dates. Red = before, green = the midpoint month, blue = now. Grey = similar signal at all three dates; dark = weak signal throughout. Red tint = signal present before, weaker later; yellow tint = present before and at the midpoint month, weaker now; cyan tint = appeared by the midpoint month and still there; blue tint = stronger now than at both earlier dates. Tints are radar changes, not a verdict."
 }
