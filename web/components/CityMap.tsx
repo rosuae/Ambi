@@ -38,13 +38,16 @@ export default function CityMap({ projects }: { projects: RegistryEntry[] }) {
   }, [projects, series]);
 
   // 3D fits one city (the projects span several, so an all-cities fit makes buildings invisible).
-  // Default: the city of the earliest destruction, else the city with most projects.
+  // Default: a city with a destroyed-then-rebuilding project (the demo story), fewest projects and
+  // smallest extent first so the buildings fill the view; else the most compact city.
   const { cities, defaultCity } = useMemo(() => {
-    const count = new Map<string, number>();
-    projects.forEach((p) => count.set(p.city, (count.get(p.city) ?? 0) + 1));
-    const cities = [...count.keys()].sort((a, b) => count.get(b)! - count.get(a)!);
-    const firstHit = projects.filter((p) => p.keyStages.destroyed).sort((a, b) => a.keyStages.destroyed!.localeCompare(b.keyStages.destroyed!))[0];
-    return { cities, defaultCity: firstHit?.city ?? cities[0] };
+    const byCity = Map.groupBy(projects, (p) => p.city);
+    const cities = [...byCity.keys()].sort((a, b) => byCity.get(b)!.length - byCity.get(a)!.length);
+    const span = (ps: RegistryEntry[]) =>
+      Math.max(...ps.map((p) => p.lon)) - Math.min(...ps.map((p) => p.lon)) + Math.max(...ps.map((p) => p.lat)) - Math.min(...ps.map((p) => p.lat));
+    const compact = [...cities].sort((a, b) => byCity.get(a)!.length - byCity.get(b)!.length || span(byCity.get(a)!) - span(byCity.get(b)!));
+    const story = (c: string) => byCity.get(c)!.some((p) => p.keyStages.destroyed && (p.keyStages.construction || p.keyStages.rebuilt));
+    return { cities, defaultCity: compact.find(story) ?? compact[0] };
   }, [projects]);
   const city = pickedCity ?? defaultCity;
   const focus = useMemo(() => projects.filter((p) => p.city === city).map((p) => p.id), [projects, city]);
