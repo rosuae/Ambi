@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* One dark theme for the whole app: it matches the dark map and satellite imagery. */
+:root {
+  --background: #0b0f14;
+  --panel: #121821;
+  --border: #233042;
+  --foreground: #e6edf3;
+  --muted: #8b9bb0;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-panel: var(--panel);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}

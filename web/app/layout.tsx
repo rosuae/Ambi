@@ -1,0 +1,28 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Ambi",
+  description: "Satellite verification of reconstruction progress",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en">
+      <body className="flex h-screen flex-col antialiased">
+        <header className="flex items-center gap-6 border-b border-border bg-panel px-5 py-3">
+          <Link href="/" className="text-lg font-semibold tracking-tight">
+            Ambi
+          </Link>
+          <nav className="flex gap-4 text-sm text-muted">
+            <Link href="/" className="hover:text-foreground">Map</Link>
+            <Link href="/queue" className="hover:text-foreground">Inspector queue</Link>
+          </nav>
+          <span className="ml-auto text-xs text-muted">Copernicus Sentinel-1 · Sentinel-2 · Galileo</span>
+        </header>
+        <main className="min-h-0 flex-1">{children}</main>
+      </body>
+    </html>
+  );
+}
