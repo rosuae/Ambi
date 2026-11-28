@@ -78,3 +78,24 @@ def damage_extent(z: xr.DataArray, footprint, after: pd.Period, z_damage: float,
     worst = post.median("time", skipna=True)
     n = int(fp.sum())
     return round(float((worst < z_damage).sum()) / n, 3) if n else None
+
+
+def change_onset(z: xr.DataArray, footprint, after: pd.Period, z_thr: float = 2.0, share: float = 0.2,
+                 persist: int = 4, smooth: int = 3) -> pd.Period | None:
+    """First month from `after` on where >= `share` of the footprint pixels sit beyond ±z_thr (3-month median per
+    pixel) for `persist` months in a row. Sign-agnostic on purpose: a bridge or dam span that falls into the
+    water often turns brighter, not darker (wreckage forms new corner reflectors), so the contrast drop that
+    marks a destroyed building can be missing."""
+    fp = _mask(footprint)
+    n = int(fp.sum())
+    if not n:
+        return None
+    zs = z.rolling(time=smooth, center=True, min_periods=1).median()
+    frac = (np.abs(zs) > z_thr).where(fp).sum(("y", "x")).to_series() / n
+    frac.index = pd.DatetimeIndex(frac.index).to_period("M")
+    run = 0
+    for m, v in frac.loc[after:].items():
+        run = run + 1 if v >= share else 0
+        if run >= persist:
+            return m - (persist - 1)
+    return None

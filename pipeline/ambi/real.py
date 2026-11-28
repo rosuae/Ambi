@@ -15,7 +15,7 @@ from .clarity import clarity, optical_clarity, radar_clarity
 from .classify import build_project, classify_orbits, expected_progress, monthly_index
 from .config import PIPELINE_DIR, Config
 from .export import grid_json, project_feature, series_json, write_all
-from .features import contrast_series, damage_extent, pixel_zscores
+from .features import change_onset, contrast_series, damage_extent, pixel_zscores
 from .footprints import load_footprint
 from .mock import _category
 from .models import ProjectMeta
@@ -103,6 +103,9 @@ def read_projects(path=PROJECTS_CSV) -> list[tuple[str, ProjectMeta]]:
     return out
 
 
+OVER_WATER = ("bridge", "dam")  # destruction may brighten the radar: dated by change_onset if no drop is seen
+
+
 def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
     """Export the given keys from data/projects.csv (all rows if ids is empty)."""
     metas = dict(read_projects())
@@ -125,6 +128,10 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         chip, crs, inside, ring = chips[main]
         project, c, overall = build_project(meta, contrasts, int(inside.sum()), cfg, snapshot)
         z = pixel_zscores(chip, c.baseline, cfg.thresholds.min_std_db)
+        if meta.category in OVER_WATER and "destroyed" not in project.key_stages:
+            if m := change_onset(z, inside, c.baseline[1] + 1, persist=cfg.thresholds.step_window_months):
+                project.key_stages["destroyed"] = str(m)
+                project.destroyed_window = (str((m - 1).start_time.date()), str(m.end_time.date()))
         if c.destroyed and project.damage:
             project.damage.extent_share = damage_extent(z, inside, c.destroyed.month, cfg.thresholds.z_damage)
         feature = project_feature(project, poly)
