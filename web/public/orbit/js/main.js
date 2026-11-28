@@ -1,5 +1,5 @@
 import { loadIndex, loadCase, loadFootprints, fmtMoney, STAGE_COLOR } from './data.js';
-import { createBuildingView } from './building.js';
+import { createBuildingView, releaseRenderer, centroid, projector } from './building.js';
 import { createGlobe } from './globe.js';
 import { buildChart, buildStages } from './chart.js';
 
@@ -286,7 +286,9 @@ function renderCase(p) {
   stageIndex = after >= 0 ? after : frames.length - 1;
   caseData = p;
   renderStageCard(p);
-  $('.mode-toggle [data-mode="3d"]').disabled = !p.footprint || !p.heightProfile?.length || !frames.length;
+  const no3d = !p.footprint || !p.heightProfile?.length || !frames.length;
+  $('.mode-toggle [data-mode="3d"]').disabled = no3d;
+  if (no3d && stageMode === '3d') setStageMode('photo');
   renderFilmstrip();
   const range = $('#stage-range');
   range.max = String(Math.max(0, frames.length - 1));
@@ -351,8 +353,7 @@ function setStage(i, animate = true) {
 function renderStageCard(p) {
   const list = Object.entries(p.keyStages || {}).filter(([, m]) => m).sort((a, b) => a[1].localeCompare(b[1]));
   $('#stage-card').innerHTML = list.map(([k, m]) =>
-    `<button type="button" data-month="${m}" style="--stage:${STAGE_COLOR[k]}"><i></i>${k.toUpperCase()} <b>${m}</b></button>`).join('')
-    + `<a href="/project/${encodeURIComponent(p.id)}">FULL CASE FILE ↗</a>`;
+    `<button type="button" data-month="${m}" style="--stage:${STAGE_COLOR[k]}"><i></i>${k.toUpperCase()} <b>${m}</b></button>`).join('');
 }
 
 /* ---------------- 3D stage view ---------------- */
@@ -367,8 +368,8 @@ async function openBuilding() {
   if (!p?.footprint || !p.heightProfile?.length || !frames.length || building) return;
   let neighbours = [];
   try {
-    const half = p.boxM / 2, kx = 111320 * Math.cos(p.lat * Math.PI / 180);
-    const inBox = ([lon, lat]) => Math.abs((lon - p.lon) * kx) < half && Math.abs((lat - p.lat) * 110540) < half;
+    const half = p.boxM / 2, proj = projector(...centroid(p.footprint));
+    const inBox = pt => { const v = proj(pt); return Math.abs(v.x) < half && Math.abs(v.y) < half; };
     const points = g => (g.type === 'MultiPolygon' ? g.coordinates.flat(2) : g.coordinates.flat());
     neighbours = (await loadFootprints()).features
       .filter(f => f.properties.id !== p.id && points(f.geometry).some(inBox))
@@ -423,7 +424,7 @@ function setView(name) {
   if (name === 'queue') renderQueue();
   if (name === 'detail' && selected) renderDetail(selected);
   if (name === 'orbit' && globe) globe.resumeOrbit();
-  if (name !== 'detail') { document.body.classList.remove('detail-open'); closeBuilding(); }
+  if (name !== 'detail') { document.body.classList.remove('detail-open'); closeBuilding(); releaseRenderer(); }
   history.replaceState(null, '', '#' + name + (name === 'detail' ? '/' + selected.id : ''));
 }
 

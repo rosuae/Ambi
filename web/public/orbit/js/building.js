@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { STAGE_COLOR } from './data.js';
 
-export const FALLBACK_HEIGHT_M = 15;
+export const FALLBACK_HEIGHT_M = 12; // same as web/lib/height.ts
 const STAGES = ['before', 'destroyed', 'construction', 'rebuilt'];
 const TWEEN_MS = 600;
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // ease-in-out cubic
@@ -15,9 +15,9 @@ function pointAt(profile, month) {
   return p || { h: 1, stage: 'before' };
 }
 
-// lon/lat → local metres around (lon0, lat0): x east, y north
-const projector = (lon0, lat0) => {
-  const kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
+// lon/lat → local metres around (lon0, lat0): x east, y north (same scale as pipeline cdse.chip_bbox)
+export const projector = (lon0, lat0) => {
+  const kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 111320;
   return ([lon, lat]) => new THREE.Vector2((lon - lon0) * kx, (lat - lat0) * ky);
 };
 
@@ -37,16 +37,35 @@ function prism(shapes) {
   return g;
 }
 
-// area centroid of the outer ring (the S2 chip is centred on the footprint centroid)
-function centroid(geom) {
-  const ring = (geom.type === 'MultiPolygon' ? geom.coordinates[0] : geom.coordinates)[0];
-  let a = 0, cx = 0, cy = 0;
-  for (let i = 0; i < ring.length - 1; i++) {
-    const [x0, y0] = ring[i], [x1, y1] = ring[i + 1];
-    const f = x0 * y1 - x1 * y0;
-    a += f; cx += (x0 + x1) * f; cy += (y0 + y1) * f;
+// Area centroid in lon/lat of the whole geometry (holes subtract, all parts of a MultiPolygon count),
+// like shapely footprint.centroid, which centres the S2 chip in the pipeline.
+export function centroid(geom) {
+  const polys = geom.type === 'MultiPolygon' ? geom.coordinates : [geom.coordinates];
+  let A = 0, cx = 0, cy = 0;
+  for (const rings of polys) {
+    rings.forEach((ring, k) => {
+      let a = 0, x = 0, y = 0;
+      for (let i = 0; i < ring.length - 1; i++) {
+        const [x0, y0] = ring[i], [x1, y1] = ring[i + 1];
+        const f = x0 * y1 - x1 * y0;
+        a += f; x += (x0 + x1) * f; y += (y0 + y1) * f;
+      }
+      const s = (k ? -1 : 1) * Math.sign(a); // outer adds, holes subtract, whatever the winding
+      A += s * a; cx += s * x; cy += s * y;
+    });
   }
-  return a ? [cx / (3 * a), cy / (3 * a)] : ring[0];
+  return A ? [cx / (3 * A), cy / (3 * A)] : polys[0][0][0];
+}
+
+// One renderer (one extra WebGL context) for every stage view; released when the case file closes.
+let renderer = null;
+const loader = new THREE.TextureLoader();
+export function releaseRenderer() {
+  if (!renderer) return;
+  renderer.forceContextLoss();
+  renderer.dispose();
+  renderer.domElement.remove();
+  renderer = null;
 }
 
 function dotTexture() {
@@ -70,9 +89,11 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
   const [lon0, lat0] = centroid(footprint);
   const proj = projector(lon0, lat0);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setClearColor(0x02060f, 1);
+  if (!renderer) {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x02060f, 1);
+  }
   host.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -119,9 +140,10 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
   scene.add(building);
 
   // pre-event volume as a dashed ghost: what was there
-  const ghost = new THREE.LineSegments(edgesGeo, new THREE.LineDashedMaterial({ color: 0x8cc2ff, dashSize: 1.6, gapSize: 1.4, transparent: true, opacity: 0 }));
-  ghost.scale.y = heightM;
-  ghost.computeLineDistances();
+  const tall = geo.clone().scale(1, heightM, 1);
+  const ghost = new THREE.LineSegments(new THREE.EdgesGeometry(tall), new THREE.LineDashedMaterial({ color: 0x8cc2ff, dashSize: 1.6, gapSize: 1.4, transparent: true, opacity: 0 }));
+  tall.dispose();
+  ghost.computeLineDistances(); // at real height, so dashes keep their length on vertical edges
   scene.add(ghost);
 
   // rise glow: top outline that pulses when construction starts
@@ -158,7 +180,7 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
   hud.className = 'b3d-hud';
   hud.innerHTML = `
     <ul class="b3d-legend">${STAGES.map(s => `<li data-stage="${s}"><i style="background:${STAGE_COLOR[s]};color:${STAGE_COLOR[s]}"></i>${s.toUpperCase()}</li>`).join('')}</ul>
-    <div class="b3d-readout"><b>—</b><small>${entry.heightM != null ? `OF ${heightM} M ON RECORD` : `OF ${FALLBACK_HEIGHT_M} M ASSUMED (NO HEIGHT ON RECORD)`}</small></div>
+    <div class="b3d-readout"><b>—</b><small>${entry.heightM != null ? `OF ${heightM} M ON RECORD` : `${FALLBACK_HEIGHT_M} M ASSUMED (NO HEIGHT ON RECORD)`}</small></div>
     <div class="b3d-event" aria-live="polite"></div>`;
   host.append(hud);
   const readout = hud.querySelector('.b3d-readout b');
@@ -172,12 +194,11 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
   let groundTop = 0;
   let groundSrc = '';
   let eventTimer = 0;
-  const loader = new THREE.TextureLoader();
   const textures = new Map();
 
   function texture(src) {
     if (!textures.has(src)) {
-      const t = loader.load(src, () => { if (src === groundSrc) startFade(); });
+      const t = loader.load(src, () => { if (src === groundSrc) startFade(); kick(); });
       t.colorSpace = THREE.SRGBColorSpace;
       textures.set(src, t);
     }
@@ -185,8 +206,11 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
   }
 
   function startFade() {
+    const tex = textures.get(groundSrc);
+    // mid-fade: retarget the rising plane and let it keep fading; the opaque base plane is never dropped
+    if (fade) { ground[groundTop].material.map = tex; return; }
     const next = 1 - groundTop;
-    ground[next].material.map = textures.get(groundSrc);
+    ground[next].material.map = tex;
     ground[next].material.needsUpdate = true;
     ground[next].renderOrder = 2;
     ground[groundTop].renderOrder = 1;
@@ -228,19 +252,20 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
     if (!first && prev !== p.stage) {
       const month = entry.keyStages?.[p.stage] || frame.month;
       if (p.stage === 'destroyed' && prev === 'before') { if (!reduced) burst(); showEvent(`DESTROYED · ${month}`, 'destroyed'); }
-      if (p.stage === 'construction' && prev === 'destroyed') { rise = { t0: performance.now() }; showEvent(`CONSTRUCTION STARTS · ${month}`, 'construction'); }
+      if (p.stage === 'construction' && prev === 'destroyed') { if (!reduced) rise = { t0: performance.now() }; showEvent(`CONSTRUCTION STARTS · ${month}`, 'construction'); }
       if (p.stage === 'rebuilt') showEvent(`REBUILT · ${month}`, 'rebuilt');
     }
 
     if (frame.src && frame.src !== groundSrc) {
       groundSrc = frame.src;
       const t = texture(frame.src);
-      if (t.image) { startFade(); if (first) fade.t0 = -1e9; } // first frame: no fade-in from black
+      if (t.image) startFade();
     }
+    kick();
   }
 
   // render loop
-  let raf = 0, last = performance.now(), angle = -0.7;
+  let raf = 0, last = performance.now(), angle = -0.7, alive = true;
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
@@ -248,12 +273,16 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
-  const ro = new ResizeObserver(resize);
+  const ro = new ResizeObserver(() => { resize(); kick(); });
   ro.observe(host);
   resize();
 
+  // render on demand: the loop runs only while something moves (always, with the orbit, unless reduced motion)
+  function kick() {
+    if (!raf && alive) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  }
+
   function tick(now) {
-    raf = requestAnimationFrame(tick);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
 
@@ -308,10 +337,12 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
     camera.position.set(Math.cos(angle) * r, boxM * 0.3, Math.sin(angle) * r);
     camera.lookAt(0, heightM * 0.35, 0);
     renderer.render(scene, camera);
+    raf = tw || fade || shock || rise || !reduced ? requestAnimationFrame(tick) : 0;
   }
-  raf = requestAnimationFrame(tick);
+  kick();
 
   function dispose() {
+    alive = false;
     cancelAnimationFrame(raf);
     clearTimeout(eventTimer);
     ro.disconnect();
@@ -321,8 +352,8 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
     });
     textures.forEach(t => t.dispose());
     dustTex.dispose();
-    renderer.dispose();
-    renderer.domElement.remove();
+    renderer.renderLists.dispose();
+    renderer.domElement.remove(); // the renderer itself is reused by the next case
     hud.remove();
   }
 
