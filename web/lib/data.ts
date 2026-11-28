@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { Composite, DistrictCollection, DistrictSummary, Grid, Meta, ProjectCollection, S2Timeline, Series } from "./types";
 
 // Everything is a static file under /public/data, written by the pipeline. No server, works offline.
-async function getJson<T>(path: string): Promise<T> {
+export async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(path);
   if (!res.ok) throw new Error(`${path}: ${res.status}`);
   return res.json() as Promise<T>;
