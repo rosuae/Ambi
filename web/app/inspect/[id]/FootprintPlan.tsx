@@ -6,8 +6,10 @@ export default function FootprintPlan({ poly, fix, accuracyM }: { poly: XY[]; fi
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   const pad = Math.max(15, Math.min(accuracyM ?? 0, 80));
   const minX = Math.min(...xs) - pad, maxX = Math.max(...xs) + pad;
-  const minY = Math.min(...ys) - pad, maxY = Math.max(...ys) + pad;
-  const w = maxX - minX, h = maxY - minY;
+  const maxY = Math.max(...ys) + pad;
+  const w = maxX - minX;
+  const minY = Math.min(...ys) - pad - 0.12 * Math.max(w, maxY - Math.min(...ys)); // free strip for the scale bar
+  const h = maxY - minY;
   const s = Math.max(w, h) / 100; // stroke unit: 1% of the view
   const bar = [10, 20, 50, 100, 200, 500].find((m) => m > w / 5) ?? 1000;
   const flip = (p: XY) => `${p[0]},${-p[1]}`; // SVG y grows down, north up
