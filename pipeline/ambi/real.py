@@ -9,6 +9,7 @@ from datetime import date
 import pandas as pd
 
 from .cdse import chip_path, s2_path
+from .cell_heights import cells_json
 from .chips import load_chip, masks
 from .clarity import clarity, optical_clarity, radar_clarity
 from .classify import build_project, classify_orbits, expected_progress, monthly_index
@@ -105,7 +106,7 @@ def read_projects(path=PROJECTS_CSV) -> list[tuple[str, ProjectMeta]]:
 def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
     """Export the given keys from data/projects.csv (all rows if ids is empty)."""
     metas = dict(read_projects())
-    features, series, grids, done, states = [], [], [], [], {}
+    features, series, grids, cells, done, states = [], [], [], [], [], {}
     for pid in ids or list(metas):
         poly, props = load_footprint(pid)
         contrasts, chips = {}, {}
@@ -137,6 +138,8 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         features.append(feature)
         series.append(series_json(meta.id, c, contrasts, None, monthly_index(overall, c, cfg.thresholds)))
         grids.append(grid_json(meta.id, main, z, crs, inside, ring))
+        if cj := cells_json(meta.id, z, poly, crs, project.key_stages):
+            cells.append(cj)
         done.append((pid, meta.id, poly, s2))
         states[pid] = (meta, project.state, "destroyed" in project.key_stages)
         print(f"{meta.id:24} {project.state:12} clarity {feature['properties']['clarity']} stages {project.key_stages}")
@@ -162,7 +165,7 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         "context": {"name": cfg.context, "eventDate": cfg.event_date.isoformat(), "baselineMonths": cfg.baseline_months},
         "city": ", ".join(dict.fromkeys(m.city for m, *_ in states.values())),
         "validation": validation(states),
-    }, timelines=timelines)
+    }, timelines=timelines, cells=cells)
     print(f"written to {out}")
 
 

@@ -84,9 +84,9 @@ def project_feature(project: Project, footprint: Polygon) -> dict:
 
 def write_all(features: list[dict], series: list[dict], grids: list[dict], meta: dict, out: Path = WEB_DATA,
               images: dict[str, Path] | None = None,
-              timelines: Callable[[Path], Iterable[dict]] | None = None) -> Path:
+              timelines: Callable[[Path], Iterable[dict]] | None = None, cells: list[dict] | None = None) -> Path:
     """`timelines(out)` runs after img/ and s2/ are cleared, so it can write its frames into out/img/."""
-    for sub in ("series", "grid", "img", "s2"):
+    for sub in ("series", "grid", "img", "s2", "cells"):
         d = out / sub
         if d.exists():
             shutil.rmtree(d)
@@ -97,6 +97,8 @@ def write_all(features: list[dict], series: list[dict], grids: list[dict], meta:
         (out / "series" / f"{s['id']}.json").write_text(json.dumps(s, ensure_ascii=False))
     for g in grids:
         (out / "grid" / f"{g['id']}.json").write_text(json.dumps(g))
+    for c in cells or []:
+        (out / "cells" / f"{c['id']}.json").write_text(json.dumps(c, separators=(",", ":")))
     for t in timelines(out) if timelines else []:
         (out / "s2" / f"{t['id']}.json").write_text(json.dumps(t))
     for name, src in (images or {}).items():

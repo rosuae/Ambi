@@ -1,6 +1,6 @@
 {
- "version": "2026-11-28-0f37410b",
- "snapshotDate": "2026-11-28",
+ "version": "2026-11-29-0b14ab60",
+ "snapshotDate": "2026-11-29",
  "count": 19,
  "projects": [
   {
@@ -40,7 +40,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -64,9 +65,9 @@
    "extentShare": null,
    "heightM": 27.0,
    "paid": 120604868.01,
-   "expectedProgress": 0.845,
+   "expectedProgress": 0.846,
    "observedProgress": 0.0,
-   "daysNoActivity": 925,
+   "daysNoActivity": 926,
    "confidenceReason": "footprint has 19 px (< 20)",
    "clarity": {
     "radar": 0.0,
@@ -78,7 +79,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -104,7 +106,7 @@
    "paid": 0,
    "expectedProgress": 1.0,
    "observedProgress": 0.0,
-   "daysNoActivity": 507,
+   "daysNoActivity": 508,
    "confidenceReason": "footprint has 12 px (< 20)",
    "clarity": {
     "radar": 0.0,
@@ -116,7 +118,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -142,7 +145,7 @@
    "paid": 10680600.0,
    "expectedProgress": 1.0,
    "observedProgress": 0.0,
-   "daysNoActivity": 1165,
+   "daysNoActivity": 1166,
    "confidenceReason": null,
    "clarity": {
     "radar": 0.0,
@@ -154,7 +157,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -180,7 +184,7 @@
    "paid": 9196662.0,
    "expectedProgress": 1.0,
    "observedProgress": 0.0,
-   "daysNoActivity": 1165,
+   "daysNoActivity": 1166,
    "confidenceReason": null,
    "clarity": {
     "radar": 0.0,
@@ -192,7 +196,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -218,7 +223,7 @@
    "paid": 54730836.0,
    "expectedProgress": 1.0,
    "observedProgress": 0.0,
-   "daysNoActivity": 613,
+   "daysNoActivity": 614,
    "confidenceReason": "footprint has 6 px (< 20)",
    "clarity": {
     "radar": 0.0,
@@ -230,7 +235,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -254,9 +260,9 @@
    "extentShare": null,
    "heightM": 27.0,
    "paid": 0,
-   "expectedProgress": 0.777,
+   "expectedProgress": 0.778,
    "observedProgress": 0.0,
-   "daysNoActivity": 424,
+   "daysNoActivity": 425,
    "confidenceReason": "footprint has 19 px (< 20)",
    "clarity": {
     "radar": 0.0,
@@ -268,7 +274,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -293,9 +300,9 @@
    "extentShare": 0.091,
    "heightM": 27.0,
    "paid": 0,
-   "expectedProgress": 0.777,
+   "expectedProgress": 0.778,
    "observedProgress": 0.0,
-   "daysNoActivity": 423,
+   "daysNoActivity": 424,
    "confidenceReason": "footprint has 11 px (< 20)",
    "clarity": {
     "radar": 0.395,
@@ -307,7 +314,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -331,9 +339,9 @@
    "extentShare": null,
    "heightM": 27.0,
    "paid": 0,
-   "expectedProgress": 0.45,
+   "expectedProgress": 0.452,
    "observedProgress": 0.0,
-   "daysNoActivity": 247,
+   "daysNoActivity": 248,
    "confidenceReason": null,
    "clarity": {
     "radar": 0.0,
@@ -345,7 +353,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -369,9 +378,9 @@
    "extentShare": null,
    "heightM": null,
    "paid": 0,
-   "expectedProgress": 0.455,
+   "expectedProgress": 0.457,
    "observedProgress": 0.0,
-   "daysNoActivity": 250,
+   "daysNoActivity": 251,
    "confidenceReason": null,
    "clarity": {
     "radar": 0.0,
@@ -383,7 +392,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -407,9 +417,9 @@
    "extentShare": null,
    "heightM": 15.0,
    "paid": 0,
-   "expectedProgress": 0.075,
+   "expectedProgress": 0.077,
    "observedProgress": 0.0,
-   "daysNoActivity": 41,
+   "daysNoActivity": 42,
    "confidenceReason": "footprint has 6 px (< 20)",
    "clarity": {
     "radar": 0.0,
@@ -421,7 +431,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -445,9 +456,9 @@
    "extentShare": null,
    "heightM": 18.0,
    "paid": 0,
-   "expectedProgress": 0.073,
+   "expectedProgress": 0.075,
    "observedProgress": 0.0,
-   "daysNoActivity": 40,
+   "daysNoActivity": 41,
    "confidenceReason": null,
    "clarity": {
     "radar": 0.0,
@@ -459,7 +470,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -483,9 +495,9 @@
    "extentShare": null,
    "heightM": 9.0,
    "paid": 0,
-   "expectedProgress": 0.058,
+   "expectedProgress": 0.06,
    "observedProgress": 0.0,
-   "daysNoActivity": 32,
+   "daysNoActivity": 33,
    "confidenceReason": null,
    "clarity": {
     "radar": 0.0,
@@ -497,7 +509,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -521,9 +534,9 @@
    "extentShare": null,
    "heightM": 9.0,
    "paid": 0,
-   "expectedProgress": 0.053,
+   "expectedProgress": 0.055,
    "observedProgress": 0.0,
-   "daysNoActivity": 29,
+   "daysNoActivity": 30,
    "confidenceReason": null,
    "clarity": {
     "radar": 0.0,
@@ -535,7 +548,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -559,9 +573,9 @@
    "extentShare": null,
    "heightM": 9.0,
    "paid": 0,
-   "expectedProgress": 0.071,
+   "expectedProgress": 0.073,
    "observedProgress": 0.0,
-   "daysNoActivity": 39,
+   "daysNoActivity": 40,
    "confidenceReason": "footprint has 15 px (< 20)",
    "clarity": {
     "radar": 0.0,
@@ -573,7 +587,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -600,7 +615,7 @@
    "paid": 30013219.0,
    "expectedProgress": 1.0,
    "observedProgress": 0.0,
-   "daysNoActivity": 583,
+   "daysNoActivity": 584,
    "confidenceReason": "footprint has 3 px (< 20)",
    "clarity": {
     "radar": 0.34,
@@ -612,7 +627,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -639,7 +655,7 @@
    "paid": 0,
    "expectedProgress": null,
    "observedProgress": 0.0,
-   "daysNoActivity": 1733,
+   "daysNoActivity": 1734,
    "confidenceReason": null,
    "clarity": {
     "radar": 0.552,
@@ -651,7 +667,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -679,7 +696,7 @@
    "paid": 0,
    "expectedProgress": null,
    "observedProgress": 0.5,
-   "daysNoActivity": 392,
+   "daysNoActivity": 393,
    "confidenceReason": "footprint has 16 px (< 20)",
    "clarity": {
     "radar": 0.84,
@@ -691,7 +708,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -717,7 +735,7 @@
    "paid": 0,
    "expectedProgress": null,
    "observedProgress": 0.0,
-   "daysNoActivity": 1761,
+   "daysNoActivity": 1762,
    "confidenceReason": null,
    "clarity": {
     "radar": 0.0,
@@ -729,7 +747,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   }
  ]

@@ -57,10 +57,11 @@ export function loadCase(p) {
 // Never throws for a missing optional asset: series comes back null, frames [].
 async function fetchCase(p) {
   const opt = (flag, url) => (flag ? getJSON(url).catch(err => { console.warn(err); return null; }) : null);
-  const [detail, series, s2] = await Promise.all([
+  const [detail, series, s2, cells] = await Promise.all([
     opt(true, `${BASE}/projects/${p.id}.json`),
     opt(p.assets?.series, `/data/series/${p.id}.json`),
-    opt(p.assets?.s2, `/data/s2/${p.id}.json`)
+    opt(p.assets?.s2, `/data/s2/${p.id}.json`),
+    opt(p.assets?.cells, `/data/cells/${p.id}.json`)
   ]);
   const d = detail?.project || {};
   return {
@@ -75,6 +76,7 @@ async function fetchCase(p) {
     series,
     footprint: detail?.footprint || null,
     heightProfile: detail?.heightProfile || null,
+    cells: cells?.cells?.length ? cells : null,
     boxM: s2?.boxM || 320,
     frames: s2?.frames || []
   };
