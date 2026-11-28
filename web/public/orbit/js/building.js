@@ -37,6 +37,74 @@ function prism(shapes) {
   return g;
 }
 
+// One buffer for all columns: every vertex knows its cell and whether it is on the top (y = 1) of the unit prism,
+// so per-column height + colour is a cheap attribute update and the whole building stays one draw call per material.
+function cellBuffer(xyz, cellOf, groups) {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(xyz), col = new Float32Array(xyz.length);
+  const top = Uint8Array.from({ length: cellOf.length }, (_, v) => xyz[v * 3 + 1] > 0.5);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  for (const [s, n, m] of groups || []) geo.addGroup(s, n, m);
+  geo.computeBoundingSphere();
+  return {
+    geo,
+    // hs: metres per cell; rgb: 3 floats per cell; lift: y offset of the top vertices (glow outline)
+    update(hs, rgb, lift = 0) {
+      for (let v = 0; v < cellOf.length; v++) {
+        const c = cellOf[v];
+        pos[v * 3 + 1] = top[v] ? hs[c] + lift : 0;
+        col[v * 3] = rgb[c * 3]; col[v * 3 + 1] = rgb[c * 3 + 1]; col[v * 3 + 2] = rgb[c * 3 + 2];
+      }
+      geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true;
+    }
+  };
+}
+
+// Clipped 10 m columns (registry cells asset): faces (caps group 0, sides group 1), all edges, top outlines.
+function columnBuffers(cells, proj) {
+  const cap = [], side = [], capOf = [], sideOf = [], edge = [], edgeOf = [], rim = [], rimOf = [];
+  const centres = [];
+  cells.forEach((c, i) => {
+    const pts = c.polygon.map(proj);
+    const g = prism([new THREE.Shape(pts)]);
+    const a = g.attributes.position.array;
+    for (const gr of g.groups) {
+      const [dst, of] = gr.materialIndex ? [side, sideOf] : [cap, capOf];
+      for (let v = gr.start; v < gr.start + gr.count; v++) { dst.push(a[v * 3], a[v * 3 + 1], a[v * 3 + 2]); of.push(i); }
+    }
+    g.dispose();
+    let cx = 0, cy = 0;
+    for (let k = 0; k < pts.length - 1; k++) {
+      const p = pts[k], q = pts[k + 1];
+      cx += p.x; cy += p.y;
+      edge.push(p.x, 0, -p.y, q.x, 0, -q.y, p.x, 1, -p.y, q.x, 1, -q.y, p.x, 0, -p.y, p.x, 1, -p.y);
+      rim.push(p.x, 1, -p.y, q.x, 1, -q.y);
+      for (let j = 0; j < 6; j++) edgeOf.push(i);
+      rimOf.push(i, i);
+    }
+    centres.push([cx / (pts.length - 1), -cy / (pts.length - 1)]); // x, z
+  });
+  const nCap = capOf.length;
+  return {
+    faces: cellBuffer([...cap, ...side], [...capOf, ...sideOf], [[0, nCap, 0], [nCap, sideOf.length, 1]]),
+    edges: cellBuffer(edge, edgeOf),
+    rims: cellBuffer(rim, rimOf),
+    centres
+  };
+}
+
+// Stage of each column at month index mi: intact columns read 'before', dropped ones 'destroyed' until they rise.
+function columnStages(cells, mi, global) {
+  return cells.cells.map((_, c) => {
+    if (global === 'before' || global === 'rebuilt' || mi < 0) return global;
+    let low = 1;
+    for (let m = 0; m <= mi; m++) low = Math.min(low, cells.h[m][c]);
+    const h = cells.h[mi][c];
+    return low >= 1 ? 'before' : h > low + 0.01 ? 'construction' : 'destroyed';
+  });
+}
+
 // Area centroid in lon/lat of the whole geometry (holes subtract, all parts of a MultiPolygon count),
 // like shapely footprint.centroid, which centres the S2 chip in the pipeline.
 export function centroid(geom) {
@@ -81,9 +149,10 @@ function dotTexture() {
 }
 
 /**
- * host: positioned element to fill. opts: { entry, footprint, profile (registry heightProfile), boxM, neighbours: [geometry] }
+ * host: positioned element to fill. opts: { entry, footprint, profile (registry heightProfile), cells (optional
+ * CellHeights: one column per radar cell, each with its own height), boxM, neighbours: [geometry] }
  */
-export function createBuildingView(host, { entry, footprint, profile, boxM = 320, neighbours = [] }) {
+export function createBuildingView(host, { entry, footprint, profile, cells = null, boxM = 320, neighbours = [] }) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const heightM = entry.heightM ?? FALLBACK_HEIGHT_M;
   const [lon0, lat0] = centroid(footprint);
@@ -128,15 +197,22 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
     scene.add(lines);
   }
 
-  // the building: unit prism scaled to the current height
+  // the building: unit prism scaled to the current height, or one column per radar cell (own height each)
   const shapes = shapesOf(footprint, proj);
   const geo = prism(shapes);
-  const edgesGeo = new THREE.EdgesGeometry(geo);
   const capMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide });
   const sideMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
   const edgeMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.95 });
   const building = new THREE.Group();
-  building.add(new THREE.Mesh(geo, [capMat, sideMat]), new THREE.LineSegments(edgesGeo, edgeMat));
+  const cols = cells && columnBuffers(cells.cells, proj);
+  if (cols) {
+    // colours per vertex; the shared walls of neighbouring columns draw the 10 m cell grid
+    for (const m of [capMat, sideMat, edgeMat]) m.vertexColors = true;
+    edgeMat.opacity = 0.6;
+    building.add(new THREE.Mesh(cols.faces.geo, [capMat, sideMat]), new THREE.LineSegments(cols.edges.geo, edgeMat));
+  } else {
+    building.add(new THREE.Mesh(geo, [capMat, sideMat]), new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
+  }
   scene.add(building);
 
   // pre-event volume as a dashed ghost: what was there
@@ -146,22 +222,28 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
   ghost.computeLineDistances(); // at real height, so dashes keep their length on vertical edges
   scene.add(ghost);
 
-  // rise glow: top outline that pulses when construction starts
+  // rise glow: top outline that pulses when construction starts (columns: only the rims of the rising ones)
   const topLoop = new THREE.Group();
-  for (const s of shapes) {
-    const pts = s.getPoints().map(p => new THREE.Vector3(p.x, 0, -p.y));
-    topLoop.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({ color: STAGE_COLOR.construction, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })));
+  if (cols) {
+    topLoop.add(new THREE.LineSegments(cols.rims.geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })));
+  } else {
+    for (const s of shapes) {
+      const pts = s.getPoints().map(p => new THREE.Vector3(p.x, 0, -p.y));
+      topLoop.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: STAGE_COLOR.construction, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })));
+    }
   }
   scene.add(topLoop);
 
-  // shock ring + dust for the destroyed month
+  // shock ring + dust for the destroyed month (columns: centred on the columns that drop)
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 96).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: STAGE_COLOR.destroyed, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   ring.position.y = 0.2;
   scene.add(ring);
 
-  const box = new THREE.Box3().setFromObject(new THREE.Mesh(geo));
+  geo.computeBoundingBox();
+  const box = geo.boundingBox;
+  if (cols) geo.dispose(); // only the ghost and the box needed it
   const span = Math.max(box.max.x - box.min.x, box.max.z - box.min.z, 10);
   const N = reduced ? 0 : 420;
   const dustPos = new Float32Array(N * 3), dustVel = new Float32Array(N * 3);
@@ -179,8 +261,8 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
   const hud = document.createElement('div');
   hud.className = 'b3d-hud';
   hud.innerHTML = `
-    <ul class="b3d-legend">${STAGES.map(s => `<li data-stage="${s}"><i style="background:${STAGE_COLOR[s]};color:${STAGE_COLOR[s]}"></i>${s.toUpperCase()}</li>`).join('')}</ul>
-    <div class="b3d-readout"><b>—</b><small>${entry.heightM != null ? `OF ${heightM} M ON RECORD` : `${FALLBACK_HEIGHT_M} M ASSUMED (NO HEIGHT ON RECORD)`}</small></div>
+    <ul class="b3d-legend">${STAGES.map(s => `<li data-stage="${s}"><i style="background:${STAGE_COLOR[s]};color:${STAGE_COLOR[s]}"></i>${s.toUpperCase()}<em></em></li>`).join('')}</ul>
+    <div class="b3d-readout"><b>—</b><small>${cols ? 'MEAN OVER THE FOOTPRINT, ' : ''}${entry.heightM != null ? `OF ${heightM} M ON RECORD` : `${FALLBACK_HEIGHT_M} M ASSUMED (NO HEIGHT ON RECORD)`}</small></div>
     <div class="b3d-event" aria-live="polite"></div>`;
   host.append(hud);
   const readout = hud.querySelector('.b3d-readout b');
@@ -188,6 +270,13 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
 
   // state + tweens
   const cur = { h: null, color: new THREE.Color(STAGE_COLOR.before), stage: null };
+  // columns: per-cell 0..1 height, rgb, stage; glow = rgb of the rims (construction for rising columns, else 0)
+  const C = cols ? cells.cells.length : 0;
+  const share = cols ? cells.cells.map(c => c.share || 1) : [];
+  const shareSum = share.reduce((a, b) => a + b, 0) || 1;
+  const col = { h: new Float32Array(C), rgb: new Float32Array(C * 3), H: new Float32Array(C), glow: new Float32Array(C * 3), stages: null };
+  const rgbOf = Object.fromEntries(STAGES.map(s => [s, new THREE.Color(STAGE_COLOR[s]).toArray()]));
+  let shockSpan = span * 0.6;
   let tw = null;               // { t0, ms, h0, h1, c0, c1 }
   let fade = null;             // ground cross-fade { t0, top }
   let shock = null, rise = null;
@@ -228,12 +317,24 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
     eventTimer = setTimeout(() => eventEl.classList.remove('on'), 2200);
   }
 
-  function burst() {
+  // which: indices of the columns that drop (columns mode); the ring and the dust start from them
+  function burst(which) {
     shock = { t0: performance.now() };
-    const H = heightM * (cur.h ?? 1);
+    let H = heightM * (cur.h ?? 1), ox = 0, oz = 0;
+    shockSpan = span * 0.6;
+    if (which) {
+      const pts = which.map(c => cols.centres[c]);
+      ox = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+      oz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+      shockSpan = Math.max(10, ...pts.map(p => Math.hypot(p[0] - ox, p[1] - oz) * 2 + cells.cellSizeM));
+      H = heightM * Math.max(...which.map(c => col.h[c]));
+    }
+    ring.position.set(ox, 0.2, oz);
     for (let i = 0; i < N; i++) {
-      const a = Math.random() * Math.PI * 2, r = Math.random() * span * 0.5;
-      dustPos.set([Math.cos(a) * r, Math.random() * H, Math.sin(a) * r], i * 3);
+      const a = Math.random() * Math.PI * 2;
+      let r = Math.random() * span * 0.5, x0 = 0, z0 = 0;
+      if (which) { [x0, z0] = cols.centres[which[i % which.length]]; r = Math.random() * cells.cellSizeM * 0.5; }
+      dustPos.set([x0 + Math.cos(a) * r, Math.random() * H, z0 + Math.sin(a) * r], i * 3);
       const v = 6 + Math.random() * 16;
       dustVel.set([Math.cos(a) * v, 4 + Math.random() * 10, Math.sin(a) * v], i * 3);
     }
@@ -247,13 +348,44 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
     const prev = cur.stage;
     tw = { t0: performance.now(), ms: first ? 0 : reduced ? 220 : TWEEN_MS, h0: cur.h ?? p.h, h1: p.h, c0: cur.color.clone(), c1: new THREE.Color(STAGE_COLOR[p.stage]) };
     cur.stage = p.stage;
-    hud.querySelectorAll('li').forEach(li => li.classList.toggle('on', li.dataset.stage === p.stage));
-
-    if (!first && prev !== p.stage) {
-      const month = entry.keyStages?.[p.stage] || frame.month;
-      if (p.stage === 'destroyed' && prev === 'before') { if (!reduced) burst(); showEvent(`DESTROYED · ${month}`, 'destroyed'); }
-      if (p.stage === 'construction' && prev === 'destroyed') { if (!reduced) rise = { t0: performance.now() }; showEvent(`CONSTRUCTION STARTS · ${month}`, 'construction'); }
-      if (p.stage === 'rebuilt') showEvent(`REBUILT · ${month}`, 'rebuilt');
+    const month = entry.keyStages?.[p.stage] || frame.month;
+    if (cols) {
+      let mi = -1;
+      for (let i = 0; i < cells.months.length && cells.months[i] <= frame.month; i++) mi = i;
+      const stages = columnStages(cells, mi, p.stage);
+      const h1 = Float32Array.from(stages, (_, c) => (mi < 0 ? 1 : cells.h[mi][c]));
+      tw.cols = { h0: first ? h1 : col.h.slice(), h1, c0: first ? null : col.rgb.slice(), c1: Float32Array.from(stages.flatMap(s => rgbOf[s])) };
+      if (first) tw.cols.c0 = tw.cols.c1;
+      const was = col.stages;
+      col.stages = stages;
+      // legend: every stage present among the columns, with its column count
+      hud.querySelectorAll('li').forEach(li => {
+        const n = stages.filter(s => s === li.dataset.stage).length;
+        li.classList.toggle('on', n > 0);
+        li.querySelector('em').textContent = n || '';
+      });
+      if (!first) {
+        const dropped = stages.flatMap((s, c) => (s === 'destroyed' && was[c] === 'before' ? [c] : []));
+        const rising = stages.flatMap((s, c) => (s === 'construction' && was[c] === 'destroyed' ? [c] : []));
+        if (dropped.length) {
+          if (!reduced) burst(dropped);
+          showEvent(`DESTROYED · ${frame.month} · ${dropped.length} OF ${C} CELLS`, 'destroyed');
+        }
+        if (rising.length && !reduced) {
+          col.glow.fill(0);
+          for (const c of rising) col.glow.set(rgbOf.construction, c * 3);
+          rise = { t0: performance.now() };
+        }
+        if (p.stage === 'construction' && prev === 'destroyed') showEvent(`CONSTRUCTION STARTS · ${month}`, 'construction');
+        if (p.stage === 'rebuilt' && prev !== 'rebuilt') showEvent(`REBUILT · ${month}`, 'rebuilt');
+      }
+    } else {
+      hud.querySelectorAll('li').forEach(li => li.classList.toggle('on', li.dataset.stage === p.stage));
+      if (!first && prev !== p.stage) {
+        if (p.stage === 'destroyed' && prev === 'before') { if (!reduced) burst(); showEvent(`DESTROYED · ${month}`, 'destroyed'); }
+        if (p.stage === 'construction' && prev === 'destroyed') { if (!reduced) rise = { t0: performance.now() }; showEvent(`CONSTRUCTION STARTS · ${month}`, 'construction'); }
+        if (p.stage === 'rebuilt') showEvent(`REBUILT · ${month}`, 'rebuilt');
+      }
     }
 
     if (frame.src && frame.src !== groundSrc) {
@@ -291,13 +423,27 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
       const e = ease(k);
       cur.h = tw.h0 + (tw.h1 - tw.h0) * e;
       cur.color.lerpColors(tw.c0, tw.c1, e);
+      if (tw.cols) {
+        const { h0, h1, c0, c1 } = tw.cols;
+        let sum = 0;
+        for (let c = 0; c < C; c++) {
+          col.h[c] = h0[c] + (h1[c] - h0[c]) * e;
+          col.H[c] = Math.max(0.3, heightM * col.h[c]);
+          sum += col.h[c] * share[c];
+        }
+        for (let j = 0; j < C * 3; j++) col.rgb[j] = c0[j] + (c1[j] - c0[j]) * e;
+        cur.h = sum / shareSum; // area-weighted: readout, ghost
+        cols.faces.update(col.H, col.rgb);
+        cols.edges.update(col.H, col.rgb);
+      } else {
+        const H = Math.max(0.3, heightM * cur.h);
+        building.scale.y = H;
+        topLoop.position.y = H + 0.1;
+        capMat.color.copy(cur.color);
+        sideMat.color.copy(cur.color);
+        edgeMat.color.copy(cur.color);
+      }
       if (k >= 1) tw = null;
-      const H = Math.max(0.3, heightM * cur.h);
-      building.scale.y = H;
-      topLoop.position.y = H + 0.1;
-      capMat.color.copy(cur.color);
-      sideMat.color.copy(cur.color);
-      edgeMat.color.copy(cur.color);
       ghost.material.opacity = Math.min(0.5, (1 - cur.h) * 1.2);
       readout.textContent = `${(heightM * cur.h).toFixed(1)} M`;
     }
@@ -310,7 +456,7 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
 
     if (shock) {
       const k = (now - shock.t0) / 1400;
-      ring.scale.setScalar(span * 0.6 + ease(Math.min(1, k)) * boxM * 0.42);
+      ring.scale.setScalar(shockSpan + ease(Math.min(1, k)) * boxM * 0.42);
       ring.material.opacity = Math.max(0, 0.7 * (1 - k));
       dust.material.opacity = Math.max(0, 0.75 * (1 - k * 0.8));
       for (let i = 0; i < N; i++) {
@@ -329,6 +475,7 @@ export function createBuildingView(host, { entry, footprint, profile, boxM = 320
       const k = (now - rise.t0) / 1800;
       const o = k >= 1 ? 0 : Math.sin(Math.PI * k) * (0.6 + 0.4 * Math.sin(k * Math.PI * 4));
       topLoop.children.forEach(l => { l.material.opacity = o; });
+      if (cols) cols.rims.update(col.H, col.glow, 0.1);
       if (k >= 1) rise = null;
     }
 

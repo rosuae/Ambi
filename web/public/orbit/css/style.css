@@ -458,6 +458,7 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
 .b3d-legend i{width:8px;height:8px;opacity:.45;transition:opacity .4s,box-shadow .4s}
 .b3d-legend li.on{color:var(--text)}
 .b3d-legend li.on i{opacity:1;box-shadow:0 0 8px currentColor}
+.b3d-legend em{margin-left:auto;padding-left:6px;font-style:normal;font-variant-numeric:tabular-nums;color:var(--text-2)}
 .b3d-readout{position:absolute;right:10px;top:10px;display:grid;justify-items:end;gap:3px;padding:6px 8px;background:rgba(2,6,15,.7);border:1px solid var(--line)}
 .b3d-readout b{font-size:18px;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .b3d-readout small{font-size:7.5px;color:var(--text-3)}

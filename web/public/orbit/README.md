@@ -10,4 +10,5 @@ Vanilla ES modules, Three.js r160 and IBM Plex fonts vendored in `vendor/`, so i
 - Deep links: `#orbit`, `#queue`, `#detail`, `#detail/<id>`. Keys: `1` `2` `3`, `Esc`.
 - `prefers-reduced-motion` pauses the globe auto-orbit, satellite and CSS motion.
 - Case file: `PHOTO | 3D` toggle on the Sentinel-2 panel (`js/building.js`): footprint extruded to `heightProfile.h × entry.heightM`
-  (15 m when unknown, stated in the view), S2 frame of the month as ground; the same slider drives both. `‹ PREV · n/N · NEXT ›` walks the registry order.
+  (15 m when unknown, stated in the view), S2 frame of the month as ground; the same slider drives both. With `assets.cells` the building is one column per 10 m radar cell
+  (`/data/cells/<id>.json`, clipped to the footprint), each at its own height and stage colour; legend counts columns per stage. `‹ PREV · n/N · NEXT ›` walks the registry order.
