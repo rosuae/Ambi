@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import StateBadge from "@/components/StateBadge";
-import { loadProjects, useData } from "@/lib/data";
+import { useData } from "@/lib/data";
 import { money, pct } from "@/lib/format";
+import { listProjects } from "@/lib/registry";
 
 export default function QueuePage() {
-  const { data: projects, error } = useData(loadProjects);
+  const { data: projects, error } = useData(listProjects);
   if (error) return <p className="p-6 text-red-400">Could not load data: {error}</p>;
   if (!projects) return <p className="p-6 text-muted">Loading…</p>;
 
-  const rows = [...projects.features].map((f) => f.properties).sort((a, b) => b.riskScore - a.riskScore);
+  const rows = [...projects].sort((a, b) => b.riskScore - a.riskScore);
 
   return (
     <div className="h-full overflow-y-auto p-6">
@@ -40,10 +41,10 @@ export default function QueuePage() {
               </td>
               <td className="py-3 pr-3"><StateBadge state={p.state} /></td>
               <td className="py-3 pr-3 text-right">
-                {p.budgetEur ? pct(p.paidEur / p.budgetEur) : "—"}
-                <span className="block text-xs text-muted">{money(p.paidEur, p.currency)}</span>
+                {p.paidShare !== null ? pct(p.paidShare) : "—"}
+                <span className="block text-xs text-muted">{money(p.paid, p.currency)}</span>
               </td>
-              <td className="py-3 pr-3 text-right">{p.plannedStart ? pct(p.expectedProgress) : "—"}</td>
+              <td className="py-3 pr-3 text-right">{p.expectedProgress !== null ? pct(p.expectedProgress) : "—"}</td>
               <td className="py-3 pr-3 text-right">{p.daysNoActivity}</td>
               <td className="py-3 text-right font-semibold">{p.riskScore.toFixed(2)}</td>
             </tr>
