@@ -24,7 +24,8 @@ SHORT_NAMES = {
     "dream-301026-3E3227C2": "ЛІЦЕЙ «РЯТУВАЛЬНИК»",
     "dream-240425-466B7044": "ХНУМГ К-4-5-6",
 }
-STREET = re.compile(r"(?:вул\.|вулиця|пров\.|провулок|просп\.|проспект|пл\.|площа)\s*([^,]+?),?\s+(\d+[\w/-]*)")
+STREET = re.compile(r"(?<!\w)(?:вул\.|пров\.|просп\.|пл\.|(?:вулиця|провулок|проспект|площа)\b)\s*([^,]+?),?\s+"
+                    r"(?:(?:будинок|буд\.)\s*)?(\d+[\w/-]*)")
 NUMBERED = re.compile(r"(школа|лікарня|ліцей|гімназія)\b[^№]{0,40}№\s*(\d+)", re.I)
 
 
@@ -33,8 +34,10 @@ def short_name(pid: str, name: str) -> str:
     if pid in SHORT_NAMES:
         return SHORT_NAMES[pid]
     if m := STREET.search(name):
-        s = f"{m[1].strip()} {m[2]}".upper()
-    elif m := NUMBERED.search(name):
+        street, num = m[1].strip().upper(), m[2].upper()
+        s = f"{street} {num}"
+        return s if len(s) <= 24 else f"{street[:22 - len(num)].rstrip()}… {num}"  # keep the house number
+    if m := NUMBERED.search(name):
         s = f"{m[1]} №{m[2]}".upper()
     else:
         s = name.strip()
@@ -70,8 +73,15 @@ def build_index(data: Path = WEB_DATA) -> dict:
     snapshot = json.loads((data / "meta.json").read_text())["snapshotDate"]
     entries = [_entry(f, data) for f in features]
     details = [{"entry": e, "project": f["properties"], "footprint": f["geometry"]} for e, f in zip(entries, features)]
-    # hash the details too (a superset of the entries), so an evidence-only change still bumps the version
-    digest = hashlib.sha256(json.dumps([snapshot, details], sort_keys=True).encode()).hexdigest()[:8]
+    # details (a superset of the entries) and asset bytes, so any change a reader could cache bumps the version
+    h = hashlib.sha256(json.dumps([snapshot, details], sort_keys=True).encode())
+    for e in entries:
+        pid = e["id"]
+        for f in (f"series/{pid}.json", f"grid/{pid}.json", f"s2/{pid}.json", f"radar/{pid}_composite.json",
+                  f"radar/{pid}_composite.png"):
+            if (data / f).exists():
+                h.update(f.encode() + hashlib.sha1((data / f).read_bytes()).digest())
+    digest = h.hexdigest()[:8]
     index = {"version": f"{snapshot}-{digest}", "snapshotDate": snapshot, "count": len(entries), "projects": entries}
 
     out = data / "registry" / "projects"

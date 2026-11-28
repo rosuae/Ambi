@@ -17,8 +17,7 @@ from .features import contrast_series, damage_extent, pixel_zscores
 from .footprints import load_footprint
 from .mock import _category
 from .models import ProjectMeta
-from .registry import build_index
-from .s2_scenes import build_timeline, write_timeline
+from .s2_scenes import build_timeline
 
 
 def clean_id(pid: str) -> str:
@@ -133,6 +132,14 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         states[pid] = (meta, project.state, "destroyed" in project.key_stages)
         print(f"{meta.id:24} {project.state:12} stages {project.key_stages}")
 
+    def timelines(out):
+        for pid, cid, poly in done:
+            if s2_path(pid).exists():
+                tl = build_timeline(pid, poly, out / "img" / cid, f"/data/img/{cid}")
+                tl["id"] = cid
+                print(f"{cid}: {len(tl['frames'])} clear Sentinel-2 frames")
+                yield tl
+
     out = write_all(features, series, grids, {
         "mock": False,
         "note": "Real data. Projects: " + "; ".join(dict.fromkeys(m.source for m, *_ in states.values())) + ". "
@@ -144,15 +151,8 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         "context": {"name": cfg.context, "eventDate": cfg.event_date.isoformat(), "baselineMonths": cfg.baseline_months},
         "city": ", ".join(dict.fromkeys(m.city for m, *_ in states.values())),
         "validation": validation(states),
-    })
-    for pid, cid, poly in done:
-        if s2_path(pid).exists():
-            tl = build_timeline(pid, poly, out / "img" / cid, f"/data/img/{cid}")
-            tl["id"] = cid
-            write_timeline(tl, out / "s2" / f"{cid}.json")
-            print(f"{cid}: {len(tl['frames'])} clear Sentinel-2 frames")
-    idx = build_index(out)
-    print(f"written to {out} (registry {idx['version']})")
+    }, timelines=timelines)
+    print(f"written to {out}")
 
 
 FINISHED = ("complete",)  # DREAM internal.status values meaning the register calls the project finished
