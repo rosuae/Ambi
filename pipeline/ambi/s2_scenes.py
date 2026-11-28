@@ -2,6 +2,11 @@
 
 Input: the S2 cube from cdse.download_s2 (B02/B03/B04 + SCL). Clear = scene-classification pixels that are
 vegetation / bare soil / water / unclassified (no cloud, shadow, snow, saturation, no-data).
+
+Frame selection (`pick_frames`): a frame is a candidate if >= min_clear of the box is clear and it has no snow
+(SCL 11 share <= max_snow). Haze = mean blue (B02) over the whole box, cloudy pixels included, so a small bright
+cloud or a veil raises it. Candidates whose haze is above p90 of the series × (1 + haze_margin) are dropped as
+hazy; per month the remaining frame with the lowest haze is kept.
 """
 from __future__ import annotations
 
@@ -19,23 +24,47 @@ from .cdse import s2_path
 from .chips import _chip_crs
 
 CLEAR_SCL = [4, 5, 6, 7]
+SNOW_SCL = 11
 
 
-def build_timeline(pid: str, footprint_ll: Polygon, out_dir: Path, web_prefix: str, min_clear: float = 0.9,
-                   size_px: int = 384) -> dict:
+def load_s2(pid: str) -> xr.Dataset:
     ds = xr.open_dataset(s2_path(pid))
-    if "t" in ds.dims:
-        ds = ds.rename({"t": "time"})
-    crs = _chip_crs(ds)
-    clear = ds["SCL"].isin(CLEAR_SCL).mean(("y", "x")).to_series()
-    clear.index = pd.DatetimeIndex(clear.index)
+    return ds.rename({"t": "time"}) if "t" in ds.dims else ds
 
-    # best scene per month, only if (almost) cloud free
+
+def pick_frames(ds: xr.Dataset, min_clear: float = 0.9, max_snow: float = 0.005,
+                haze_margin: float = 0.15) -> tuple[list[tuple[str, pd.Timestamp, float]], dict]:
+    """[(month, time, clear share)] one per month, and how many candidate frames were dropped (snowy / hazy)."""
+    def per_frame(da):
+        s = da.mean(("y", "x")).to_series()
+        s.index = pd.DatetimeIndex(s.index)
+        return s
+
+    clear = per_frame(ds["SCL"].isin(CLEAR_SCL))
+    snow = per_frame(ds["SCL"] == SNOW_SCL)
+    haze = per_frame(ds["B02"].where(ds["B02"] > 0))
+    cand = clear >= min_clear
+    snowy = cand & (snow > max_snow)
+    cand &= ~snowy
+    if not cand.any():
+        return [], {"snowy": int(snowy.sum()), "hazy": 0}
+    hazy = cand & (haze > np.percentile(haze[cand], 90) * (1 + haze_margin))
+    cand &= ~hazy
     picks = []
-    for month, grp in clear.groupby(clear.index.to_period("M")):
-        best_t = grp.idxmax()
-        if grp[best_t] >= min_clear:
-            picks.append((str(month), best_t, float(grp[best_t])))
+    h = haze[cand]
+    for month, grp in h.groupby(h.index.to_period("M")):
+        t = grp.idxmin()
+        picks.append((str(month), t, float(clear[t])))
+    return picks, {"snowy": int(snowy.sum()), "hazy": int(hazy.sum())}
+
+
+def build_timeline(pid: str, footprint_ll: Polygon, out_dir: Path, web_prefix: str, size_px: int = 384) -> dict:
+    ds = load_s2(pid)
+    crs = _chip_crs(ds)
+    picks, dropped = pick_frames(ds)
+    print(f"{pid}: dropped {dropped['hazy']} hazy and {dropped['snowy']} snowy candidate frames")
+    if not picks:
+        return {"id": pid, "boxM": 0, "frames": []}
 
     rgb = np.stack([ds[b].sel(time=[p[1] for p in picks]).values.astype(float) for b in ("B04", "B03", "B02")], -1)
     rgb[rgb <= 0] = np.nan
