@@ -237,17 +237,25 @@ export function createGlobe(canvas, cities, onFrame) {
   let idle = 0;
   let dragging = false;
   let lastX = 0, lastY = 0;
+  let resumeTimer = 0;
+  // one cancellable auto-resume; never auto-orbit under prefers-reduced-motion
+  const resumeAuto = (ms = 0) => {
+    clearTimeout(resumeTimer);
+    if (!reduceMotion) resumeTimer = setTimeout(() => { auto = true; }, ms);
+  };
 
   function focusCity(c = city) {
     view.tTheta = view.theta + (((c.lon * D2R - view.theta) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
     view.tPhi = (90 - c.lat) * D2R;
     view.tRadius = 2.92;
+    clearTimeout(resumeTimer);
     auto = false;
     idle = 0;
   }
 
   canvas.addEventListener('pointerdown', e => {
     dragging = true;
+    clearTimeout(resumeTimer);
     auto = false;
     idle = 0;
     lastX = e.clientX;
@@ -267,7 +275,7 @@ export function createGlobe(canvas, cities, onFrame) {
     if (!dragging) return;
     dragging = false;
     idle = 0;
-    setTimeout(() => { auto = true; }, 5000);
+    resumeAuto(5000);
   });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
@@ -344,7 +352,7 @@ export function createGlobe(canvas, cities, onFrame) {
   return {
     focusCity,
     resumeOrbit() {
-      auto = true;
+      resumeAuto();
       view.tRadius = 3.95;
     },
     dispose() {

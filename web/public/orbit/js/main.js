@@ -26,6 +26,7 @@ let markers = [];
 let currentView = 'orbit';
 let busy = false;
 let caseToken = 0;
+const preloaded = new Set();
 
 let frames = [];
 let stageIndex = 0;
@@ -33,23 +34,27 @@ let stageSide = 'a';
 
 /* ---------------- helpers ---------------- */
 const pad = n => String(n).padStart(2, '0');
-const riskCls = v => v >= 0.6 ? 'bad' : v >= 0.15 ? 'warn' : 'ok';
+// same rule as the Next case page: send an inspector when state is none AND risk > 0.5
+const needsVisit = p => p.state === 'none' && p.riskScore > 0.5;
+const riskCls = p => (needsVisit(p) ? 'bad' : 'info');
 const statusHTML = s => `<i></i>${s.label}`;
 const orDash = (v, suffix = '') => (v == null ? '—' : `${v}${suffix}`);
 const obsCls = v => v == null ? '' : v >= 80 ? 'green' : v >= 30 ? 'amber' : 'red';
-const coords = c => `${c.lat.toFixed(4)}N / ${c.lon.toFixed(4)}E`;
+const latLon = c => `${Math.abs(c.lat).toFixed(4)}${c.lat < 0 ? 'S' : 'N'} ${Math.abs(c.lon).toFixed(4)}${c.lon < 0 ? 'W' : 'E'}`;
+const coords = c => latLon(c).replace(' ', ' / ');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
 function animateNumber(el, to, suffix = '', decimals = 0, duration = 800) {
+  cancelAnimationFrame(el._raf);
   if (to == null) { el.textContent = '—'; return; }
   const start = performance.now();
   function tick(t) {
     const p = Math.min(1, (t - start) / duration);
     const e = 1 - Math.pow(1 - p, 3);
     el.textContent = (to * e).toFixed(decimals) + suffix;
-    if (p < 1) requestAnimationFrame(tick);
+    if (p < 1) el._raf = requestAnimationFrame(tick);
   }
-  requestAnimationFrame(tick);
+  el._raf = requestAnimationFrame(tick);
 }
 
 /* ---------------- boot ---------------- */
@@ -148,9 +153,9 @@ function selectProject(p, focus = true) {
 }
 
 function updateTelemetry(p) {
-  $('#hud-coords').textContent = `${p.city.toUpperCase()} ${p.lat.toFixed(4)}N ${p.lon.toFixed(4)}E`;
+  $('#hud-coords').textContent = `${p.city.toUpperCase()} ${latLon(p)}`;
   $('#tele-name').textContent = p.shortName;
-  $('#tele-address').textContent = p.address;
+  $('#tele-address').textContent = `${p.city}, ${p.country} / ${p.source}`;
   const st = $('#tele-state');
   st.className = `status ${p.stateInfo.cls}`;
   st.innerHTML = statusHTML(p.stateInfo);
@@ -177,7 +182,7 @@ function renderQueue() {
       <span class="qrank">#${pad(i + 1)}</span>
       <span>
         <span class="qname">${esc(p.shortName)}</span>
-        <span class="qaddr">${esc(p.city)} / ${esc(p.address)}</span>
+        <span class="qaddr">${esc(p.city)} / ${esc(p.source)}</span>
       </span>
       <span class="status ${p.stateInfo.cls}">${statusHTML(p.stateInfo)}</span>
       <span class="qmetric"><b>${orDash(p.daysNoActivity)}</b><small>DAYS</small></span>
@@ -186,7 +191,7 @@ function renderQueue() {
       <span class="qopen">→</span>
     </button>`).join('');
 
-  const priority = list.filter(p => p.riskScore >= 0.5).length;
+  const priority = list.filter(needsVisit).length;
   $('#sum-count').textContent = pad(list.length);
   $('#sum-priority').textContent = pad(priority);
   $('#sum-watch').textContent = pad(list.filter(p => p.state === 'construction').length);
@@ -210,7 +215,7 @@ function renderDetail(entry) {
   $('#send-inspector').href = `/inspect/${encodeURIComponent(entry.id)}`;
   $('#detail-status').innerHTML = `<span class="status ${entry.stateInfo.cls}">${statusHTML(entry.stateInfo)}</span>`;
   for (const id of ['#detail-risk', '#verdict-risk']) {
-    $(id).className = `status ${riskCls(entry.riskScore)}`;
+    $(id).className = `status ${riskCls(entry)}`;
     $(id).innerHTML = `<i></i>RISK ${entry.risk}`;
   }
 
@@ -221,7 +226,7 @@ function renderDetail(entry) {
   action.classList.remove('is-amber', 'is-green');
   if (cls) { verdict.classList.add(cls); action.classList.add(cls); }
   const h3 = verdict.querySelector('h3');
-  h3.textContent = entry.state === 'none' && entry.riskScore >= 0.5 ? 'SEND AN INSPECTOR' : title;
+  h3.textContent = needsVisit(entry) ? 'SEND AN INSPECTOR' : title;
   h3.style.color = color;
   verdict.querySelector('.verdict-copy p').textContent = copy;
 
@@ -229,8 +234,21 @@ function renderDetail(entry) {
   void document.body.offsetWidth;
   document.body.classList.add('detail-open');
 
+  // blank the previous case right away so B's header never sits over A's evidence
+  for (const id of ['#m-plan', '#m-obs']) animateNumber($(id), null);
+  for (const id of ['#m-budget', '#m-paid', '#m-days', '#m-conf']) $(id).textContent = '—';
+  $('#confidence-note').textContent = '';
+  $('#chart').innerHTML = '<div class="chart-empty">LOADING</div>';
+  frames = [];
+  renderFilmstrip();
+  $('.imagery-panel').classList.remove('is-empty');
+  for (const id of ['#stage-a', '#stage-b']) { $(id).onload = null; $(id).removeAttribute('src'); $(id).classList.remove('show'); }
+  $('#stage-date').textContent = '—';
+
   const token = ++caseToken;
-  loadCase(entry).then(p => { if (token === caseToken) renderCase(p); });
+  loadCase(entry)
+    .then(p => { if (token === caseToken) renderCase(p); })
+    .catch(err => { console.error(err); $('#chart').innerHTML = '<div class="chart-empty">CASE FILE UNAVAILABLE</div>'; });
 }
 
 function renderCase(p) {
@@ -244,21 +262,19 @@ function renderCase(p) {
   $('#m-conf').textContent = String(p.confidence || '—').toUpperCase();
   $('#confidence-note').textContent = p.confidenceReason || '';
 
-  $('#chart').innerHTML = buildChart(p.series, 1800, 190, p.keyStages)
-    || '<div class="chart-empty">NO SENTINEL-1 SERIES FOR THIS PROJECT</div>';
+  let chart = '';
+  try { chart = buildChart(p.series, 1800, 190, p.keyStages); } catch (err) { console.warn(err); }
+  $('#chart').innerHTML = chart || '<div class="chart-empty">NO SENTINEL-1 SERIES FOR THIS PROJECT</div>';
 
   frames = pickFrames(p.frames, p.keyStages, 12);
   $('.imagery-panel').classList.toggle('is-empty', !frames.length);
-  $('#stage-a').removeAttribute('src');
-  $('#stage-b').removeAttribute('src');
-  $('#stage-date').textContent = frames.length ? '' : '—';
   stageIndex = frames.length - 1;
   renderFilmstrip();
   const range = $('#stage-range');
   range.max = String(Math.max(0, frames.length - 1));
   range.value = String(stageIndex);
   setStage(stageIndex, false);
-  frames.forEach(f => { const im = new Image(); im.src = f.src; });
+  frames.forEach(f => { if (!preloaded.has(f.src)) { preloaded.add(f.src); new Image().src = f.src; } });
 }
 
 // Up to n frames: the first frame at/after each key stage, the latest, then evenly spaced.
@@ -306,9 +322,10 @@ function setStage(i, animate = true) {
     return;
   }
 
+  next.onload = null;
   next.src = frame.src;
   if (next.complete) swap();
-  else next.onload = swap;
+  else next.onload = () => { next.onload = null; swap(); };
 }
 
 /* ---------------- transitions ---------------- */

@@ -38,7 +38,7 @@ export function buildChart(series, W = 1000, H = 220, stages = {}) {
   const L = 42, R = 10, T = 20, B = 26;
   const PW = W - L - R;
   const PH = H - T - B;
-  const sx = m => L + ((monthIndex(m) - x0) / (x1 - x0)) * PW;
+  const sx = m => L + ((monthIndex(m) - x0) / (x1 - x0 || 1)) * PW; // single-month series: avoid /0
   const sy = v => T + ((ymax - v) / (ymax - ymin)) * PH;
 
   const path = pts => segments(pts)
@@ -59,8 +59,7 @@ export function buildChart(series, W = 1000, H = 220, stages = {}) {
     ticks.push(`<text x="${sx(m).toFixed(1)}" y="${H - 8}" fill="#55698C" font-size="9" text-anchor="middle" font-family="IBM Plex Mono, monospace">${y}</text>`);
   }
 
-  const bx0 = sx(series.baseline.start);
-  const bx1 = sx(series.baseline.end);
+  const base = series.baseline;
   const end = sx(months[months.length - 1]);
   const marks = Object.entries(stages)
     .filter(([k, m]) => k !== 'before' && monthIndex(m) >= x0 && monthIndex(m) <= x1)
@@ -70,8 +69,8 @@ export function buildChart(series, W = 1000, H = 220, stages = {}) {
 
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Monthly radar contrast with the key stages marked">
   ${lost != null ? `<rect x="${lost.toFixed(1)}" y="${T}" width="${Math.max(0, end - lost).toFixed(1)}" height="${PH}" fill="#FF5C7A" opacity=".035"/>` : ''}
-  <rect x="${bx0.toFixed(1)}" y="${T}" width="${(bx1 - bx0).toFixed(1)}" height="${PH}" fill="#2F8BFF" opacity=".07"/>
-  <text x="${((bx0 + bx1) / 2).toFixed(1)}" y="${T + 13}" fill="#7C90B0" font-size="8" text-anchor="middle" letter-spacing="1.2" font-family="IBM Plex Mono, monospace">BASELINE</text>
+  ${base?.start && base?.end ? `<rect x="${sx(base.start).toFixed(1)}" y="${T}" width="${(sx(base.end) - sx(base.start)).toFixed(1)}" height="${PH}" fill="#2F8BFF" opacity=".07"/>
+  <text x="${((sx(base.start) + sx(base.end)) / 2).toFixed(1)}" y="${T + 13}" fill="#7C90B0" font-size="8" text-anchor="middle" letter-spacing="1.2" font-family="IBM Plex Mono, monospace">BASELINE</text>` : ''}
   ${ticks.join('')}
   ${grid.join('')}
   ${marks.join('')}
@@ -89,7 +88,7 @@ export function buildStages(stages = {}, lastMonth, W = 320, H = 54) {
   const list = Object.entries(stages).filter(([, m]) => m).sort((a, b) => a[1].localeCompare(b[1]));
   if (!list.length || !lastMonth) return '';
   const x0 = monthIndex('2020-01'), x1 = monthIndex(lastMonth);
-  const sx = m => 4 + ((monthIndex(m) - x0) / (x1 - x0)) * (W - 8);
+  const sx = m => 4 + ((monthIndex(m) - x0) / (x1 - x0 || 1)) * (W - 8);
   const y = 30;
   const segs = list.map(([k, m], i) => {
     const to = i + 1 < list.length ? sx(list[i + 1][1]) : W - 4;

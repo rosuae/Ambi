@@ -9,19 +9,15 @@ const STATE = {
 };
 export const STAGE_COLOR = { before: '#8FA3C4', destroyed: '#FF5C7A', construction: '#FFC46B', rebuilt: '#7DFFB2' };
 const BASE = '/data/registry';
+let version = '';
+const cases = new Map();
 
 const pct = v => (v == null ? null : Math.round(v * 100));
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r.json(); });
 
-function shortAddress(name) {
-  const m = name.match(/вул\.[^,]+,\s*\d+/);
-  return (m ? m[0] : name.slice(0, 54)).trim();
-}
-
 function fromEntry(e) {
   return {
     ...e,
-    address: shortAddress(e.name),
     stateInfo: STATE[e.state] || { label: String(e.state).toUpperCase(), color: '#8FA3C4', cls: 'info' },
     risk: Number(e.riskScore || 0).toFixed(2),
     paidPct: pct(e.paidShare),
@@ -46,11 +42,19 @@ export async function loadIndex() {
     lat: list.reduce((s, p) => s + p.lat, 0) / list.length,
     lon: list.reduce((s, p) => s + p.lon, 0) / list.length
   }));
+  version = index.version;
   return { projects, cities, snapshotDate: index.snapshotDate };
 }
 
+// Readers cache by id + version (ARCHITECTURE "Registry"); a failed load is not cached.
+export function loadCase(p) {
+  const key = `${p.id}@${version}`;
+  if (!cases.has(key)) cases.set(key, fetchCase(p).catch(err => { cases.delete(key); throw err; }));
+  return cases.get(key);
+}
+
 // Never throws for a missing optional asset: series comes back null, frames [].
-export async function loadCase(p) {
+async function fetchCase(p) {
   const opt = (flag, url) => (flag ? getJSON(url).catch(err => { console.warn(err); return null; }) : null);
   const [detail, series, s2] = await Promise.all([
     opt(true, `${BASE}/projects/${p.id}.json`),
@@ -72,7 +76,7 @@ export async function loadCase(p) {
   };
 }
 
-export function fmtMoney(v, currency = 'UAH') {
+export function fmtMoney(v, currency) {
   if (!v) return '—';
-  return `${(v / 1e6).toFixed(1)}M ${currency}`;
+  return `${(v / 1e6).toFixed(1)}M ${currency || ''}`.trim();
 }
