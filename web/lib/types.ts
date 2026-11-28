@@ -124,7 +124,17 @@ export type DistrictSummary = {
 // One small index for lists/maps/globe + one detail file per project, loaded on demand.
 // `assets` says which optional per-project files exist, so readers never probe for 404s.
 
-export type RegistryAssets = { series: boolean; grid: boolean; s2: boolean; radar: boolean };
+export type RegistryAssets = { series: boolean; grid: boolean; s2: boolean; radar: boolean; cells?: boolean };
+
+/** Optional `/data/cells/<id>.json` (pipeline/ambi/cell_heights.py): the 3D building as one column per 10 m radar
+ *  cell, each with its own smoothed, stage-like 0..1 height. Absent when no cell shows the block's destruction. */
+export type CellHeights = {
+  id: string;
+  cellSizeM: number;
+  months: string[];
+  cells: { id: string; polygon: [number, number][]; share: number }[]; // polygon clipped to the footprint
+  h: number[][]; // [monthIndex][cellIndex], 0..1
+};
 
 export type RegistryEntry = {
   id: string;

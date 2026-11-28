@@ -1,5 +1,5 @@
 {
- "version": "2026-11-28-5cdda8ed",
+ "version": "2026-11-28-90d621b3",
  "snapshotDate": "2026-11-28",
  "count": 19,
  "projects": [
@@ -34,7 +34,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -66,7 +67,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -98,7 +100,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -130,7 +133,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -162,7 +166,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -194,7 +199,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -226,7 +232,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -259,7 +266,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -291,7 +299,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -323,7 +332,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -355,7 +365,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -387,7 +398,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -419,7 +431,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -451,7 +464,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -483,7 +497,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -516,7 +531,8 @@
     "series": true,
     "grid": true,
     "s2": false,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -549,7 +565,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -583,7 +600,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -615,7 +633,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   }
  ]

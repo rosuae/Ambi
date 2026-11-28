@@ -148,6 +148,7 @@ Readers (the Next app and the `/orbit` intro) never read `projects.geojson` or p
 | `/data/registry/footprints.geojson` | one file, geometry only | 2D fill, 3D extrusion | FeatureCollection, properties `{id}` |
 | `/data/registry/projects/<id>.json` | one per project | case file, PDF, inspect | `RegistryProject`: `entry` + full `Project` + `footprint` + `heightProfile` (monthly 0..1 height + stage for the 3D view, computed once in the pipeline) |
 | `/data/series|grid|s2|radar/<id>…` | heavy, optional | case file, 3D | unchanged; fetched **only** when `entry.assets.<kind>` is true |
+| `/data/cells/<id>.json` | optional, ~5–30 KB | 3D stage view | `CellHeights`: one column per 10 m Sentinel-1 cell on the footprint (polygon clipped to it, `share` inside), `h[month][cell]` 0..1. Same stage rule as `heightProfile`, per cell on a smoothed signal (3×3 spatial mean + trailing 4-month median); a column drops only after ≥ 3 months below z −2, rises monotonically from construction. Missing when no cell shows the block's destruction (the view keeps the block). `assets.cells` |
 
 Rules:
 - `assets` is computed from the files actually present after the whole pipeline ran (`python -m ambi.cli registry-index`, idempotent, run last).
