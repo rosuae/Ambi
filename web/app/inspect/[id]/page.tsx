@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import StateBadge from "@/components/StateBadge";
 import { useData } from "@/lib/data";
-import { getProject, loadIndex } from "@/lib/registry";
+import { getProject } from "@/lib/registry";
 import FootprintPlan from "./FootprintPlan";
 import { distanceToFootprint, FAR_M, fmtDist, insidePoint, projector, type XY } from "./geo";
 
@@ -63,9 +63,7 @@ export default function InspectPage() {
 }
 
 function Inspect({ id }: { id: string }) {
-  const { data: index, error: indexError } = useData(loadIndex); // memoised: no extra request
-  const { data: rp, error: projectError } = useData(() => getProject(id), [id]); // id is fixed: the parent keys on it
-  const error = indexError ?? projectError;
+  const { data: rp, error } = useData(() => getProject(id), [id]); // null: not in the registry
   const [fix, setFix] = useState<Fix | null>(null);
   const [geoMsg, setGeoMsg] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
@@ -79,8 +77,7 @@ function Inspect({ id }: { id: string }) {
   useEffect(() => setSaved(readSaved(id)), [id]);
 
   if (error) return <p className="p-6 text-red-400">Could not load data: {error}</p>;
-  if (!index) return <p className="p-6 text-muted">Loading…</p>;
-  if (!index.projects.some((e) => e.id === id)) return <p className="p-6">Project {id} not found. <Link href="/queue" className="underline">Inspector queue</Link></p>;
+  if (rp === null) return <p className="p-6">Project {id} not found. <Link href="/queue" className="underline">Inspector queue</Link></p>;
   if (!rp) return <p className="p-6 text-muted">Loading…</p>;
 
   const p = rp.project;
