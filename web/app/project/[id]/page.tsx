@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { Printer } from "lucide-react";
 import AuditDetails from "@/components/AuditDetails";
@@ -12,8 +12,10 @@ import SentinelTimeline from "@/components/SentinelTimeline";
 import SeriesChart from "@/components/SeriesChart";
 import StageSlider from "@/components/StageSlider";
 import StateBadge from "@/components/StateBadge";
-import { loadComposite, loadGrid, loadMeta, loadProjects, loadS2, loadSeries, useData } from "@/lib/data";
+import { loadMeta, useData } from "@/lib/data";
 import { money, pct } from "@/lib/format";
+import { getComposite, getGrid, getProject, getS2, getSeries } from "@/lib/registry";
+import type { ProjectFeature, RegistryEntry } from "@/lib/types";
 
 const PixelHeatmap = dynamic(() => import("@/components/PixelHeatmap"), { ssr: false });
 const RadarComposite = dynamic(() => import("@/components/RadarComposite"), { ssr: false });
@@ -26,13 +28,19 @@ const LEGEND = [
 
 export default function ProjectPage() {
   const { id } = useParams<{ id: string }>();
-  const { data: projects, error } = useData(loadProjects);
+  const { data: rp, error } = useData(() => getProject(id), [id]); // null: not in the registry
+  const entry = rp?.entry;
+  const asset = <T,>(get: (e: RegistryEntry) => Promise<T | null>) => () => (entry ? get(entry) : Promise.resolve(null));
   const { data: meta } = useData(loadMeta);
-  const { data: grid } = useData(() => loadGrid(id), [id]);
-  const { data: series } = useData(() => loadSeries(id), [id]);
-  const { data: s2 } = useData(() => loadS2(id), [id]);
-  const { data: loaded } = useData(() => loadComposite(id), [id]);
-  const composite = loaded?.id === id ? loaded : null; // drop the previous project's composite while the new one loads
+  const { data: grid } = useData(asset(getGrid), [entry]);
+  const { data: series } = useData(asset(getSeries), [entry]);
+  const { data: s2 } = useData(asset(getS2), [entry]);
+  const { data: composite } = useData(asset(getComposite), [entry]);
+  // Slider months: the radar grid's, else whatever monthly data exists.
+  const months = useMemo(
+    () => grid?.months ?? series?.monthlyIndex.map((m) => m.month) ?? s2?.frames.map((f) => f.month) ?? [],
+    [grid, series, s2],
+  );
   const [monthIdx, setMonthIdx] = useState(0);
   const onChange = useCallback((i: number) => setMonthIdx(i), []);
   const [compositeFor, setCompositeFor] = useState<string | null>(null);
@@ -62,19 +70,22 @@ export default function ProjectPage() {
     return () => clearTimeout(t);
   }, [printReq]);
 
+  const feature = useMemo<ProjectFeature | undefined>(
+    () => (rp ? { type: "Feature", geometry: rp.footprint, properties: rp.project } : undefined),
+    [rp],
+  );
   // Open on the most telling stage: rebuilt > construction > destroyed > last month.
-  const feature = projects?.features.find((f) => f.properties.id === id);
   useEffect(() => {
-    if (!grid || !feature) return;
+    if (!months.length || !feature) return;
     const ks = feature.properties.keyStages;
     const pick = ks.rebuilt ?? ks.construction ?? ks.destroyed;
-    const idx = pick ? grid.months.indexOf(pick) : -1;
-    setMonthIdx(idx >= 0 ? idx : grid.months.length - 1);
-  }, [grid, feature]);
+    const idx = pick ? months.indexOf(pick) : -1;
+    setMonthIdx(idx >= 0 ? idx : months.length - 1);
+  }, [months, feature]);
 
   if (error) return <p className="p-6 text-red-400">Could not load data: {error}</p>;
-  if (!projects) return <p className="p-6 text-muted">Loading…</p>;
-  if (!feature) return <p className="p-6">Project {id} not found. <Link href="/" className="underline">Back to map</Link></p>;
+  if (rp === null) return <p className="p-6">Project {id} not found. <Link href="/" className="underline">Back to map</Link></p>;
+  if (!feature || !entry) return <p className="p-6 text-muted">Loading…</p>;
   const p = feature.properties;
   const eventMonth = meta?.context.eventDate.slice(0, 7) ?? "2022-02";
 
@@ -99,13 +110,13 @@ export default function ProjectPage() {
         <div className={`grid ${printing ? "mt-4 gap-4" : "mt-6 gap-6 xl:grid-cols-[1fr_300px]"}`}>
           <section className="space-y-4">
             <div className={`grid gap-3 ${s2 ? "md:grid-cols-2" : ""}`}>
-              {s2 && grid && (
+              {s2 && (
                 <div className={`${printing ? "h-[300px]" : "h-[420px]"} overflow-hidden rounded-lg border border-border print:text-white print:[&>div>div:last-child]:hidden`}>
                   <SentinelTimeline
                     timeline={s2}
-                    month={grid.months[monthIdx]}
+                    month={months[monthIdx]}
                     onPick={(m) => {
-                      const i = grid.months.indexOf(m);
+                      const i = months.indexOf(m);
                       if (i >= 0) setMonthIdx(i);
                     }}
                   />
@@ -116,11 +127,13 @@ export default function ProjectPage() {
                   <RadarComposite composite={composite} feature={feature} fitKey={printing} />
                 ) : grid ? (
                   <PixelHeatmap grid={grid} feature={feature} monthIdx={monthIdx} fitKey={printing} />
-                ) : (
+                ) : entry.assets.grid ? (
                   <p className="p-6 text-muted">Loading radar grid…</p>
+                ) : (
+                  <p className="p-6 text-muted">No radar data for this building.</p>
                 )}
                 <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 font-mono text-xs text-white">
-                  Sentinel-1 radar · {showComposite ? "colour composite" : grid?.months[monthIdx]}
+                  Sentinel-1 radar · {showComposite ? "colour composite" : months[monthIdx]}
                 </span>
                 {composite && (
                   <div className="absolute left-2 top-9 flex rounded-md bg-black/70 p-0.5 text-xs print:hidden">
@@ -159,9 +172,10 @@ export default function ProjectPage() {
                 </span>
               ))}
               <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border-2 border-white print:border-black" /> building footprint</span>
+              {!entry.assets.s2 && <span className="basis-full">No Sentinel-2 frames for this building.</span>}
             </div>
             )}
-            {grid && !printing && <StageSlider months={grid.months} value={monthIdx} onChange={onChange} stages={p.keyStages} />}
+            {months.length > 0 && !printing && <StageSlider months={months} value={monthIdx} onChange={onChange} stages={p.keyStages} />}
           </section>
 
           <aside className={`text-sm ${printing ? "grid grid-cols-2 gap-6" : "space-y-5"}`}>
@@ -183,10 +197,10 @@ export default function ProjectPage() {
 
         <section className={printing ? "mt-4 break-inside-avoid" : "mt-8"}>
           <h2 className="text-sm font-semibold">Sentinel-1: building vs. surroundings (dB, monthly)</h2>
-          {series && grid ? <SeriesChart series={series} currentMonth={grid.months[monthIdx]} eventMonth={eventMonth} /> : <p className="text-muted">Loading…</p>}
+          {series ? <SeriesChart series={series} currentMonth={months[monthIdx]} eventMonth={eventMonth} /> : entry.assets.series ? <p className="text-muted">Loading…</p> : <p className="text-muted">No radar data for this building.</p>}
         </section>
         <div className={printing ? "mt-4" : "mt-8"}>
-          <AuditDetails project={p} meta={meta} />
+          <AuditDetails project={p} meta={meta ?? null} />
         </div>
       </div>
     </div>

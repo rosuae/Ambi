@@ -3,34 +3,54 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import StageSlider from "@/components/StageSlider";
-import { loadSeries, useData } from "@/lib/data";
+import { useData } from "@/lib/data";
 import { STAGE_COLOR, STAGE_LABEL } from "@/lib/format";
 import { FALLBACK_HEIGHT_M, heightCurve, stageAt } from "@/lib/height";
-import type { ProjectCollection, Stage } from "@/lib/types";
+import { getFootprints, getSeries } from "@/lib/registry";
+import type { RegistryEntry, Stage } from "@/lib/types";
 
 const ProjectMap = dynamic(() => import("@/components/ProjectMap"), { ssr: false });
 
 /** City map with a 2D/3D switch; in 3D buildings rise and recolour by stage as the month slider moves. */
-export default function CityMap({ projects }: { projects: ProjectCollection }) {
+export default function CityMap({ projects }: { projects: RegistryEntry[] }) {
+  // Polygons are optional: if the file fails or lacks an id, the map still draws dots from the index.
+  const { data: footprints, error: fpError } = useData(getFootprints);
+  const missing = footprints ? projects.filter((p) => !footprints.features.some((f) => f.properties.id === p.id)).length : 0;
   const [is3d, setIs3d] = useState(false);
+  const [pickedCity, setCity] = useState<string | null>(null);
   const [wanted, setWanted] = useState(false); // series load lazily, on the first switch to 3D
   const [mi, setMi] = useState<number | null>(null);
   const { data: series } = useData(
-    () => (wanted ? Promise.all(projects.features.map((f) => loadSeries(f.properties.id).catch(() => null))) : Promise.resolve(null)),
+    () => (wanted ? Promise.all(projects.map((p) => getSeries(p).catch(() => null))) : Promise.resolve(null)),
     [projects, wanted],
   );
 
   // Height per project per month, computed once per series load, not on every slider tick.
   const { months, curves, initial } = useMemo(() => {
     const months = [...new Set(series?.flatMap((s) => s?.monthlyIndex.map((p) => p.month) ?? []))].sort();
-    const curves = projects.features.map(({ properties: p }, i) =>
-      heightCurve(p.keyStages, series?.[i]?.monthlyIndex ?? [], months, p.damage?.extentShare).map((f) => f * (p.heightM ?? FALLBACK_HEIGHT_M)),
+    const curves = projects.map((p, i) =>
+      heightCurve(p.keyStages, series?.[i]?.monthlyIndex ?? [], months, p.extentShare ?? undefined).map((f) => f * (p.heightM ?? FALLBACK_HEIGHT_M)),
     );
     // Open on the most dramatic month: just after the earliest detected destruction, else the latest month.
-    const hit = projects.features.map((f) => f.properties.keyStages.destroyed).filter(Boolean).sort()[0];
+    const hit = projects.map((p) => p.keyStages.destroyed).filter(Boolean).sort()[0];
     const first = hit ? months.findIndex((m) => m > hit!) : -1;
     return { months, curves, initial: first >= 0 ? first : months.length - 1 };
   }, [projects, series]);
+
+  // 3D fits one city (the projects span several, so an all-cities fit makes buildings invisible).
+  // Default: a city with a destroyed-then-rebuilding project (the demo story), fewest projects and
+  // smallest extent first so the buildings fill the view; else the most compact city.
+  const { cities, defaultCity } = useMemo(() => {
+    const byCity = Map.groupBy(projects, (p) => p.city);
+    const cities = [...byCity.keys()].sort((a, b) => byCity.get(b)!.length - byCity.get(a)!.length);
+    const span = (ps: RegistryEntry[]) =>
+      Math.max(...ps.map((p) => p.lon)) - Math.min(...ps.map((p) => p.lon)) + Math.max(...ps.map((p) => p.lat)) - Math.min(...ps.map((p) => p.lat));
+    const compact = [...cities].sort((a, b) => byCity.get(a)!.length - byCity.get(b)!.length || span(byCity.get(a)!) - span(byCity.get(b)!));
+    const story = (c: string) => byCity.get(c)!.some((p) => p.keyStages.destroyed && (p.keyStages.construction || p.keyStages.rebuilt));
+    return { cities, defaultCity: compact.find(story) ?? compact[0] };
+  }, [projects]);
+  const city = pickedCity ?? defaultCity;
+  const focus = useMemo(() => projects.filter((p) => p.city === city).map((p) => p.id), [projects, city]);
 
   const idx = Math.min(mi ?? initial, months.length - 1);
   const month = months[idx];
@@ -38,13 +58,32 @@ export default function CityMap({ projects }: { projects: ProjectCollection }) {
   const extrude = useMemo(() => {
     if (!is3d || !month) return null;
     return Object.fromEntries(
-      projects.features.map(({ properties: p }, i) => [p.id, { h: curves[i][idx], color: STAGE_COLOR[stageAt(p.keyStages, month)] }]),
+      projects.map((p, i) => [p.id, { h: curves[i][idx], color: STAGE_COLOR[stageAt(p.keyStages, month)] }]),
     );
   }, [is3d, month, idx, projects, curves]);
 
   return (
     <>
-      <ProjectMap projects={projects} extrude={extrude} />
+      {(footprints !== undefined || fpError) && <ProjectMap projects={projects} footprints={footprints ?? null} focus={focus} extrude={extrude} />}
+      {(fpError || missing > 0) && (
+        <p className="absolute left-3 top-3 rounded-md border border-border bg-panel px-3 py-1.5 text-xs text-muted">
+          {fpError ? "Building outlines unavailable: showing points only." : `${missing} of ${projects.length} buildings have no outline yet.`}
+        </p>
+      )}
+      {is3d && cities.length > 1 && (
+        <div className="absolute right-3 top-14 flex overflow-hidden rounded-md border border-border bg-panel text-sm">
+          {cities.map((c) => (
+            <button
+              key={c}
+              onClick={() => setCity(c)}
+              aria-pressed={city === c}
+              className={`px-3 py-1.5 ${city === c ? "bg-white/15 text-white" : "text-muted hover:text-foreground"}`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="absolute right-3 top-3 flex overflow-hidden rounded-md border border-border bg-panel text-sm">
         {[false, true].map((v) => (
           <button

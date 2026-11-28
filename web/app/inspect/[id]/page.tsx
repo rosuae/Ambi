@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import StateBadge from "@/components/StateBadge";
-import { loadProjects, useData } from "@/lib/data";
+import { useData } from "@/lib/data";
+import { getProject } from "@/lib/registry";
 import FootprintPlan from "./FootprintPlan";
 import { distanceToFootprint, FAR_M, fmtDist, insidePoint, projector, type XY } from "./geo";
 
@@ -62,7 +63,7 @@ export default function InspectPage() {
 }
 
 function Inspect({ id }: { id: string }) {
-  const { data: projects, error } = useData(loadProjects);
+  const { data: rp, error } = useData(() => getProject(id), [id]); // null: not in the registry
   const [fix, setFix] = useState<Fix | null>(null);
   const [geoMsg, setGeoMsg] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
@@ -75,13 +76,12 @@ function Inspect({ id }: { id: string }) {
 
   useEffect(() => setSaved(readSaved(id)), [id]);
 
-  const feature = projects?.features.find((f) => f.properties.id === id);
   if (error) return <p className="p-6 text-red-400">Could not load data: {error}</p>;
-  if (!projects) return <p className="p-6 text-muted">Loading…</p>;
-  if (!feature) return <p className="p-6">Project {id} not found. <Link href="/queue" className="underline">Inspector queue</Link></p>;
+  if (rp === null) return <p className="p-6">Project {id} not found. <Link href="/queue" className="underline">Inspector queue</Link></p>;
+  if (!rp) return <p className="p-6 text-muted">Loading…</p>;
 
-  const p = feature.properties;
-  const ring = feature.geometry.coordinates[0];
+  const p = rp.project;
+  const ring = rp.footprint.coordinates[0];
   const { toXY, toLonLat } = projector(ring);
   const poly = ring.map((c) => toXY(c[0], c[1]));
   const fixXY: XY | undefined = fix ? toXY(fix.lon, fix.lat) : undefined;
