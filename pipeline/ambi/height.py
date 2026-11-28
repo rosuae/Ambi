@@ -21,7 +21,7 @@ def stage_at(stages: dict, month: str) -> str:
 
 def _trailing(index: list[dict], month: str) -> float | None:
     """Mean of the non-null index values in the WINDOW months up to and including `month`."""
-    v = [p["index"] for p in index if p["index"] is not None and p["month"] <= month and _n(month) - _n(p["month"]) < WINDOW]
+    v = [p["index"] for p in index if p.get("index") is not None and p["month"] <= month and _n(month) - _n(p["month"]) < WINDOW]
     return sum(v) / len(v) if v else None
 
 
@@ -31,8 +31,9 @@ def height_curve(stages: dict, index: list[dict], months: list[str], extent_shar
     # Partial destruction (e.g. one wing lost) keeps the rest standing.
     low = RUBBLE if extent_share is None else min(1, max(RUBBLE, 1 - extent_share))
     # Rebuilding starts at construction; if only the rebuilt month is known, ramp from destruction.
-    start = construction or (destroyed if rebuilt else None)
-    base = (_trailing(index, start) or 0) if start else 0
+    start = construction if construction is not None else (destroyed if rebuilt else None)
+    t = _trailing(index, start) if start else None
+    base = t if t is not None else 0
     env, out = 0.0, []  # env: monotone progress since start, 0..1
     for month in months:
         if not destroyed or month < destroyed:
