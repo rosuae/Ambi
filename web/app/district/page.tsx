@@ -7,11 +7,17 @@ import { loadDistrict, useData } from "@/lib/data";
 export default function DistrictPage() {
   const { data, error } = useData(loadDistrict);
   const [highOnly, setHighOnly] = useState(true);
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<{ id: number; click: number } | null>(null);
+  const select = (id: number) => setSelected((s) => ({ id, click: (s?.click ?? 0) + 1 }));
   if (error) return <p className="p-6 text-red-400">Could not load the district scan: {error}. Run `python -m ambi.cli district-export`.</p>;
   if (!data) return <p className="p-6 text-muted">Loading…</p>;
 
   const [s, clusters] = data;
+  const toggleHighOnly = (on: boolean) => {
+    setHighOnly(on);
+    const sel = clusters.features.find((f) => f.properties.id === selected?.id);
+    if (on && sel?.properties.confidence !== "high") setSelected(null); // filter hides it
+  };
   const rows = clusters.features
     .map((f) => f.properties)
     .filter((c) => !highOnly || c.confidence === "high")
@@ -29,7 +35,7 @@ export default function DistrictPage() {
         </div>
 
         <p role="note" className="rounded border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
-          Research view, not validated. One ascending orbit only, {s.months[0]} to {s.months[1]}. Most clusters are
+          Research view, not validated. One {s.orbit === "asc" ? "ascending" : "descending"} orbit only, {s.months[0]} to {s.months[1]}. Most clusters are
           probably noise (seasons, vegetation, orbit mix); none of them has been checked on the ground.
         </p>
 
@@ -39,13 +45,13 @@ export default function DistrictPage() {
         </p>
 
         <label className="flex cursor-pointer items-center gap-2 text-sm">
-          <input type="checkbox" checked={highOnly} onChange={(e) => setHighOnly(e.target.checked)} className="accent-sky-400" />
+          <input type="checkbox" checked={highOnly} onChange={(e) => toggleHighOnly(e.target.checked)} className="accent-sky-400" />
           High confidence only
         </label>
         <p className="-mt-2 text-xs text-muted">
           High = signal lost within {s.rule.months} months of the event ({s.eventDate}), median drop of at least{" "}
-          {Math.abs(s.rule.depthZ)} standard deviations, and compact (pixels fill at least {s.rule.fill * 100}% of their
-          box). Everything else is low and drawn faint.
+          {Math.abs(s.rule.depthZ).toFixed(1)}σ below the pre-war mean, and compact (pixels fill at least{" "}
+          {Math.round(s.rule.fill * 100)}% of their box). Everything else is low and drawn faint.
         </p>
 
         <div className="text-xs text-muted">
@@ -76,8 +82,8 @@ export default function DistrictPage() {
             {rows.map((c) => (
               <tr
                 key={c.id}
-                onClick={() => setSelected(c.id)}
-                className={`cursor-pointer border-b border-border hover:bg-white/5 ${selected === c.id ? "bg-white/10" : ""}`}
+                onClick={() => select(c.id)}
+                className={`cursor-pointer border-b border-border hover:bg-white/5 ${selected?.id === c.id ? "bg-white/10" : ""}`}
               >
                 <td className="py-2 pr-2">
                   <button type="button" className="flex items-center gap-2 focus-visible:outline focus-visible:outline-sky-400">
@@ -85,7 +91,7 @@ export default function DistrictPage() {
                     {c.loss_month}
                   </button>
                 </td>
-                <td className="py-2 pr-2 text-right tabular-nums">{c.loss_depth_z.toFixed(1)}</td>
+                <td className="py-2 pr-2 text-right tabular-nums">{(-c.loss_depth_z).toFixed(1)}</td>
                 <td className="py-2 pr-2 text-right tabular-nums">{c.n_px}</td>
                 <td className="py-2 pr-2">{c.recovery_month ?? <span className="text-muted">no</span>}</td>
                 <td className={`py-2 ${c.confidence === "high" ? "" : "text-muted"}`}>{c.confidence}</td>
@@ -96,7 +102,7 @@ export default function DistrictPage() {
         <p className="text-xs text-muted">Click a row or a cluster on the map to zoom in. Imagery is context only; its date is unknown.</p>
       </aside>
       <div className="order-1 h-[50vh] min-h-0 md:order-2 md:h-auto md:flex-1">
-        <DistrictMap clusters={clusters} bbox={s.bbox} highOnly={highOnly} selected={selected} onSelect={setSelected} />
+        <DistrictMap clusters={clusters} bbox={s.bbox} highOnly={highOnly} selected={selected} onSelect={select} />
       </div>
     </div>
   );

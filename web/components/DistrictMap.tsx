@@ -26,7 +26,7 @@ type Props = {
   clusters: DistrictCollection;
   bbox: [number, number, number, number];
   highOnly: boolean;
-  selected: number | null;
+  selected: { id: number; click: number } | null; // `click` changes on every click, so re-clicking zooms again
   onSelect: (id: number) => void;
 };
 
@@ -97,10 +97,15 @@ export default function DistrictMap({ clusters, bbox, highOnly, selected, onSele
     const conf: maplibregl.FilterSpecification = highOnly ? ["==", ["get", "confidence"], "high"] : ["boolean", true];
     map.setFilter("fill", conf);
     map.setFilter("recovered", ["all", conf, ["!=", ["get", "recovery_month"], null]]);
-    map.setFilter("selected", ["==", ["get", "id"], selected ?? -1]);
-    const f = clusters.features.find((x) => x.properties.id === selected);
-    if (f) map.fitBounds(clusterBounds(f.geometry), { padding: 120, maxZoom: 18 });
-  }, [ready, highOnly, selected, clusters]);
+    map.setFilter("selected", ["==", ["get", "id"], selected?.id ?? -1]);
+  }, [ready, highOnly, selected?.id]);
+
+  // zoom only when a cluster is clicked, never on filter changes
+  useEffect(() => {
+    const map = mapRef.current;
+    const f = clusters.features.find((x) => x.properties.id === selected?.id);
+    if (ready && map && f) map.fitBounds(clusterBounds(f.geometry), { padding: 120, maxZoom: 18 });
+  }, [ready, selected, clusters]);
 
   return <div ref={ref} className="h-full w-full" />;
 }
