@@ -116,7 +116,7 @@ export default function ProjectPage() {
               </ul>
             </div>
             {p.state === "none" && p.riskScore > 0.5 && (
-              <button className="w-full rounded-md bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-500">Send inspector</button>
+              <Link href={`/inspect/${p.id}`} className="block w-full rounded-md bg-red-600 px-4 py-2 text-center font-medium text-white hover:bg-red-500">Send inspector</Link>
             )}
           </aside>
         </div>

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import StateBadge from "@/components/StateBadge";
 import { loadProjects, useData } from "@/lib/data";
 import FootprintPlan from "./FootprintPlan";
-import { distanceToFootprint, projector, type XY } from "./geo";
+import { distanceToFootprint, FAR_M, fmtDist, insidePoint, projector, type XY } from "./geo";
 
 type Fix = { lat: number; lon: number; accuracyM: number; at: string; simulated: boolean };
 type Answer = boolean | null;
@@ -21,12 +21,12 @@ type Inspection = { at: string; fix: Fix; distanceM: number; checks: Checks; not
 
 const key = (id: string) => `ambi.inspections.${id}`;
 const fmtDate = (iso: string) => new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
-const fmtDist = (m: number) => (m === 0 ? "inside the footprint" : `${Math.round(m)} m from the footprint`);
 const NO_CHECKS: Checks = { standing: null, works: null, active: null };
 
 function readSaved(id: string): Inspection[] {
   try {
-    return JSON.parse(localStorage.getItem(key(id)) ?? "[]");
+    const v = JSON.parse(localStorage.getItem(key(id)) ?? "[]");
+    return Array.isArray(v) ? v : [];
   } catch {
     return [];
   }
@@ -40,6 +40,7 @@ async function shrink(file: File, max = 640): Promise<string> {
   c.width = Math.round(img.width * k);
   c.height = Math.round(img.height * k);
   c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  img.close();
   return c.toDataURL("image/jpeg", 0.7);
 }
 
@@ -57,6 +58,10 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 export default function InspectPage() {
   const { id } = useParams<{ id: string }>();
+  return <Inspect key={id} id={id} />; // key: a new project starts with a clean form
+}
+
+function Inspect({ id }: { id: string }) {
   const { data: projects, error } = useData(loadProjects);
   const [fix, setFix] = useState<Fix | null>(null);
   const [geoMsg, setGeoMsg] = useState<string | null>(null);
@@ -77,13 +82,15 @@ export default function InspectPage() {
 
   const p = feature.properties;
   const ring = feature.geometry.coordinates[0];
-  const { toXY, center } = projector(ring);
+  const { toXY, toLonLat } = projector(ring);
   const poly = ring.map((c) => toXY(c[0], c[1]));
   const fixXY: XY | undefined = fix ? toXY(fix.lon, fix.lat) : undefined;
   const distanceM = fixXY ? distanceToFootprint(fixXY, poly) : null;
 
   function locate() {
-    if (!("geolocation" in navigator)) return setGeoMsg("This browser has no geolocation (or the page is not served over HTTPS).");
+    // Insecure origins still expose navigator.geolocation but always answer PERMISSION_DENIED.
+    if (!window.isSecureContext) return setGeoMsg("Location needs HTTPS (or localhost). Use the simulated position for the demo.");
+    if (!("geolocation" in navigator)) return setGeoMsg("This browser has no geolocation.");
     setLocating(true);
     setGeoMsg(null);
     navigator.geolocation.getCurrentPosition(
@@ -99,10 +106,15 @@ export default function InspectPage() {
     );
   }
 
-  // Demo only: drops the pin on the footprint centre so the flow can be shown without a GNSS fix.
-  const simulate = () => setFix({ lat: center[1], lon: center[0], accuracyM: 10, at: new Date().toISOString(), simulated: true });
+  // Demo only: drops the pin inside the footprint so the flow can be shown without a GNSS fix.
+  function simulate() {
+    const [lon, lat] = toLonLat(insidePoint(poly));
+    setFix({ lat, lon, accuracyM: 10, at: new Date().toISOString(), simulated: true });
+  }
 
-  async function onPhoto(file?: File) {
+  async function onPhoto(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = ""; // allow picking the same file again
     if (!file) return;
     try {
       setPhoto(await shrink(file));
@@ -146,8 +158,11 @@ export default function InspectPage() {
         </div>
 
         <div className="mt-4 aspect-[4/3] overflow-hidden rounded-lg border border-border bg-panel">
-          <FootprintPlan poly={poly} fix={fixXY} accuracyM={fix?.accuracyM} />
+          <FootprintPlan poly={poly} fix={fixXY} accuracyM={fix?.accuracyM} distanceM={distanceM} />
         </div>
+        {distanceM != null && distanceM > FAR_M && (
+          <p className="mt-1 text-xs text-muted">You are {fmtDist(distanceM)}, off the plan in the direction of the blue arrow.</p>
+        )}
 
         <Step n={1} title="Your position">
           <button onClick={locate} disabled={locating}
@@ -162,7 +177,7 @@ export default function InspectPage() {
           )}
           {fix && distanceM != null && (
             <dl className="grid grid-cols-2 gap-3 text-sm">
-              <div className="col-span-2"><dt className="text-muted">Distance</dt><dd className="text-lg">{distanceM === 0 ? "Inside the footprint" : `${Math.round(distanceM)} m away`}</dd></div>
+              <div className="col-span-2"><dt className="text-muted">Distance</dt><dd className="text-lg first-letter:uppercase">{fmtDist(distanceM)}</dd></div>
               <div><dt className="text-muted">Accuracy</dt><dd>±{Math.round(fix.accuracyM)} m</dd></div>
               <div><dt className="text-muted">Fix time</dt><dd>{fmtDate(fix.at)}</dd></div>
               <div className="col-span-2"><dt className="text-muted">Coordinates</dt><dd className="tabular-nums">{fix.lat.toFixed(6)}, {fix.lon.toFixed(6)}</dd></div>
@@ -183,7 +198,7 @@ export default function InspectPage() {
         <Step n={2} title="Photo">
           <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border px-4 py-3 text-sm hover:border-muted">
             <Camera size={18} /> {photo ? "Retake photo" : "Take photo"}
-            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onPhoto(e.target.files?.[0])} />
+            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onPhoto(e.target)} />
           </label>
           {/* eslint-disable-next-line @next/next/no-img-element -- local data URL, nothing to optimise */}
           {photo && <img src={photo} alt="Site photo to attach" className="w-full rounded-md" />}
