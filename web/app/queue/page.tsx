@@ -41,7 +41,8 @@ export default function QueuePage() {
               </td>
               <td className="py-3 pr-3"><StateBadge state={p.state} /></td>
               <td className="py-3 pr-3 text-right">
-                {p.paidShare !== null ? pct(p.paidShare) : "—"}
+                {/* unclamped: paid above budget is a red flag */}
+                <span className={p.budget && p.paid > p.budget ? "text-red-400" : undefined}>{p.budget ? pct(p.paid / p.budget) : "—"}</span>
                 <span className="block text-xs text-muted">{money(p.paid, p.currency)}</span>
               </td>
               <td className="py-3 pr-3 text-right">{p.expectedProgress !== null ? pct(p.expectedProgress) : "—"}</td>
