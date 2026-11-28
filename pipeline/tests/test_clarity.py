@@ -59,3 +59,23 @@ def test_optical_half_way_roof_loss_scores_high():
     assert optical_clarity(still, pick_frames(still)[0], FP, M) < 0.5
     assert optical_clarity(ds, picks, FP, None) == 0.0
     assert clarity(1.0, 0.0, M) == {"radar": 1.0, "optical": 0.0, "overall": 0.6, "month": "2022-07"}
+
+
+
+def test_post_war_photo_change_found_when_radar_month_is_pre_war():
+    from ambi.real import showcase_reason
+
+    # radar: a big pre-war wiggle (2021-05) and a smaller step at M (2022-07); photos: roof lost at M
+    t = pd.PeriodIndex(T, freq="M")
+    s = pd.Series(np.random.default_rng(3).normal(0, 0.3, 36) + np.where(t >= M, 2.0, 0)
+                  + np.where((t >= pd.Period("2021-05", "M")) & (t < pd.Period("2021-09", "M")), -6.0, 0), index=t)
+    ds = roof_cube(-300)
+    picks, _ = pick_frames(ds)
+    _, anywhere = radar_clarity({"asc": s}, {}, 8)
+    assert anywhere < pd.Period("2022-02", "M")  # unrestricted pick lands before the event
+    pre = clarity(0.0, optical_clarity(ds, picks, FP, anywhere), anywhere)
+    assert showcase_reason({}, pre, "2022-02", 0.5) is None
+    score, month = radar_clarity({"asc": s}, {}, 8, since=pd.Period("2022-02", "M"))
+    assert score == 0.0 and abs((month - M).n) <= 1
+    post = clarity(0.0, optical_clarity(ds, picks, FP, month), month)
+    assert showcase_reason({"destroyed": "2021-05"}, post, "2022-02", 0.5) == f"photo change {month} (inspector case)"

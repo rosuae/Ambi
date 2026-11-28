@@ -1,7 +1,7 @@
 {
- "version": "2026-11-29-0b14ab60",
+ "version": "2026-11-29-cbe55582",
  "snapshotDate": "2026-11-29",
- "count": 19,
+ "count": 7,
  "projects": [
   {
    "id": "dream-080424-4E6DC47A",
@@ -36,6 +36,7 @@
     "overall": 0.435,
     "month": "2025-04"
    },
+   "showcaseReason": "destroyed 2022-03, construction 2025-04 (radar)",
    "assets": {
     "series": true,
     "grid": true,
@@ -75,6 +76,7 @@
     "overall": 0.206,
     "month": "2022-03"
    },
+   "showcaseReason": "photo change 2022-03 (inspector case)",
    "assets": {
     "series": true,
     "grid": true,
@@ -114,123 +116,7 @@
     "overall": 0.238,
     "month": "2023-08"
    },
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-200923-46320640",
-   "name": "Капітальний ремонт з усунення аварій у Комунальному закладі «Харківська загальноосвітня школа І-ІІІ ступенів № 124 Харківської міської ради Харківської області»",
-   "shortName": "ШКОЛА №124",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.347292,
-   "lat": 50.025397,
-   "state": "none",
-   "riskScore": 1.0,
-   "confidence": "high",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 10680600.0,
-   "currency": "UAH",
-   "paidShare": 1.0,
-   "extentShare": null,
-   "heightM": 12.0,
-   "paid": 10680600.0,
-   "expectedProgress": 1.0,
-   "observedProgress": 0.0,
-   "daysNoActivity": 1166,
-   "confidenceReason": null,
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.236,
-    "overall": 0.094,
-    "month": "2023-02"
-   },
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-200923-ABC7E4F5",
-   "name": "Капітальний ремонт з усунення аварій у Комунальному закладі «Харківська загальноосвітня школа І-ІІІ ступенів № 123 Харківської міської ради Харківської області»",
-   "shortName": "ШКОЛА №123",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.336439,
-   "lat": 50.01956,
-   "state": "none",
-   "riskScore": 1.0,
-   "confidence": "high",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 9196662.0,
-   "currency": "UAH",
-   "paidShare": 1.0,
-   "extentShare": null,
-   "heightM": null,
-   "paid": 9196662.0,
-   "expectedProgress": 1.0,
-   "observedProgress": 0.0,
-   "daysNoActivity": 1166,
-   "confidenceReason": null,
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.178,
-    "overall": 0.071,
-    "month": "2021-08"
-   },
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-250325-5454BF1C",
-   "name": "Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку за адресою: місто Харків, вулиця Свободи, 11/13",
-   "shortName": "СВОБОДИ 11/13",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.237724,
-   "lat": 50.003365,
-   "state": "none",
-   "riskScore": 1.0,
-   "confidence": "low",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 54730836.0,
-   "currency": "UAH",
-   "paidShare": 1.0,
-   "extentShare": null,
-   "heightM": 12.0,
-   "paid": 54730836.0,
-   "expectedProgress": 1.0,
-   "observedProgress": 0.0,
-   "daysNoActivity": 614,
-   "confidenceReason": "footprint has 6 px (< 20)",
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.479,
-    "overall": 0.192,
-    "month": "2022-04"
-   },
+   "showcaseReason": "photo change 2023-08 (inspector case)",
    "assets": {
     "series": true,
     "grid": true,
@@ -270,6 +156,7 @@
     "overall": 0.399,
     "month": "2025-10"
    },
+   "showcaseReason": "photo change 2025-10 (inspector case)",
    "assets": {
     "series": true,
     "grid": true,
@@ -310,319 +197,7 @@
     "overall": 0.413,
     "month": "2025-10"
    },
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-290126-4AEB0FD1",
-   "name": "  Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку по вул. Леся Сердюка, 48/2 в м. Харків",
-   "shortName": "ЛЕСЯ СЕРДЮКА 48/2",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.349089,
-   "lat": 50.039343,
-   "state": "none",
-   "riskScore": 0.0,
-   "confidence": "high",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 220837340.0,
-   "currency": "UAH",
-   "paidShare": 0.0,
-   "extentShare": null,
-   "heightM": 27.0,
-   "paid": 0,
-   "expectedProgress": 0.452,
-   "observedProgress": 0.0,
-   "daysNoActivity": 248,
-   "confidenceReason": null,
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.348,
-    "overall": 0.139,
-    "month": "2022-05"
-   },
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-050226-6BCF8303",
-   "name": "Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку ОСББ «Віденський Будинок» по вул. Кричевського, 42 в м. Харків",
-   "shortName": "КРИЧЕВСЬКОГО 42",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.342939,
-   "lat": 50.041133,
-   "state": "none",
-   "riskScore": 0.0,
-   "confidence": "high",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 87020503.0,
-   "currency": "UAH",
-   "paidShare": 0.0,
-   "extentShare": null,
-   "heightM": null,
-   "paid": 0,
-   "expectedProgress": 0.457,
-   "observedProgress": 0.0,
-   "daysNoActivity": 251,
-   "confidenceReason": null,
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.542,
-    "overall": 0.217,
-    "month": "2020-09"
-   },
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-181026-370843DC",
-   "name": "Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку за адресою: місто Харків, вулиця Мироносицька, 34",
-   "shortName": "МИРОНОСИЦЬКА 34",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.238212,
-   "lat": 50.004837,
-   "state": "none",
-   "riskScore": 0.0,
-   "confidence": "low",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 41159581.0,
-   "currency": "UAH",
-   "paidShare": 0.0,
-   "extentShare": null,
-   "heightM": 15.0,
-   "paid": 0,
-   "expectedProgress": 0.077,
-   "observedProgress": 0.0,
-   "daysNoActivity": 42,
-   "confidenceReason": "footprint has 6 px (< 20)",
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.897,
-    "overall": 0.359,
-    "month": "2021-12"
-   },
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-151026-6893FCE5",
-   "name": "Капітальний ремонт будівлі КОМУНАЛЬНОГО ЗАКЛАДУ «ХАРКІВСЬКИЙ ПАЛАЦ ДИТЯЧОЇ ТА ЮНАЦЬКОЇ ТВОРЧОСТІ ХАРКІВСЬКОЇ МІСЬКОЇ РАДИ ХАРКІВСЬКОЇ ОБЛАСТІ» за адресою: м. Ха",
-   "shortName": "ПАЛАЦ ДИТ. ТВОРЧОСТІ",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.337992,
-   "lat": 49.992726,
-   "state": "none",
-   "riskScore": 0.0,
-   "confidence": "high",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 36500000.0,
-   "currency": "UAH",
-   "paidShare": 0.0,
-   "extentShare": null,
-   "heightM": 18.0,
-   "paid": 0,
-   "expectedProgress": 0.075,
-   "observedProgress": 0.0,
-   "daysNoActivity": 41,
-   "confidenceReason": null,
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.289,
-    "overall": 0.116,
-    "month": "2022-05"
-   },
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-231026-6C34CD88",
-   "name": "Капітальний ремонт із елементами реставрації та протиаварійних робіт покрівлі, фасаду та заповнення віконних прорізів будівлі-пам’ятки архітектури головного кор",
-   "shortName": "ПАМ'ЯТКА АРХІТЕКТУРИ",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.232559,
-   "lat": 49.992839,
-   "state": "none",
-   "riskScore": 0.0,
-   "confidence": "high",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 50000000.0,
-   "currency": "UAH",
-   "paidShare": 0.0,
-   "extentShare": null,
-   "heightM": 9.0,
-   "paid": 0,
-   "expectedProgress": 0.06,
-   "observedProgress": 0.0,
-   "daysNoActivity": 33,
-   "confidenceReason": null,
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.252,
-    "overall": 0.101,
-    "month": "2023-10"
-   },
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-301026-3E3227C2",
-   "name": "Капітальний ремонт нежитлових будівель Комунального закладу «Харківський ліцей з посиленою військово-фізичною підготовкою «Рятувальник» Харківської обласної рад",
-   "shortName": "ЛІЦЕЙ «РЯТУВАЛЬНИК»",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.384605,
-   "lat": 49.941643,
-   "state": "none",
-   "riskScore": 0.0,
-   "confidence": "high",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 124560839.0,
-   "currency": "UAH",
-   "paidShare": 0.0,
-   "extentShare": null,
-   "heightM": 9.0,
-   "paid": 0,
-   "expectedProgress": 0.055,
-   "observedProgress": 0.0,
-   "daysNoActivity": 30,
-   "confidenceReason": null,
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.202,
-    "overall": 0.081,
-    "month": "2026-05"
-   },
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-191026-1245BE4B",
-   "name": "Модернізація будівель КНП «Міська клінічна лікарня №13» Харківської міської ради шляхом проведення капітального ремонту будівель Літ. \"Д-3\" та Літ. \"Г-2\" \"Міськ",
-   "shortName": "ЛІКАРНЯ №13",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.260878,
-   "lat": 49.960828,
-   "state": "none",
-   "riskScore": 0.0,
-   "confidence": "low",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 120650000.0,
-   "currency": "UAH",
-   "paidShare": 0.0,
-   "extentShare": null,
-   "heightM": 9.0,
-   "paid": 0,
-   "expectedProgress": 0.073,
-   "observedProgress": 0.0,
-   "daysNoActivity": 40,
-   "confidenceReason": "footprint has 15 px (< 20)",
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.212,
-    "overall": 0.085,
-    "month": "2025-07"
-   },
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-240425-466B7044",
-   "name": "Виконання першочергових невідкладних протиаварійних робіт (капітальний ремонт) пошкодженої будівлі Учбового корпусу літ. «К-4-5-6» ХНУМГ ім. О.М. Бекетова, розт",
-   "shortName": "ХНУМГ К-4-5-6",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.235029,
-   "lat": 50.000707,
-   "state": "none",
-   "riskScore": 1.0,
-   "confidence": "low",
-   "keyStages": {
-    "before": "2021-04",
-    "destroyed": "2021-05"
-   },
-   "budget": 30013219.0,
-   "currency": "UAH",
-   "paidShare": 1.0,
-   "extentShare": 0.0,
-   "heightM": 12.0,
-   "paid": 30013219.0,
-   "expectedProgress": 1.0,
-   "observedProgress": 0.0,
-   "daysNoActivity": 584,
-   "confidenceReason": "footprint has 3 px (< 20)",
-   "clarity": {
-    "radar": 0.34,
-    "optical": 0.343,
-    "overall": 0.341,
-    "month": "2021-05"
-   },
+   "showcaseReason": "destroyed 2025-10 (radar)",
    "assets": {
     "series": true,
     "grid": true,
@@ -663,6 +238,7 @@
     "overall": 0.428,
     "month": "2022-03"
    },
+   "showcaseReason": "destroyed 2022-03 (radar)",
    "assets": {
     "series": true,
     "grid": true,
@@ -704,51 +280,13 @@
     "overall": 0.8,
     "month": "2025-10"
    },
+   "showcaseReason": "destroyed 2022-03, construction 2025-10 (radar)",
    "assets": {
     "series": true,
     "grid": true,
     "s2": true,
     "radar": true,
     "cells": true
-   }
-  },
-  {
-   "id": "known-mykolaiv-oda",
-   "name": "Mykolaiv Regional State Administration, Admiralska 22 — centre collapsed 29 Mar 2022 (reference, not a register project)",
-   "shortName": "MYKOLAIV ODA",
-   "source": "Public reporting (not in a register)",
-   "country": "UA",
-   "city": "Mykolaiv",
-   "lon": 31.997551,
-   "lat": 46.974693,
-   "state": "none",
-   "riskScore": 0.0,
-   "confidence": "high",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 0,
-   "currency": "UAH",
-   "paidShare": null,
-   "extentShare": null,
-   "heightM": 27.0,
-   "paid": 0,
-   "expectedProgress": null,
-   "observedProgress": 0.0,
-   "daysNoActivity": 1762,
-   "confidenceReason": null,
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.164,
-    "overall": 0.066,
-    "month": "2021-10"
-   },
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
    }
   }
  ]

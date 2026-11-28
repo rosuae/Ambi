@@ -217,6 +217,7 @@ function renderDetail(entry) {
   $('#detail-id').textContent = entry.id.toUpperCase();
   $('#detail-name').textContent = entry.shortName;
   $('#detail-fullname').textContent = entry.name;
+  $('#detail-why').textContent = entry.showcaseReason ? `SATELLITE SAW: ${entry.showcaseReason}` : '';
   $('#detail-link').href = `/project/${encodeURIComponent(entry.id)}`;
   $('#send-inspector').href = `/inspect/${encodeURIComponent(entry.id)}`;
   $('#detail-status').innerHTML = `<span class="status ${entry.stateInfo.cls}">${statusHTML(entry.stateInfo)}</span>`;
