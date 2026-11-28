@@ -261,6 +261,8 @@ body.ready .orbit-hint{transition-delay:.5s}
 }
 .btn-ghost:hover{border-color:var(--line-2);color:var(--text)}
 .detail-title h2{font-size:34px;line-height:1;letter-spacing:-.02em;text-transform:uppercase;margin-top:5px}
+.detail-title .detail-why{color:var(--text-2);margin-top:4px}
+.detail-title .detail-why:empty{display:none}
 .detail-title p{font-family:var(--mono);font-size:9px;line-height:1.4;letter-spacing:.06em;color:var(--text-3);text-transform:uppercase;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:900px}
 .detail-status{display:flex;align-items:center;gap:12px}
 
