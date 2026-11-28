@@ -12,6 +12,7 @@ from pathlib import Path
 from shapely.geometry import shape
 
 from .export import WEB_DATA
+from .height import height_profile
 
 # names with no usable street address in the register title, and the reference buildings
 SHORT_NAMES = {
@@ -68,11 +69,19 @@ def _entry(f: dict, data: Path) -> dict:
     }
 
 
+def _profile(e: dict, data: Path) -> list[dict]:
+    if not e["assets"]["series"]:
+        return []
+    index = json.loads((data / "series" / f"{e['id']}.json").read_text()).get("monthlyIndex") or []
+    return height_profile(e["keyStages"], index, e["extentShare"])
+
+
 def build_index(data: Path = WEB_DATA) -> dict:
     features = json.loads((data / "projects.geojson").read_text())["features"]
     snapshot = json.loads((data / "meta.json").read_text())["snapshotDate"]
     entries = [_entry(f, data) for f in features]
-    details = [{"entry": e, "project": f["properties"], "footprint": f["geometry"]} for e, f in zip(entries, features)]
+    details = [{"entry": e, "project": f["properties"], "footprint": f["geometry"], "heightProfile": _profile(e, data)}
+               for e, f in zip(entries, features)]
     # details (a superset of the entries) and asset bytes, so any change a reader could cache bumps the version
     h = hashlib.sha256(json.dumps([snapshot, details], sort_keys=True).encode())
     for e in entries:

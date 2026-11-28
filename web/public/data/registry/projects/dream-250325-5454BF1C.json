@@ -268,5 +268,422 @@
     ]
    ]
   ]
- }
+ },
+ "heightProfile": [
+  {
+   "month": "2020-01",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2020-02",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2020-03",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2020-04",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2020-05",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2020-06",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2020-07",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2020-08",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2020-09",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2020-10",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2020-11",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2020-12",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2021-01",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2021-02",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2021-03",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2021-04",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2021-05",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2021-06",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2021-07",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2021-08",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2021-09",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2021-10",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2021-11",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2021-12",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2022-01",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2022-02",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2022-03",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2022-04",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2022-05",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2022-06",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2022-07",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2022-08",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2022-09",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2022-10",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2022-11",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2022-12",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2023-01",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2023-02",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2023-03",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2023-04",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2023-05",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2023-06",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2023-07",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2023-08",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2023-09",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2023-10",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2023-11",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2023-12",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2024-01",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2024-02",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2024-03",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2024-04",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2024-05",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2024-06",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2024-07",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2024-08",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2024-09",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2024-10",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2024-11",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2024-12",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2025-01",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2025-02",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2025-03",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2025-04",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2025-05",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2025-06",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2025-07",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2025-08",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2025-09",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2025-10",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2025-11",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2025-12",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2026-01",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2026-02",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2026-03",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2026-04",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2026-05",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2026-06",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2026-07",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2026-08",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2026-09",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2026-10",
+   "h": 1.0,
+   "stage": "before"
+  },
+  {
+   "month": "2026-11",
+   "h": 1.0,
+   "stage": "before"
+  }
+ ]
 }
