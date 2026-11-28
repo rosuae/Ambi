@@ -59,7 +59,13 @@ export default function DistrictMap({ clusters, bbox, highOnly, selected, onSele
       map.addLayer({ id: "scan", type: "line", source: "scan", paint: { "line-color": "#e6edf3", "line-width": 1, "line-dasharray": [3, 3], "line-opacity": 0.6 } });
       map.addLayer({
         id: "fill", type: "fill", source: "clusters",
-        paint: { "fill-color": LOSS_COLOR, "fill-opacity": ["match", ["get", "confidence"], "high", 0.8, 0.35] },
+// fade on close-up so the buildings underneath stay visible
+        paint: {
+          "fill-color": LOSS_COLOR,
+          "fill-opacity": ["interpolate", ["linear"], ["zoom"],
+            16, ["match", ["get", "confidence"], "high", 0.8, 0.35],
+            18, ["match", ["get", "confidence"], "high", 0.35, 0.15]],
+        },
       });
       map.addLayer({
         id: "recovered", type: "line", source: "clusters", filter: ["!=", ["get", "recovery_month"], null],
