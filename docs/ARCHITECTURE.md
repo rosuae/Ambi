@@ -138,6 +138,22 @@ type Meta = {
 };
 ```
 
+## Registry (read contract)
+
+Readers (the Next app and the `/orbit` intro) never read `projects.geojson` or probe for optional files directly. They read the registry:
+
+| File | Size | Read by | Content |
+|---|---|---|---|
+| `/data/registry/index.json` | small (one entry per project, no geometry) | lists, queue, maps, globe | `RegistryIndex` (`web/lib/types.ts`): `version`, `snapshotDate`, `count`, `projects[]` of `RegistryEntry` incl. `assets` |
+| `/data/registry/projects/<id>.json` | one per project | case file, PDF, inspect | `RegistryProject`: `entry` + full `Project` + `footprint` |
+| `/data/series|grid|s2|radar/<id>…` | heavy, optional | case file, 3D | unchanged; fetched **only** when `entry.assets.<kind>` is true |
+
+Rules:
+- `assets` is computed from the files actually present after the whole pipeline ran (`python -m ambi.cli registry-index`, idempotent, run last).
+- `version` changes on every export; readers cache by `id` + `version`.
+- Source-agnostic: entries come from `pipeline/data/projects.csv` whatever the register (DREAM, public reporting, later manual entry). Adding projects later = a new source adapter writing `projects.csv` rows; the read contract does not change.
+- Example files: `docs/registry-example/` (real values from the 2026-11-28 export, 3 projects).
+
 ## Static files served (no server API)
 
 | Method | Path | Response |

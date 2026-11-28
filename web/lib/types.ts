@@ -119,3 +119,43 @@ export type DistrictSummary = {
   recovered: number;
   rule: { months: number; depthZ: number; fill: number };
 };
+
+// ---------- Registry (read contract, docs/ARCHITECTURE.md "Registry") ----------
+// One small index for lists/maps/globe + one detail file per project, loaded on demand.
+// `assets` says which optional per-project files exist, so readers never probe for 404s.
+
+export type RegistryAssets = { series: boolean; grid: boolean; s2: boolean; radar: boolean };
+
+export type RegistryEntry = {
+  id: string;
+  name: string;
+  shortName: string;          // <= 24 chars, for markers and compact lists
+  source: string;             // register / origin, e.g. "DREAM", "Public reporting (not in a register)"
+  country: string;
+  city: string;
+  lon: number;                // representative point inside the footprint
+  lat: number;
+  state: State;
+  riskScore: number;
+  confidence: "high" | "low";
+  keyStages: Partial<Record<Stage, string>>;
+  budget: number;             // in `currency`; 0 when unknown
+  currency: string;
+  paidShare: number | null;   // 0..1, null when budget is 0
+  extentShare: number | null; // share of the footprint that lost structure (partial collapse), if known
+  assets: RegistryAssets;
+};
+
+export type RegistryIndex = {
+  version: string;            // changes on every export (e.g. snapshot date + content hash)
+  snapshotDate: string;       // ISO date
+  count: number;
+  projects: RegistryEntry[];
+};
+
+/** registry/projects/<id>.json: everything the case file needs, without the heavy time series. */
+export type RegistryProject = {
+  entry: RegistryEntry;
+  project: Project;           // full properties (evidence, payments, plan, notes)
+  footprint: ProjectFeature["geometry"];
+};

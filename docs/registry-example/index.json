@@ -1,0 +1,90 @@
+{
+ "version": "2026-11-28-example",
+ "snapshotDate": "2026-11-28",
+ "count": 3,
+ "projects": [
+  {
+   "id": "dream-080424-4E6DC47A",
+   "name": "Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку ЖК \"ФЛОРА-13\" по вул. Ужвій Наталії, 72 (під'їзди NoNo 1 - 3) в м. Харкі",
+   "shortName": "FLORA-13",
+   "source": "DREAM",
+   "country": "UA",
+   "city": "Kharkiv",
+   "lon": 36.356734,
+   "lat": 50.042001,
+   "state": "construction",
+   "riskScore": 0.0,
+   "confidence": "low",
+   "keyStages": {
+    "before": "2022-01",
+    "destroyed": "2022-03",
+    "construction": "2025-04"
+   },
+   "budget": 125675975.0,
+   "currency": "UAH",
+   "paidShare": 0.994,
+   "extentShare": 0.0,
+   "assets": {
+    "series": true,
+    "grid": true,
+    "s2": true,
+    "radar": true
+   }
+  },
+  {
+   "id": "known-kharkiv-oda",
+   "name": "Kharkiv Regional State Administration, Sumska 64 — right wing destroyed 1 Mar 2022 (reference, not a register project)",
+   "shortName": "KHARKIV ODA",
+   "source": "Public reporting (not in a register)",
+   "country": "UA",
+   "city": "Kharkiv",
+   "lon": 36.236565,
+   "lat": 50.004156,
+   "state": "none",
+   "riskScore": 0.0,
+   "confidence": "high",
+   "keyStages": {
+    "before": "2022-01",
+    "destroyed": "2022-03"
+   },
+   "budget": 0.0,
+   "currency": "UAH",
+   "paidShare": null,
+   "extentShare": 0.72,
+   "assets": {
+    "series": true,
+    "grid": true,
+    "s2": true,
+    "radar": true
+   }
+  },
+  {
+   "id": "known-borodianka-359",
+   "name": "Borodianka, Tsentralna 359 — 9-storey block destroyed 2 Mar 2022, rebuild started Jun 2025 (reference, not a register project)",
+   "shortName": "BORODIANKA 359",
+   "source": "Public reporting (not in a register)",
+   "country": "UA",
+   "city": "Borodianka",
+   "lon": 29.932641,
+   "lat": 50.643052,
+   "state": "construction",
+   "riskScore": 0.0,
+   "confidence": "low",
+   "keyStages": {
+    "before": "2022-01",
+    "destroyed": "2022-03",
+    "construction": "2025-10"
+   },
+   "budget": 0.0,
+   "currency": "UAH",
+   "paidShare": null,
+   "extentShare": 1.0,
+   "assets": {
+    "series": true,
+    "grid": true,
+    "s2": true,
+    "radar": true
+   }
+  }
+ ]
+}

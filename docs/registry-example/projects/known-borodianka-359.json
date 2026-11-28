@@ -1,0 +1,104 @@
+{
+ "entry": {
+  "id": "known-borodianka-359",
+  "name": "Borodianka, Tsentralna 359 — 9-storey block destroyed 2 Mar 2022, rebuild started Jun 2025 (reference, not a register project)",
+  "shortName": "BORODIANKA 359",
+  "source": "Public reporting (not in a register)",
+  "country": "UA",
+  "city": "Borodianka",
+  "lon": 29.932641,
+  "lat": 50.643052,
+  "state": "construction",
+  "riskScore": 0.0,
+  "confidence": "low",
+  "keyStages": {
+   "before": "2022-01",
+   "destroyed": "2022-03",
+   "construction": "2025-10"
+  },
+  "budget": 0.0,
+  "currency": "UAH",
+  "paidShare": null,
+  "extentShare": 1.0,
+  "assets": {
+   "series": true,
+   "grid": true,
+   "s2": true,
+   "radar": true
+  }
+ },
+ "project": {
+  "id": "known-borodianka-359",
+  "source": "Public reporting (not in a register)",
+  "name": "Borodianka, Tsentralna 359 — 9-storey block destroyed 2 Mar 2022, rebuild started Jun 2025 (reference, not a register project)",
+  "country": "UA",
+  "city": "Borodianka",
+  "category": "housing",
+  "budgetEur": 0.0,
+  "paidEur": 0.0,
+  "paidNote": "no register data",
+  "currency": "UAH",
+  "declaredStatus": "not in a register: destroyed 2022-03-02, ruins cleared, new building started ~2025-06",
+  "heightM": 27.0,
+  "keyStages": {
+   "before": "2022-01",
+   "destroyed": "2022-03",
+   "construction": "2025-10"
+  },
+  "destroyedWindow": [
+   "2022-02-01",
+   "2022-03-31"
+  ],
+  "state": "construction",
+  "observedProgress": 0.5,
+  "expectedProgress": 0.0,
+  "daysNoActivity": 392,
+  "riskScore": 0.0,
+  "confidence": "low",
+  "confidenceReason": "footprint has 16 px (< 20)",
+  "evidence": [
+   {
+    "check": "s1_asc",
+    "result": "confirms",
+    "detail": "destruction 2022-03 seen on this orbit"
+   },
+   {
+    "check": "s1_desc",
+    "result": "confirms",
+    "detail": "new structure from 2025-10 seen on this orbit"
+   }
+  ],
+  "damage": {
+   "extentShare": 1.0,
+   "dropDb": -7.74,
+   "bothOrbits": false
+  }
+ },
+ "footprint": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     29.9331587,
+     50.6430933
+    ],
+    [
+     29.9330031,
+     50.6432916
+    ],
+    [
+     29.9321204,
+     50.6430161
+    ],
+    [
+     29.9322806,
+     50.642806
+    ],
+    [
+     29.9331587,
+     50.6430933
+    ]
+   ]
+  ]
+ }
+}
