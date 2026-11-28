@@ -69,6 +69,25 @@ def chip_path(project_id: str, orbit: str) -> Path:
     return CACHE_S1 / f"{project_id}_{orbit}.nc"
 
 
+def attach_and_download(con, job_id: str, project_id: str, orbit: str, poll_s: int = 20) -> Path:
+    """Re-attach to a batch job that is already running on the server (e.g. after the local process was stopped)."""
+    import time
+
+    path = chip_path(project_id, orbit)
+    job = con.job(job_id)
+    while True:
+        status = job.status()
+        print(f"[{orbit}] {job_id}: {status}", flush=True)
+        if status == "finished":
+            break
+        if status in ("error", "canceled"):
+            raise RuntimeError(f"job {job_id} ended with status {status}")
+        time.sleep(poll_s)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    job.get_results().download_file(str(path))
+    return path
+
+
 def download_chip(con, project_id: str, footprint: Polygon, cfg: Config, orbit: str, force: bool = False) -> Path:
     """Batch job (robust for 6+ years of data). Cached: re-running costs no credits."""
     path = chip_path(project_id, orbit)

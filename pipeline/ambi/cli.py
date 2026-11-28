@@ -38,6 +38,12 @@ def cmd_chips(args, cfg):
 
     poly, _ = load_footprint(args.id)
     con = connect()
+    if args.job_id:
+        from .cdse import attach_and_download
+
+        path = attach_and_download(con, args.job_id, args.id, args.orbit)
+        print(f"[{args.orbit}] saved {path}")
+        return
     for orbit in (["asc", "desc"] if args.orbit == "both" else [args.orbit]):
         print(f"[{orbit}] starting batch job (a few minutes)...")
         path = download_chip(con, args.id, poly, cfg, orbit, force=args.force)
@@ -78,6 +84,74 @@ def cmd_analyze(args, cfg):
     print("steps:        " + (", ".join(f"{s.month} {s.shift_db:+.1f}" for s in c.steps) or "-"))
     out = _plot(args.id, props.get("name") or args.id, contrasts, overall, c, cfg)
     print(f"plot: {out}")
+
+
+KHARKIV = {
+    "title_re": r"Харк",                                   # Kharkiv city or oblast in the title
+    "city_re": r"(м\.?\s*Харків|місто Харків|Харківськ\w* міськ\w* рад|Харків,|, Харків\b)",
+    "catottg": ["UA63"],                                   # Kharkiv oblast
+    "city_catottg": ["UA6312027"],                         # Kharkiv city territorial community
+    "geocode_city": "Харків, Україна",
+}
+DATA = PIPELINE_DIR / "data"
+
+
+def cmd_dream_scan(args, cfg):
+    from collections import Counter
+
+    from .sources.dream import save_matches, scan
+
+    rows = scan(KHARKIV["title_re"], KHARKIV["city_re"], KHARKIV["catottg"],
+                max_details=args.max, want=args.want, workers=args.workers,
+                city_catottg=KHARKIV["city_catottg"])
+    path = save_matches(rows, DATA / "dream_kharkiv.json")
+    print(f"saved {len(rows)} region matches -> {path}")
+    print("in city:", sum(r["in_city"] for r in rows))
+    print("status:", Counter(r["status"] for r in rows).most_common())
+    print("type:", Counter(r["type"] for r in rows).most_common())
+    print("COFOG:", Counter(r.get("cofog") for r in rows).most_common(10))
+
+
+def cmd_locate(args, cfg):
+    """Geocode in-city DREAM matches and attach the OSM building footprint -> data/candidates.csv."""
+    import csv
+    import json as _json
+
+    from .footprints import footprint_path, osm_building_at, save_footprint
+    from .sources.geocode import address_candidates, geocode
+
+    rows = _json.loads((DATA / "dream_kharkiv.json").read_text())
+    rows = [r for r in rows if r["in_city"] and not (r["status"] or "").startswith("cancelled")]
+    out = []
+    for r in rows[: args.limit]:
+        pid = f"dream-{r['code']}"
+        hit, query = None, None
+        for q in address_candidates(r, KHARKIV["geocode_city"]):
+            hit = geocode(q, offline=args.offline)
+            if hit:
+                query = q
+                break
+        fp_ok = footprint_path(pid).exists()
+        if hit and not fp_ok and not args.offline:
+            try:
+                poly, props = osm_building_at(hit["lat"], hit["lon"])
+                save_footprint(pid, poly, {**props, "source": "osm", "query": query})
+                fp_ok = True
+            except Exception as e:  # noqa: BLE001
+                print(f"  {pid}: no footprint ({e})")
+        out.append({
+            "id": pid, "dream_id": r["id"], "kind": r["kind"], "status": r["status"], "type": r["type"],
+            "cofog": r.get("cofog"), "budget": r.get("budget_amount"), "currency": r.get("budget_currency"),
+            "title": (r["title"] or "")[:160], "query": query, "lat": hit and hit["lat"], "lon": hit and hit["lon"],
+            "footprint": fp_ok,
+        })
+        print(f"{pid:28} {r['status']:24} {'OK ' if hit else '-- '} {'FP' if fp_ok else '--'}  {(r['title'] or '')[:70]}")
+    path = DATA / "candidates.csv"
+    with path.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(out[0].keys()) if out else ["id"])
+        w.writeheader()
+        w.writerows(out)
+    print(f"\n{sum(1 for o in out if o['lat'])}/{len(out)} geocoded, {sum(o['footprint'] for o in out)} with footprint -> {path}")
 
 
 def _plot(pid, title, contrasts, overall, c, cfg):
@@ -128,11 +202,20 @@ def main():
     ch.add_argument("--id", required=True)
     ch.add_argument("--orbit", choices=["asc", "desc", "both"], default="both")
     ch.add_argument("--force", action="store_true")
+    ch.add_argument("--job-id", help="re-attach to an already running batch job (needs a single --orbit)")
     a = sub.add_parser("analyze")
     a.add_argument("--id", required=True)
+    ds = sub.add_parser("dream-scan")
+    ds.add_argument("--max", type=int, default=4000, help="max detail records to fetch per list")
+    ds.add_argument("--want", type=int, default=150, help="stop after this many region matches")
+    ds.add_argument("--workers", type=int, default=4)
+    lo = sub.add_parser("locate")
+    lo.add_argument("--limit", type=int, default=60)
+    lo.add_argument("--offline", action="store_true", help="use only cached geocodes/footprints (no network)")
     args = p.parse_args()
     cfg = load_config(args.config)
-    {"check": cmd_check, "footprint": cmd_footprint, "chips": cmd_chips, "analyze": cmd_analyze}[args.cmd](args, cfg)
+    {"check": cmd_check, "footprint": cmd_footprint, "chips": cmd_chips, "analyze": cmd_analyze,
+     "dream-scan": cmd_dream_scan, "locate": cmd_locate}[args.cmd](args, cfg)
 
 
 if __name__ == "__main__":
