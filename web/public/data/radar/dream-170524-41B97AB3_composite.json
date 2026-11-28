@@ -1,0 +1,19 @@
+{
+ "id": "dream-170524-41B97AB3",
+ "months": {
+  "r": "2022-01",
+  "g": "2024-06",
+  "b": "2026-11"
+ },
+ "boundsLonLat": [
+  [
+   36.359856,
+   50.025452
+  ],
+  [
+   36.363899,
+   50.028056
+  ]
+ ],
+ "note": "Sentinel-1 VV radar, 3-month medians. Grey = unchanged; red = strong before, gone later (loss); yellow = strong before and at the middle date, gone now; blue = new since (rebuilt or new structure); cyan = appeared by the middle date and still there; magenta = there before and now but missing at the middle date (destroyed, then rebuilt); dark = weak return at all dates (open ground, flat roof)."
+}

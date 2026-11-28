@@ -4,6 +4,7 @@
   python -m ambi.cli footprint --id kh-001 --lat 49.99 --lon 36.23   # OSM footprint (or draw data/footprints/kh-001.geojson)
   python -m ambi.cli chips --id kh-001 [--orbit asc|desc|both]       # download monthly S1 chips (batch job, cached)
   python -m ambi.cli analyze --id kh-001                    # contrast curves, key stages, plot -> cache/plots/kh-001.png
+  python -m ambi.cli radar-composite [ids...]               # R/G/B = before/destroyed/now PNG -> web/public/data/radar/
 """
 from __future__ import annotations
 
@@ -67,6 +68,27 @@ def cmd_s2(args, cfg):
         poly, _ = load_footprint(pid)
         print(f"[{pid}] Sentinel-2 batch job (a few minutes)...", flush=True)
         print(f"[{pid}] saved {download_s2(con, pid, poly, cfg, force=args.force)}", flush=True)
+
+
+def cmd_radar_composite(args, cfg):
+    from .cdse import chip_path
+    from .chips import load_chip
+    from .radar_composite import write_composite
+    from .real import clean_id
+
+    web = PIPELINE_DIR.parent / "web" / "public" / "data"
+    stages = {f["properties"]["id"]: f["properties"].get("keyStages") or {}
+              for f in json.loads((web / "projects.geojson").read_text())["features"]}
+    for path in sorted((PIPELINE_DIR / "cache" / "s1").glob("*_asc.nc")) + sorted((PIPELINE_DIR / "cache" / "s1").glob("*_desc.nc")):
+        pid, orbit = path.stem.rsplit("_", 1)
+        wid = clean_id(pid)
+        if wid not in stages or (args.ids and wid not in args.ids and pid not in args.ids):
+            continue
+        if orbit == "desc" and chip_path(pid, "asc").exists():
+            continue  # one orbit per building; ascending preferred
+        db, crs = load_chip(path)
+        meta = write_composite(wid, db, crs, stages[wid], web / "radar")
+        print(f"{wid} [{orbit}] {meta['months']}")
 
 
 def cmd_analyze(args, cfg):
@@ -243,6 +265,8 @@ def main():
     s2.add_argument("--force", action="store_true")
     er = sub.add_parser("export-real")
     er.add_argument("ids", nargs="+")
+    rc = sub.add_parser("radar-composite", help="R/G/B = before/destroyed/now VV PNG per building in projects.geojson")
+    rc.add_argument("ids", nargs="*", help="limit to these ids (default: every building with a cached chip)")
     me = sub.add_parser("mock-export")
     me.add_argument("--n", type=int, default=5)
     args = p.parse_args()
@@ -250,7 +274,7 @@ def main():
     {"check": cmd_check, "footprint": cmd_footprint, "chips": cmd_chips, "analyze": cmd_analyze,
      "dream-scan": cmd_dream_scan, "locate": cmd_locate,
      "mock-export": cmd_mock_export, "s2": cmd_s2,
-     "export-real": cmd_export_real}[args.cmd](args, cfg)
+     "export-real": cmd_export_real, "radar-composite": cmd_radar_composite}[args.cmd](args, cfg)
 
 
 if __name__ == "__main__":
