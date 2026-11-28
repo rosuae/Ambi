@@ -1,4 +1,5 @@
-import { loadIndex, loadCase, fmtMoney, STAGE_COLOR } from './data.js';
+import { loadIndex, loadCase, loadFootprints, fmtMoney, STAGE_COLOR } from './data.js';
+import { createBuildingView, fallbackProfile } from './building.js';
 import { createGlobe } from './globe.js';
 import { buildChart, buildStages } from './chart.js';
 
@@ -16,6 +17,7 @@ const views = $$('.view');
 const navBtns = $$('.mission-nav button');
 
 let projects = [];
+let registry = [];   // registry order: prev / next in the case file
 let cities = [];
 let city = null;        // city shown in the left panel
 let queueCity = null;   // null = whole portfolio
@@ -31,6 +33,9 @@ const preloaded = new Set();
 let frames = [];
 let stageIndex = 0;
 let stageSide = 'a';
+let stageMode = 'photo'; // 'photo' | '3d', kept across case files
+let building = null;      // live 3D view, disposed whenever it leaves the screen
+let caseData = null;
 
 /* ---------------- helpers ---------------- */
 const pad = n => String(n).padStart(2, '0');
@@ -62,6 +67,7 @@ async function init() {
   try {
     const data = await loadIndex();
     projects = data.projects;
+    registry = data.registry;
     cities = data.cities;
     snapshotMonth = data.snapshotDate.slice(0, 7);
     $$('.snapshot').forEach(el => { el.textContent = data.snapshotDate; });
@@ -230,6 +236,13 @@ function renderDetail(entry) {
   h3.style.color = color;
   verdict.querySelector('.verdict-copy p').textContent = copy;
 
+  const n = registry.indexOf(entry);
+  $('#case-pos').textContent = `${pad(n + 1)} / ${pad(registry.length)}`;
+  closeBuilding();
+  caseData = null;
+  $('#stage-card').innerHTML = '';
+  $('.mode-toggle [data-mode="3d"]').disabled = true;
+
   document.body.classList.remove('detail-open');
   void document.body.offsetWidth;
   document.body.classList.add('detail-open');
@@ -268,12 +281,18 @@ function renderCase(p) {
 
   frames = pickFrames(p.frames, p.keyStages, 12);
   $('.imagery-panel').classList.toggle('is-empty', !frames.length);
-  stageIndex = frames.length - 1;
+  // open on the first frame after the destruction when there is one, else the latest
+  const after = p.keyStages?.destroyed ? frames.findIndex(f => f.month > p.keyStages.destroyed) : -1;
+  stageIndex = after >= 0 ? after : frames.length - 1;
+  caseData = p;
+  renderStageCard(p);
+  $('.mode-toggle [data-mode="3d"]').disabled = !p.footprint || !frames.length;
   renderFilmstrip();
   const range = $('#stage-range');
   range.max = String(Math.max(0, frames.length - 1));
   range.value = String(stageIndex);
   setStage(stageIndex, false);
+  if (stageMode === '3d') openBuilding();
   frames.forEach(f => { if (!preloaded.has(f.src)) { preloaded.add(f.src); new Image().src = f.src; } });
 }
 
@@ -303,6 +322,7 @@ function setStage(i, animate = true) {
   if (!frame) return;
   $('#stage-date').textContent = `${frame.date || frame.month}${frame.stage ? ' / ' + frame.stage.toUpperCase() : ''}`;
   $('#filmstrip').querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === stageIndex));
+  building?.setFrame(frame);
 
   const a = $('#stage-a');
   const b = $('#stage-b');
@@ -326,6 +346,52 @@ function setStage(i, animate = true) {
   next.src = frame.src;
   if (next.complete) swap();
   else next.onload = () => { next.onload = null; swap(); };
+}
+
+function renderStageCard(p) {
+  const list = Object.entries(p.keyStages || {}).filter(([, m]) => m).sort((a, b) => a[1].localeCompare(b[1]));
+  $('#stage-card').innerHTML = list.map(([k, m]) =>
+    `<button type="button" data-month="${m}" style="--stage:${STAGE_COLOR[k]}"><i></i>${k.toUpperCase()} <b>${m}</b></button>`).join('')
+    + `<a href="/project/${encodeURIComponent(p.id)}">FULL CASE FILE ↗</a>`;
+}
+
+/* ---------------- 3D stage view ---------------- */
+function setStageMode(mode) {
+  stageMode = mode;
+  $$('.mode-toggle button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  if (mode === '3d') openBuilding(); else closeBuilding();
+}
+
+async function openBuilding() {
+  const p = caseData;
+  if (!p?.footprint || !frames.length || building) return;
+  const profile = p.heightProfile?.length ? p.heightProfile : fallbackProfile(p, frames.map(f => f.month));
+  let neighbours = [];
+  try {
+    const half = p.boxM / 2, kx = 111320 * Math.cos(p.lat * Math.PI / 180);
+    const inBox = ([lon, lat]) => Math.abs((lon - p.lon) * kx) < half && Math.abs((lat - p.lat) * 110540) < half;
+    const points = g => (g.type === 'MultiPolygon' ? g.coordinates.flat(2) : g.coordinates.flat());
+    neighbours = (await loadFootprints()).features
+      .filter(f => f.properties.id !== p.id && points(f.geometry).some(inBox))
+      .map(f => f.geometry);
+  } catch (err) { console.warn(err); }
+  if (caseData !== p || stageMode !== '3d' || building) return; // case or mode changed while loading
+  building = createBuildingView($('#imagery'), { entry: p, footprint: p.footprint, profile, fallback: !p.heightProfile?.length, boxM: p.boxM, neighbours });
+  $('.imagery-panel').classList.add('is-3d');
+  building.setFrame(frames[stageIndex]);
+}
+
+function closeBuilding() {
+  building?.dispose();
+  building = null;
+  $('.imagery-panel').classList.remove('is-3d');
+}
+
+function goCase(step) {
+  const p = registry[(registry.indexOf(selected) + step + registry.length) % registry.length];
+  selectProject(p, false);
+  renderDetail(p);
+  history.replaceState(null, '', '#detail/' + p.id);
 }
 
 /* ---------------- transitions ---------------- */
@@ -358,7 +424,7 @@ function setView(name) {
   if (name === 'queue') renderQueue();
   if (name === 'detail' && selected) renderDetail(selected);
   if (name === 'orbit' && globe) globe.resumeOrbit();
-  if (name !== 'detail') document.body.classList.remove('detail-open');
+  if (name !== 'detail') { document.body.classList.remove('detail-open'); closeBuilding(); }
   history.replaceState(null, '', '#' + name + (name === 'detail' ? '/' + selected.id : ''));
 }
 
@@ -411,6 +477,21 @@ function bindEvents() {
       y: window.innerHeight - 40
     });
   }));
+
+  $('.mode-toggle').addEventListener('click', e => {
+    const b = e.target.closest('button[data-mode]');
+    if (b && b.dataset.mode !== stageMode) setStageMode(b.dataset.mode);
+  });
+  $('#case-prev').addEventListener('click', () => goCase(-1));
+  $('#case-next').addEventListener('click', () => goCase(1));
+  $('#stage-card').addEventListener('click', e => {
+    const b = e.target.closest('button[data-month]');
+    if (!b) return;
+    const i = frames.findIndex(f => f.month >= b.dataset.month);
+    if (i < 0) return;
+    setStage(i);
+    $('#stage-range').value = String(i);
+  });
 
   $('#stage-range').addEventListener('input', e => setStage(Number(e.target.value)));
   $('#filmstrip').addEventListener('click', e => {
