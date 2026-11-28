@@ -1,5 +1,5 @@
 import { loadIndex, loadCase, loadFootprints, fmtMoney, STAGE_COLOR } from './data.js';
-import { createBuildingView, fallbackProfile } from './building.js';
+import { createBuildingView } from './building.js';
 import { createGlobe } from './globe.js';
 import { buildChart, buildStages } from './chart.js';
 
@@ -286,7 +286,7 @@ function renderCase(p) {
   stageIndex = after >= 0 ? after : frames.length - 1;
   caseData = p;
   renderStageCard(p);
-  $('.mode-toggle [data-mode="3d"]').disabled = !p.footprint || !frames.length;
+  $('.mode-toggle [data-mode="3d"]').disabled = !p.footprint || !p.heightProfile?.length || !frames.length;
   renderFilmstrip();
   const range = $('#stage-range');
   range.max = String(Math.max(0, frames.length - 1));
@@ -364,8 +364,7 @@ function setStageMode(mode) {
 
 async function openBuilding() {
   const p = caseData;
-  if (!p?.footprint || !frames.length || building) return;
-  const profile = p.heightProfile?.length ? p.heightProfile : fallbackProfile(p, frames.map(f => f.month));
+  if (!p?.footprint || !p.heightProfile?.length || !frames.length || building) return;
   let neighbours = [];
   try {
     const half = p.boxM / 2, kx = 111320 * Math.cos(p.lat * Math.PI / 180);
@@ -376,7 +375,7 @@ async function openBuilding() {
       .map(f => f.geometry);
   } catch (err) { console.warn(err); }
   if (caseData !== p || stageMode !== '3d' || building) return; // case or mode changed while loading
-  building = createBuildingView($('#imagery'), { entry: p, footprint: p.footprint, profile, fallback: !p.heightProfile?.length, boxM: p.boxM, neighbours });
+  building = createBuildingView($('#imagery'), { entry: p, footprint: p.footprint, profile: p.heightProfile, boxM: p.boxM, neighbours });
   $('.imagery-panel').classList.add('is-3d');
   building.setFrame(frames[stageIndex]);
 }

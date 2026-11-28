@@ -15,24 +15,6 @@ function pointAt(profile, month) {
   return p || { h: 1, stage: 'before' };
 }
 
-// TEMPORARY fallback until registry details carry heightProfile (pipeline/ambi/height.py). Delete once present.
-// Same rule, simplified: 1.0 → 1 − extentShare at 'destroyed' → linear ramp from 'construction' to now (≤ 0.95) → 1.0 at 'rebuilt'.
-export function fallbackProfile(entry, months) {
-  const s = entry.keyStages || {};
-  const low = s.destroyed ? Math.max(0.1, 1 - (entry.extentShare ?? 1)) : 1;
-  const last = months[months.length - 1];
-  const mi = m => { const [y, mo] = m.split('-').map(Number); return y * 12 + mo; };
-  return months.map(month => {
-    if (s.rebuilt && month >= s.rebuilt) return { month, h: 1, stage: 'rebuilt' };
-    if (s.construction && month >= s.construction) {
-      const k = (mi(month) - mi(s.construction)) / Math.max(1, mi(last) - mi(s.construction));
-      return { month, h: low + (Math.max(low, 0.95) - low) * k, stage: 'construction' };
-    }
-    if (s.destroyed && month >= s.destroyed) return { month, h: low, stage: 'destroyed' };
-    return { month, h: 1, stage: 'before' };
-  });
-}
-
 // lon/lat → local metres around (lon0, lat0): x east, y north
 const projector = (lon0, lat0) => {
   const kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
@@ -80,9 +62,9 @@ function dotTexture() {
 }
 
 /**
- * host: positioned element to fill. opts: { entry, footprint, profile, fallback, boxM, neighbours: [geometry] }
+ * host: positioned element to fill. opts: { entry, footprint, profile (registry heightProfile), boxM, neighbours: [geometry] }
  */
-export function createBuildingView(host, { entry, footprint, profile, fallback, boxM = 320, neighbours = [] }) {
+export function createBuildingView(host, { entry, footprint, profile, boxM = 320, neighbours = [] }) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const heightM = entry.heightM ?? FALLBACK_HEIGHT_M;
   const [lon0, lat0] = centroid(footprint);
@@ -100,7 +82,7 @@ export function createBuildingView(host, { entry, footprint, profile, fallback, 
   // ground: two S2 planes cross-fading (top one fades in, then they swap roles)
   const groundGeo = new THREE.PlaneGeometry(boxM, boxM).rotateX(-Math.PI / 2);
   const ground = [0, 1].map(i => {
-    const m = new THREE.Mesh(groundGeo, new THREE.MeshBasicMaterial({ color: 0x9fb2d6, transparent: true, opacity: 0, depthWrite: false }));
+    const m = new THREE.Mesh(groundGeo, new THREE.MeshBasicMaterial({ color: 0xc4d2ee, transparent: true, opacity: 0, depthWrite: false }));
     m.renderOrder = i;
     scene.add(m);
     return m;
@@ -152,7 +134,7 @@ export function createBuildingView(host, { entry, footprint, profile, fallback, 
   scene.add(topLoop);
 
   // shock ring + dust for the destroyed month
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 96).rotateX(-Math.PI / 2),
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 96).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: STAGE_COLOR.destroyed, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
   ring.position.y = 0.2;
   scene.add(ring);
@@ -168,13 +150,15 @@ export function createBuildingView(host, { entry, footprint, profile, fallback, 
   dust.frustumCulled = false;
   scene.add(dust);
 
+  // transparent objects draw by renderOrder: everything sits above the two ground planes (0..2)
+  scene.children.forEach(o => { if (!ground.includes(o)) o.traverse(c => { c.renderOrder = 3; }); });
+
   // HUD overlay: legend (colour always paired with its name), height readout, event label
   const hud = document.createElement('div');
   hud.className = 'b3d-hud';
   hud.innerHTML = `
     <ul class="b3d-legend">${STAGES.map(s => `<li data-stage="${s}"><i style="background:${STAGE_COLOR[s]};color:${STAGE_COLOR[s]}"></i>${s.toUpperCase()}</li>`).join('')}</ul>
-    <div class="b3d-readout"><b>—</b><small>${entry.heightM != null ? `OF ${heightM} M ON RECORD` : `OF ${FALLBACK_HEIGHT_M} M ASSUMED (NO HEIGHT ON RECORD)`}</small>
-      ${fallback ? '<small class="b3d-temp">PROFILE ESTIMATED FROM KEY STAGES</small>' : ''}</div>
+    <div class="b3d-readout"><b>—</b><small>${entry.heightM != null ? `OF ${heightM} M ON RECORD` : `OF ${FALLBACK_HEIGHT_M} M ASSUMED (NO HEIGHT ON RECORD)`}</small></div>
     <div class="b3d-event" aria-live="polite"></div>`;
   host.append(hud);
   const readout = hud.querySelector('.b3d-readout b');
@@ -243,7 +227,7 @@ export function createBuildingView(host, { entry, footprint, profile, fallback, 
 
     if (!first && prev !== p.stage) {
       const month = entry.keyStages?.[p.stage] || frame.month;
-      if (p.stage === 'destroyed' && prev === 'before') { burst(); showEvent(`DESTROYED · ${month}`, 'destroyed'); }
+      if (p.stage === 'destroyed' && prev === 'before') { if (!reduced) burst(); showEvent(`DESTROYED · ${month}`, 'destroyed'); }
       if (p.stage === 'construction' && prev === 'destroyed') { rise = { t0: performance.now() }; showEvent(`CONSTRUCTION STARTS · ${month}`, 'construction'); }
       if (p.stage === 'rebuilt') showEvent(`REBUILT · ${month}`, 'rebuilt');
     }
@@ -298,7 +282,7 @@ export function createBuildingView(host, { entry, footprint, profile, fallback, 
     if (shock) {
       const k = (now - shock.t0) / 1400;
       ring.scale.setScalar(span * 0.6 + ease(Math.min(1, k)) * boxM * 0.42);
-      ring.material.opacity = Math.max(0, 0.85 * (1 - k));
+      ring.material.opacity = Math.max(0, 0.7 * (1 - k));
       dust.material.opacity = Math.max(0, 0.75 * (1 - k * 0.8));
       for (let i = 0; i < N; i++) {
         const j = i * 3;
