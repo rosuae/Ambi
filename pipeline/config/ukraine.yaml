@@ -1,0 +1,25 @@
+# Context config: everything Ukraine-specific lives here, not in code.
+context: ukraine
+event_date: 2022-02-24        # full-scale invasion; per-building drops are also detected automatically
+baseline_months: 12           # reference window before the event (or before an earlier detected drop)
+date_range: [2020-01-01, null] # null = today
+chip_size_m: 100              # side of the raster chip downloaded around each building
+ring_m: 30                    # ring around the footprint used as "surroundings" (also catches radar layover)
+city: null                    # TBD by the team: hard to access + at least one finished project
+
+# All thresholds are first guesses; calibrate on the validation projects.
+thresholds:
+  step_window_months: 4       # months compared before/after a candidate step
+  min_shift_db: 3.0           # minimum size of a destruction step (dB, building vs. surroundings)
+  rebuilt_min_shift_db: 5.0   # final level must be this much above the post-event level to count as rebuilt
+  rebuilt_frac: 0.6           # rebuilt month = when the smoothed curve stays above ref + frac * (final - ref)
+  stable_months: 6            # length of the final window checked for stability
+  stable_mad_db: 1.5          # max median absolute deviation of that window
+  activity_db: 3.0            # minimum rise above the post-event level that counts as construction activity
+  activity_persist_months: 3  # consecutive months above that level
+  full_shift_db: 8.0          # scale of the progress index when the building is not yet rebuilt
+  min_std_db: 1.0             # floor for per-pixel baseline std (z-scores)
+  z_damage: -2.0              # pixel counts as damaged below this z-score
+  min_footprint_pixels: 20    # fewer pixels -> low confidence
+  min_coverage: 0.6           # share of months with radar data; less -> low confidence
+  no_activity_cap_days: 90    # risk score saturates after this many days without activity

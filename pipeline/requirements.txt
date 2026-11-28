@@ -1,0 +1,11 @@
+# Python 3.12 (pandas segfaults on 3.15 as of Nov 2026)
+numpy
+pandas
+xarray
+netCDF4
+pyyaml
+python-dotenv
+openeo
+shapely
+geopandas
+pytest
