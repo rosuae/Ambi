@@ -77,7 +77,7 @@ def osm_ways_footprint(way_ids: list[int], width_m: float, gap_m: float = 0) -> 
         parts.append(Polygon(coords) if coords[0] == coords[-1] else LineString(coords))
         time.sleep(1)  # OSM API usage policy
     props = {"source": "osm", "osm_ways": way_ids, "gap_closed_m": gap_m or None}
-    if any(isinstance(p, LineString) for p in parts):
+    if gap_m or any(isinstance(p, LineString) for p in parts):  # lines and gap spans use width_m
         props["width_m"] = width_m
     return merge_parts(parts, width_m, gap_m), {k: v for k, v in props.items() if v is not None}
 
@@ -89,8 +89,14 @@ def merge_parts(parts_ll: list, width_m: float, gap_m: float = 0) -> Polygon:
     back = Transformer.from_crs(local, "EPSG:4326", always_xy=True).transform
     shapes = [transform(fwd, g) for g in parts_ll]
     merged = unary_union([g if isinstance(g, Polygon) else g.buffer(width_m / 2, cap_style="flat") for g in shapes])
-    if gap_m:  # morphological closing: bridges gaps up to gap_m, keeps the deck width elsewhere
-        merged = merged.buffer(gap_m / 2, join_style="mitre").buffer(-gap_m / 2, join_style="mitre")
+    while gap_m and not isinstance(merged, Polygon):  # span the gap between the two closest parts
+        geoms = list(merged.geoms)
+        d, a, b = min((geoms[i].distance(geoms[j]), i, j) for i in range(len(geoms)) for j in range(i + 1, len(geoms)))
+        if d > gap_m:
+            break
+        reach = d + width_m  # the facing ends of both parts, about one deck width deep
+        ends = geoms[a].intersection(geoms[b].buffer(reach)), geoms[b].intersection(geoms[a].buffer(reach))
+        merged = unary_union([merged, unary_union(ends).convex_hull])
     if not isinstance(merged, Polygon):
         raise ValueError(f"parts do not touch ({merged.geom_type}); raise --gap")
     return transform(back, Polygon(merged.exterior))  # holes between carriageways are deck, not ground
