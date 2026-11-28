@@ -10,6 +10,7 @@ import pandas as pd
 
 from .cdse import chip_path, s2_path
 from .chips import load_chip, masks
+from .clarity import clarity, optical_clarity, radar_clarity
 from .classify import build_project, classify_orbits, expected_progress, monthly_index
 from .config import PIPELINE_DIR, Config
 from .export import grid_json, project_feature, series_json, write_all
@@ -17,7 +18,7 @@ from .features import contrast_series, damage_extent, pixel_zscores
 from .footprints import load_footprint
 from .mock import _category
 from .models import ProjectMeta
-from .s2_scenes import build_timeline
+from .s2_scenes import build_timeline, load_s2
 
 
 def clean_id(pid: str) -> str:
@@ -125,12 +126,16 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         z = pixel_zscores(chip, c.baseline, cfg.thresholds.min_std_db)
         if c.destroyed and project.damage:
             project.damage.extent_share = damage_extent(z, inside, c.destroyed.month, cfg.thresholds.z_damage)
-        features.append(project_feature(project, poly))
+        feature = project_feature(project, poly)
+        radar, m = radar_clarity(contrasts, project.key_stages, 2 * cfg.thresholds.step_window_months)
+        optical = optical_clarity(load_s2(pid), poly, m) if s2_path(pid).exists() else 0.0
+        feature["properties"]["clarity"] = clarity(radar, optical)
+        features.append(feature)
         series.append(series_json(meta.id, c, contrasts, None, monthly_index(overall, c, cfg.thresholds)))
         grids.append(grid_json(meta.id, main, z, crs, inside, ring))
         done.append((pid, meta.id, poly))
         states[pid] = (meta, project.state, "destroyed" in project.key_stages)
-        print(f"{meta.id:24} {project.state:12} stages {project.key_stages}")
+        print(f"{meta.id:24} {project.state:12} clarity {feature['properties']['clarity']} stages {project.key_stages}")
 
     def timelines(out):
         for pid, cid, poly in done:

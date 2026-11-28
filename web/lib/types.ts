@@ -149,6 +149,8 @@ export type RegistryEntry = {
   observedProgress: number;         // Project.observedProgress (0 | 0.5 | 1)
   daysNoActivity: number;           // Project.daysNoActivity
   confidenceReason: string | null;  // Project.confidenceReason or null
+  /** 0..1 how clearly the satellites show the key change (pipeline/README.md "Clarity score"). */
+  clarity?: { radar: number; optical: number; overall: number };
   assets: RegistryAssets;
 };
 
