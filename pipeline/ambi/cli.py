@@ -4,6 +4,7 @@
   python -m ambi.cli footprint --id kh-001 --lat 49.99 --lon 36.23   # OSM footprint (or draw data/footprints/kh-001.geojson)
   python -m ambi.cli chips --id kh-001 [--orbit asc|desc|both]       # download monthly S1 chips (batch job, cached)
   python -m ambi.cli analyze --id kh-001                    # contrast curves, key stages, plot -> cache/plots/kh-001.png
+  python -m ambi.cli radar-composite [ids...]               # R/G/B = before/destroyed/now PNG -> web/public/data/radar/
 """
 from __future__ import annotations
 
@@ -77,6 +78,40 @@ def cmd_s2(args, cfg):
         poly, _ = load_footprint(pid)
         print(f"[{pid}] Sentinel-2 batch job (a few minutes)...", flush=True)
         print(f"[{pid}] saved {download_s2(con, pid, poly, cfg, force=args.force)}", flush=True)
+
+
+def cmd_radar_composite(args, cfg):
+    from .cdse import CACHE_S1, chip_path
+    from .chips import load_chip
+    from .export import WEB_DATA
+    from .radar_composite import write_composite
+    from .real import clean_id
+
+    out = WEB_DATA / "radar"
+    stages = {f["properties"]["id"]: f["properties"].get("keyStages") or {}
+              for f in json.loads((WEB_DATA / "projects.geojson").read_text())["features"]}
+    chips = {clean_id(pid): pid for pid in sorted({p.stem.rsplit("_", 1)[0] for p in CACHE_S1.glob("*.nc")})}
+    for wid, pid in chips.items():
+        if wid not in stages:
+            print(f"skip {pid}: not in projects.geojson")
+    for f in out.glob("*_composite.*"):
+        if f.name.split("_composite.")[0] not in stages:
+            print(f"remove stale {f.name}")
+            f.unlink()
+    for wid, st in stages.items():
+        if args.ids and wid not in args.ids and chips.get(wid) not in args.ids:
+            continue
+        pid = chips.get(wid)
+        orbit = next((o for o in ("asc", "desc") if pid and chip_path(pid, o).exists()), None)
+        if not orbit:
+            print(f"skip {wid}: no chip")
+            continue
+        db, crs = load_chip(chip_path(pid, orbit))
+        db = db.load()
+        db.close()
+        meta = write_composite(wid, db, crs, st, out)
+        if meta:
+            print(f"{wid} [{orbit}] {meta['g_stage']} {meta['windows']}")
 
 
 def cmd_analyze(args, cfg):
@@ -254,6 +289,8 @@ def main():
     pr.add_argument("ids", nargs="+")
     er = sub.add_parser("export-real", help="export rows of data/projects.csv (all if no ids)")
     er.add_argument("ids", nargs="*")
+    rc = sub.add_parser("radar-composite", help="R/G/B = before/destroyed/now VV PNG per building in projects.geojson")
+    rc.add_argument("ids", nargs="*", help="limit to these ids (default: every building with a cached chip)")
     me = sub.add_parser("mock-export")
     me.add_argument("--n", type=int, default=5)
     args = p.parse_args()
@@ -261,7 +298,8 @@ def main():
     {"check": cmd_check, "footprint": cmd_footprint, "chips": cmd_chips, "analyze": cmd_analyze,
      "dream-scan": cmd_dream_scan, "locate": cmd_locate,
      "mock-export": cmd_mock_export, "s2": cmd_s2,
-     "export-real": cmd_export_real, "projects": cmd_projects}[args.cmd](args, cfg)
+     "export-real": cmd_export_real, "projects": cmd_projects,
+     "radar-composite": cmd_radar_composite}[args.cmd](args, cfg)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,53 @@
+{
+ "id": "dream-300925-FB6F5678",
+ "months": {
+  "r": "2022-01",
+  "g": "2025-10",
+  "b": "2026-10"
+ },
+ "windows": {
+  "r": [
+   "2021-11",
+   "2022-01"
+  ],
+  "g": [
+   "2025-10",
+   "2025-12"
+  ],
+  "b": [
+   "2026-08",
+   "2026-10"
+  ]
+ },
+ "g_stage": "destroyed",
+ "boundsLonLat": [
+  [
+   36.351868,
+   50.041911
+  ],
+  [
+   36.354757,
+   50.043771
+  ]
+ ],
+ "cornersLonLat": [
+  [
+   36.351868,
+   50.043707
+  ],
+  [
+   36.354658,
+   50.043771
+  ],
+  [
+   36.354757,
+   50.041974
+  ],
+  [
+   36.351967,
+   50.041911
+  ]
+ ],
+ "warnings": [],
+ "note": "Sentinel-1 VV radar, 3-month medians, one brightness scale for all three dates. Red = before, green = the destruction month, blue = now. Grey = similar signal at all three dates; dark = weak signal throughout. Red tint = signal present before, weaker later; yellow tint = present before and at the destruction month, weaker now; cyan tint = appeared by the destruction month and still there; blue tint = stronger now than at both earlier dates; magenta tint = present before and now, weaker at the destruction month (consistent with rebuilt). Tints are radar changes, not a verdict."
+}
