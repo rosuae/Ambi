@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import ProjectCard from "@/components/ProjectCard";
 import StageSlider from "@/components/StageSlider";
 import { useData } from "@/lib/data";
 import { STAGE_COLOR, STAGE_LABEL } from "@/lib/format";
@@ -12,11 +13,18 @@ import type { RegistryEntry, Stage } from "@/lib/types";
 const ProjectMap = dynamic(() => import("@/components/ProjectMap"), { ssr: false });
 
 /** City map with a 2D/3D switch; in 3D buildings rise and recolour by stage as the month slider moves. */
-export default function CityMap({ projects }: { projects: RegistryEntry[] }) {
+type Props = {
+  projects: RegistryEntry[]; // list order: the first one with a destruction sets the opening month
+  is3d: boolean;
+  onMode: (is3d: boolean) => void;
+  selected: string | null; // 3D only: the building the camera flies to and the card shows
+  onSelect: (id: string | null) => void;
+};
+
+export default function CityMap({ projects, is3d, onMode, selected, onSelect }: Props) {
   // Polygons are optional: if the file fails or lacks an id, the map still draws dots from the index.
   const { data: footprints, error: fpError } = useData(getFootprints);
   const missing = footprints ? projects.filter((p) => !footprints.features.some((f) => f.properties.id === p.id)).length : 0;
-  const [is3d, setIs3d] = useState(false);
   const [pickedCity, setCity] = useState<string | null>(null);
   const [wanted, setWanted] = useState(false); // series load lazily, on the first switch to 3D
   const [mi, setMi] = useState<number | null>(null);
@@ -26,15 +34,12 @@ export default function CityMap({ projects }: { projects: RegistryEntry[] }) {
   );
 
   // Height per project per month, computed once per series load, not on every slider tick.
-  const { months, curves, initial } = useMemo(() => {
+  const { months, curves } = useMemo(() => {
     const months = [...new Set(series?.flatMap((s) => s?.monthlyIndex.map((p) => p.month) ?? []))].sort();
     const curves = projects.map((p, i) =>
       heightCurve(p.keyStages, series?.[i]?.monthlyIndex ?? [], months, p.extentShare ?? undefined).map((f) => f * (p.heightM ?? FALLBACK_HEIGHT_M)),
     );
-    // Open on the most dramatic month: just after the earliest detected destruction, else the latest month.
-    const hit = projects.map((p) => p.keyStages.destroyed).filter(Boolean).sort()[0];
-    const first = hit ? months.findIndex((m) => m > hit!) : -1;
-    return { months, curves, initial: first >= 0 ? first : months.length - 1 };
+    return { months, curves };
   }, [projects, series]);
 
   // 3D fits one city (the projects span several, so an all-cities fit makes buildings invisible).
@@ -49,8 +54,19 @@ export default function CityMap({ projects }: { projects: RegistryEntry[] }) {
     const story = (c: string) => byCity.get(c)!.some((p) => p.keyStages.destroyed && (p.keyStages.construction || p.keyStages.rebuilt));
     return { cities, defaultCity: compact.find(story) ?? compact[0] };
   }, [projects]);
+  const sel = projects.find((p) => p.id === selected) ?? null;
+  // A building picked in another city takes the 3D view (and the city tabs) there.
+  useEffect(() => {
+    if (sel) setCity(sel.city);
+    setMi(null); // reopen the slider on this building's month
+  }, [sel]);
   const city = pickedCity ?? defaultCity;
   const focus = useMemo(() => projects.filter((p) => p.city === city).map((p) => p.id), [projects, city]);
+
+  // Open on the month after the selected (else the city's first) project's destruction, else the latest month.
+  const hit = (sel ?? projects.find((p) => p.city === city && p.keyStages.destroyed))?.keyStages.destroyed;
+  const after = hit ? months.findIndex((m) => m > hit) : -1;
+  const initial = after >= 0 ? after : months.length - 1;
 
   const idx = Math.min(mi ?? initial, months.length - 1);
   const month = months[idx];
@@ -64,18 +80,21 @@ export default function CityMap({ projects }: { projects: RegistryEntry[] }) {
 
   return (
     <>
-      {(footprints !== undefined || fpError) && <ProjectMap projects={projects} footprints={footprints ?? null} focus={focus} extrude={extrude} />}
-      {(fpError || missing > 0) && (
-        <p className="absolute left-3 top-3 rounded-md border border-border bg-panel px-3 py-1.5 text-xs text-muted">
-          {fpError ? "Building outlines unavailable: showing points only." : `${missing} of ${projects.length} buildings have no outline yet.`}
-        </p>
-      )}
+      {(footprints !== undefined || fpError) && <ProjectMap projects={projects} footprints={footprints ?? null} focus={focus} extrude={extrude} selected={sel?.id ?? null} onSelect={onSelect} />}
+      <div className="absolute left-3 top-3 space-y-2">
+        {(fpError || missing > 0) && (
+          <p className="rounded-md border border-border bg-panel px-3 py-1.5 text-xs text-muted">
+            {fpError ? "Building outlines unavailable: showing points only." : `${missing} of ${projects.length} buildings have no outline yet.`}
+          </p>
+        )}
+        {is3d && sel && <ProjectCard project={sel} onClose={() => onSelect(null)} />}
+      </div>
       {is3d && cities.length > 1 && (
         <div className="absolute right-3 top-14 flex overflow-hidden rounded-md border border-border bg-panel text-sm">
           {cities.map((c) => (
             <button
               key={c}
-              onClick={() => setCity(c)}
+              onClick={() => (setCity(c), onSelect(null), setMi(null))}
               aria-pressed={city === c}
               className={`px-3 py-1.5 ${city === c ? "bg-white/15 text-white" : "text-muted hover:text-foreground"}`}
             >
@@ -89,7 +108,7 @@ export default function CityMap({ projects }: { projects: RegistryEntry[] }) {
           <button
             key={String(v)}
             onClick={() => {
-              setIs3d(v);
+              onMode(v);
               if (v) setWanted(true);
             }}
             aria-pressed={is3d === v}
@@ -116,7 +135,7 @@ export default function CityMap({ projects }: { projects: RegistryEntry[] }) {
                 ))}
                 <li className="ml-auto">Height follows detected stages, smoothed; no collapse is drawn unless destruction was detected</li>
               </ul>
-              <StageSlider months={months} value={idx} onChange={setMi} stages={{}} />
+              <StageSlider months={months} value={idx} onChange={setMi} stages={sel?.keyStages ?? {}} />
             </>
           )}
         </div>

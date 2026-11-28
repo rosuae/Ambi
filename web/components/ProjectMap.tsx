@@ -12,14 +12,21 @@ import type { RegistryEntry } from "@/lib/types";
 export type Extrude = Record<string, { h: number; color: string }> | null;
 
 /** focus: ids the 3D view fits to (one city), so buildings are big enough to see. */
-type Props = { projects: RegistryEntry[]; footprints: Footprints | null; focus: string[]; extrude?: Extrude };
+/** selected/onSelect: 3D only; a map click selects (the parent shows a card), in 2D it opens the case file. */
+type Props = {
+  projects: RegistryEntry[]; footprints: Footprints | null; focus: string[]; extrude?: Extrude;
+  selected?: string | null; onSelect?: (id: string) => void;
+};
 
 /** Dots and colours come from the registry index; `footprints` (optional) only adds polygons. */
-export default function ProjectMap({ projects, footprints, focus, extrude = null }: Props) {
+export default function ProjectMap({ projects, footprints, focus, extrude = null, selected = null, onSelect }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const extrudeRef = useRef<Extrude>(extrude);
   const focusRef = useRef(focus);
+  const selectedRef = useRef(selected);
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
   const saved = useRef<Saved>({}).current; // pre-3D camera, restored on exit
   const router = useRouter();
 
@@ -54,7 +61,9 @@ export default function ProjectMap({ projects, footprints, focus, extrude = null
       for (const layer of ["fill", "extrude", "dots"]) {
         map.on("click", layer, (e) => {
           const id = e.features?.[0]?.properties?.id;
-          if (id) router.push(`/project/${id}`);
+          if (!id) return;
+          if (extrudeRef.current && onSelectRef.current) onSelectRef.current(String(id));
+          else router.push(`/project/${id}`);
         });
         map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
         map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
@@ -80,8 +89,19 @@ export default function ProjectMap({ projects, footprints, focus, extrude = null
 
   useEffect(() => {
     focusRef.current = focus;
+    // A selection that moved the focus to its city is framed by the fly below, not by a city fit.
+    if (selectedRef.current && focus.includes(selectedRef.current)) return;
     if (mapRef.current && extrudeRef.current) fit3d(mapRef.current, projects, footprints, focus);
   }, [focus, projects, footprints]);
+
+  // Declared after the focus effect so the fly wins when both run in one commit.
+  useEffect(() => {
+    selectedRef.current = selected;
+    const p = projects.find((q) => q.id === selected);
+    if (p && mapRef.current && extrudeRef.current) {
+      mapRef.current.flyTo({ center: [p.lon, p.lat], zoom: 17.5, pitch: 60, duration: 1600 });
+    }
+  }, [selected, projects]);
 
   return <div ref={ref} className="h-full w-full" />;
 }
