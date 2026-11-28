@@ -3,7 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { BASE_STYLE, maplibregl } from "@/lib/maplibre";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { STATE_COLOR } from "@/lib/format";
 import type { Footprints } from "@/lib/registry";
 import type { RegistryEntry } from "@/lib/types";
@@ -12,22 +12,21 @@ import type { RegistryEntry } from "@/lib/types";
 export type Extrude = Record<string, { h: number; color: string }> | null;
 
 /** focus: ids the 3D view fits to (one city), so buildings are big enough to see. */
-/** selected/onSelect: 3D only; a map click selects (the parent shows a card), in 2D it opens the case file. */
+/** is3d drives camera and clicks (extrude may still be loading). In 3D a map click selects (the parent
+ *  shows a card) and the camera flies to `selected`, else fits `focus`; in 2D a click opens the case file. */
 type Props = {
   projects: RegistryEntry[]; footprints: Footprints | null; focus: string[]; extrude?: Extrude;
-  selected?: string | null; onSelect?: (id: string) => void;
+  is3d?: boolean; selected?: string | null; onSelect?: (id: string) => void;
 };
 
 /** Dots and colours come from the registry index; `footprints` (optional) only adds polygons. */
-export default function ProjectMap({ projects, footprints, focus, extrude = null, selected = null, onSelect }: Props) {
+export default function ProjectMap({ projects, footprints, focus, extrude = null, is3d = false, selected = null, onSelect }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const extrudeRef = useRef<Extrude>(extrude);
-  const focusRef = useRef(focus);
-  const selectedRef = useRef(selected);
-  const onSelectRef = useRef(onSelect);
-  onSelectRef.current = onSelect;
-  const saved = useRef<Saved>({}).current; // pre-3D camera, restored on exit
+  const clickRef = useRef({ is3d, onSelect });
+  const [ready, setReady] = useState<maplibregl.Map | null>(null);
+  const cam = useRef<Cam>({}).current;
   const router = useRouter();
 
   useEffect(() => {
@@ -62,7 +61,8 @@ export default function ProjectMap({ projects, footprints, focus, extrude = null
         map.on("click", layer, (e) => {
           const id = e.features?.[0]?.properties?.id;
           if (!id) return;
-          if (extrudeRef.current && onSelectRef.current) onSelectRef.current(String(id));
+          const { is3d, onSelect } = clickRef.current;
+          if (is3d && onSelect) onSelect(String(id));
           else router.push(`/project/${id}`);
         });
         map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
@@ -72,41 +72,48 @@ export default function ProjectMap({ projects, footprints, focus, extrude = null
       const bounds = boundsOf(projects);
       if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 80, maxZoom: 14, duration: 0 });
       mapRef.current = map;
-      apply(map, projects, footprints, focusRef.current, extrudeRef.current, extrudeRef.current !== null, saved);
+      apply(map, projects, footprints, extrudeRef.current);
+      setReady(map);
     });
 
     return () => {
       mapRef.current = null;
+      setReady(null);
       map.remove();
     };
-  }, [projects, footprints, router, saved]);
+  }, [projects, footprints, router]);
 
   useEffect(() => {
-    const modeChanged = (extrudeRef.current === null) !== (extrude === null);
+    clickRef.current = { is3d, onSelect };
+  }, [is3d, onSelect]);
+
+  useEffect(() => {
     extrudeRef.current = extrude;
-    if (mapRef.current) apply(mapRef.current, projects, footprints, focusRef.current, extrude, modeChanged, saved);
-  }, [extrude, projects, footprints, saved]);
+    if (mapRef.current) apply(mapRef.current, projects, footprints, extrude);
+  }, [extrude, projects, footprints]);
 
+  // The one place the camera moves: a selected building beats the city fit; closing the card keeps
+  // the view; leaving 3D restores the 2D camera.
   useEffect(() => {
-    focusRef.current = focus;
-    // A selection that moved the focus to its city is framed by the fly below, not by a city fit.
-    if (selectedRef.current && focus.includes(selectedRef.current)) return;
-    if (mapRef.current && extrudeRef.current) fit3d(mapRef.current, projects, footprints, focus);
-  }, [focus, projects, footprints]);
-
-  // Declared after the focus effect so the fly wins when both run in one commit.
-  useEffect(() => {
-    selectedRef.current = selected;
-    const p = projects.find((q) => q.id === selected);
-    if (p && mapRef.current && extrudeRef.current) {
-      mapRef.current.flyTo({ center: [p.lon, p.lat], zoom: 17.5, pitch: 60, duration: 1600 });
+    const map = ready;
+    if (!map) return;
+    if (!is3d) {
+      if (cam.saved) map.easeTo(cam.saved);
+      cam.saved = cam.framed = undefined;
+      return;
     }
-  }, [selected, projects]);
+    cam.saved ??= { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+    const p = projects.find((q) => q.id === selected);
+    if (p) map.flyTo({ center: [p.lon, p.lat], zoom: 17.5, pitch: 60, duration: 1600 });
+    else if (cam.framed !== focus) fit3d(map, projects, footprints, focus);
+    cam.framed = focus; // focus is memoised by the parent: same array = same city
+  }, [ready, is3d, selected, focus, projects, footprints, cam]);
 
   return <div ref={ref} className="h-full w-full" />;
 }
 
-type Saved = { camera?: maplibregl.CameraOptions };
+/** saved: the 2D camera to restore on leaving 3D; framed: the focus the 3D view last fitted. */
+type Cam = { saved?: maplibregl.CameraOptions; framed?: string[] };
 
 function boundsOf(projects: RegistryEntry[]) {
   const bounds = new maplibregl.LngLatBounds();
@@ -123,22 +130,14 @@ function fit3d(map: maplibregl.Map, projects: RegistryEntry[], footprints: Footp
   if (!bounds.isEmpty()) map.fitBounds(bounds, { pitch: 60, bearing: -20, padding: { top: 60, bottom: 180, left: 60, right: 60 }, maxZoom: 17 });
 }
 
-function apply(map: maplibregl.Map, projects: RegistryEntry[], footprints: Footprints | null, focus: string[], extrude: Extrude, modeChanged: boolean, saved: Saved) {
+function apply(map: maplibregl.Map, projects: RegistryEntry[], footprints: Footprints | null, extrude: Extrude) {
   for (const p of projects) {
     const target = { source: "projects", id: p.id };
     const e = extrude?.[p.id];
     if (e) map.setFeatureState(target, e);
     else map.removeFeatureState(target);
   }
-  if (!modeChanged) return;
   map.setLayoutProperty("extrude", "visibility", extrude ? "visible" : "none");
-  // Dots would hide the buildings in 3D; fit the footprints tilted instead, so they are big enough.
-  // Without footprints there is nothing to extrude: keep the dots.
+  // Dots would hide the buildings in 3D. Without footprints there is nothing to extrude: keep the dots.
   for (const l of footprints ? ["fill", "dots"] : ["fill"]) map.setLayoutProperty(l, "visibility", extrude ? "none" : "visible");
-  if (!extrude) {
-    if (saved.camera) map.easeTo(saved.camera);
-    return;
-  }
-  saved.camera = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
-  fit3d(map, projects, footprints, focus);
 }

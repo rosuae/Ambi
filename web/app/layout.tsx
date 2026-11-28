@@ -12,9 +12,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body className="flex h-screen flex-col antialiased">
         <header className="flex items-center gap-6 border-b border-border bg-panel px-5 py-3">
-          <Link href="/orbit" className="text-lg font-semibold tracking-tight">
+          {/* Plain link: /orbit is a static page in public/, not an App Router route. */}
+          <a href="/orbit" className="text-lg font-semibold tracking-tight">
             Ambi
-          </Link>
+          </a>
           <nav className="flex gap-4 text-sm text-muted">
             <Link href="/map" className="hover:text-foreground">Map</Link>
             <Link href="/queue" className="hover:text-foreground">Inspector queue</Link>
