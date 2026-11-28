@@ -47,6 +47,10 @@ def test_gradual_loss_then_construction_on_cleared_lot():
     c = classify_series(pd.Series(v, index=idx), cfg.event_date, cfg.baseline_months, cfg.thresholds)
     assert str(c.destroyed.month) == "2022-03"
     assert str(c.construction) == "2025-10"
+    from ambi.classify import monthly_index
+
+    idx_by_month = {r["month"]: r["index"] for r in monthly_index(pd.Series(v, index=idx), c, cfg.thresholds)}
+    assert idx_by_month["2023-01"] == 0.0  # ruin before the cleared-lot low is not progress
 
 
 def test_orbits_moving_in_opposite_directions_keep_the_destruction():
@@ -66,3 +70,53 @@ def test_orbits_moving_in_opposite_directions_keep_the_destruction():
     meta = ProjectMeta("x", "manual", "X", "UA", "Kyiv", "housing", 0.0, 0.0, None, None, "-")
     project, c, _ = build_project(meta, {"asc": asc, "desc": desc}, 30, cfg, date(2026, 11, 1))
     assert project.key_stages.get("destroyed") == "2022-03"
+
+
+def _cfg_idx():
+    import pandas as pd
+
+    from ambi.config import load_config
+
+    return load_config("ukraine"), pd.period_range("2020-01", "2026-10", freq="M")
+
+
+def test_undamaged_building_with_a_dip_is_not_construction():
+    import numpy as np
+    import pandas as pd
+
+    from ambi.classify import classify_series
+
+    cfg, idx = _cfg_idx()
+    v = np.random.default_rng(1).normal(0, 0.3, len(idx))
+    slow = (idx >= pd.Period("2023-01", "M")) & (idx < pd.Period("2026-01", "M"))
+    v[slow] -= 3.6 * np.sin(np.linspace(0, np.pi, slow.sum()))  # slow drift down and back up, no step
+    c = classify_series(pd.Series(v, index=idx), cfg.event_date, cfg.baseline_months, cfg.thresholds)
+    assert c.destroyed is None and c.state == "none"
+
+
+def test_split_orbits_destruction_on_one_construction_on_other():
+    import numpy as np
+    import pandas as pd
+
+    from ambi.classify import build_project, classify_orbits
+
+    cfg, idx = _cfg_idx()
+    rng = np.random.default_rng(2)
+    asc = np.where(idx < pd.Period("2022-03", "M"), 5.0, 0.0) + rng.normal(0, 0.2, len(idx))
+    desc = np.where(idx < pd.Period("2025-10", "M"), 0.0, 4.0) + rng.normal(0, 0.2, len(idx))
+    desc[idx >= pd.Period("2026-04", "M")] += np.linspace(0, 3, (idx >= pd.Period("2026-04", "M")).sum())  # still rising
+    contrasts = {"asc": pd.Series(asc, index=idx), "desc": pd.Series(desc, index=idx)}
+    c, _, per_orbit, main, helpers = classify_orbits(contrasts, cfg)
+    assert main == "asc" and helpers == ["desc"]
+    assert str(c.destroyed.month) == "2022-03" and str(c.construction) == "2025-10"
+    assert c.last_activity == per_orbit["desc"].last_activity
+    meta = ProjectMeta("x", "manual", "X", "UA", "Kyiv", "housing", 0.0, 0.0, None, None, "-")
+    project, _, _ = build_project(meta, contrasts, 30, cfg, date(2026, 11, 1))
+    assert [e.result for e in project.evidence] == ["confirms", "confirms"]
+
+
+def test_payments_without_id_are_not_collapsed():
+    entry = {"period": {"endDate": "2025-05"}, "measures": {"paid": 10}}
+    contract = {"implementation": {"financialProgress": {"breakdown": [entry, dict(entry)]}}}
+    raw = {"cdu_response": {"contractingProcesses": [{"summary": {"contracts": [contract]}}]}}
+    assert dream_payments(raw) == (20.0, "2025-05")

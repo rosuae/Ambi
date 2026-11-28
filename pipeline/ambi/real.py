@@ -10,7 +10,7 @@ import pandas as pd
 
 from .cdse import chip_path, s2_path
 from .chips import load_chip, masks
-from .classify import build_project, combine_orbits, expected_progress, monthly_index, to_monthly
+from .classify import build_project, classify_orbits, expected_progress, monthly_index
 from .config import PIPELINE_DIR, Config
 from .export import grid_json, project_feature, series_json, write_all
 from .features import contrast_series, damage_extent, pixel_zscores
@@ -30,17 +30,20 @@ def _dream_raw(row: dict) -> dict:
 
 
 def dream_payments(raw: dict) -> tuple[float, str | None]:
-    """Sum of `paid` over contract financial-progress entries (deduped by entry id) and the last paid month."""
+    """Sum of `paid` over contract financial-progress entries and the last paid month. The same entry is
+    repeated under several contracts: dedupe on (id, period, paid); entries without an id are all counted."""
     seen, total, last = set(), 0.0, None
     for cp in raw.get("cdu_response", {}).get("contractingProcesses", []):
         for c in (cp.get("summary") or {}).get("contracts", []):
             for b in ((c.get("implementation") or {}).get("financialProgress") or {}).get("breakdown", []):
                 paid = (b.get("measures") or {}).get("paid")
-                if paid is None or b.get("id") in seen:
-                    continue
-                seen.add(b.get("id"))
-                total += float(paid)
                 month = (b.get("period") or {}).get("endDate")
+                key = (b.get("id"), month, paid)
+                if paid is None or key in seen:
+                    continue
+                if b.get("id") is not None:
+                    seen.add(key)
+                total += float(paid)
                 last = max(last or month, month) if month else last
     return round(total, 2), last
 
@@ -115,11 +118,10 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
             print(f"{pid}: no radar chips, skipped")
             continue
         meta = metas[pid]
-        any_inside = next(iter(chips.values()))[2]
-        project, c, overall = build_project(meta, contrasts, int(any_inside.sum()), cfg, snapshot)
-        # heatmap + damage extent from the orbit the verdict came from (asc when the orbits were averaged)
-        main = next((o for o in chips if to_monthly(contrasts[o]).equals(overall)), "asc" if "asc" in chips else "desc")
+        # pixels, heatmap and damage extent from the orbit the verdict came from (asc when orbits were averaged)
+        main = classify_orbits(contrasts, cfg)[3] or ("asc" if "asc" in chips else "desc")
         chip, crs, inside, ring = chips[main]
+        project, c, overall = build_project(meta, contrasts, int(inside.sum()), cfg, snapshot)
         z = pixel_zscores(chip, c.baseline, cfg.thresholds.min_std_db)
         if c.destroyed and project.damage:
             project.damage.extent_share = damage_extent(z, inside, c.destroyed.month, cfg.thresholds.z_damage)
@@ -132,8 +134,10 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
 
     out = write_all(features, series, grids, {
         "mock": False,
-        "note": "Real data: DREAM projects plus reference buildings from public reporting, OSM footprints, Copernicus Sentinel-1 (monthly) and Sentinel-2. "
-                "Budgets in UAH; payments from DREAM contract records where published, else assumed on schedule for approved projects and 0 for not-yet-approved ones. "
+        "note": "Real data. Projects: " + "; ".join(dict.fromkeys(m.source for m, *_ in states.values())) + ". "
+                "OSM footprints, Copernicus Sentinel-1 (monthly) and Sentinel-2. Payments from the register's "
+                "contract records where published, else assumed on schedule for approved projects and 0 for "
+                "not-yet-approved ones (see each project's paidNote). "
                 + validation_note(states),
         "snapshotDate": snapshot.isoformat(),
         "context": {"name": cfg.context, "eventDate": cfg.event_date.isoformat(), "baselineMonths": cfg.baseline_months},
@@ -167,11 +171,14 @@ def validation(states: dict) -> dict:
 
 def validation_note(states: dict) -> str:
     v = validation(states)
-    scan = json.loads((PIPELINE_DIR / "data" / "dream_kharkiv.json").read_text())
-    done = sum(r["status"] in FINISHED for r in scan)
     s = (f"Validation: {v['finished']} of {len(states)} exported projects are declared finished in the register "
-         f"({v['confirmed']} confirmed by satellite); in the whole DREAM Kharkiv-oblast scan {done} of {len(scan)} "
-         "records are 'complete' (internal.status is an approval stage, not construction progress).")
+         f"({v['confirmed']} confirmed by satellite).")
+    scan_path = PIPELINE_DIR / "data" / "dream_kharkiv.json"
+    if scan_path.exists():
+        scan = json.loads(scan_path.read_text())
+        done = sum(r["status"] in FINISHED for r in scan)
+        s += (f" In the whole DREAM Kharkiv-oblast scan {done} of {len(scan)} records are 'complete' (DREAM's "
+              "status is an approval stage, not construction progress).")
     if "knownDestroyed" in v:
         s += (f" Destruction check: Sentinel-1 dates a destruction for {v['knownDestroyedConfirmed']} of "
               f"{v['knownDestroyed']} buildings known (public reporting) to have been destroyed.")

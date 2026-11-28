@@ -43,7 +43,7 @@ export default function QueuePage() {
                 {p.budgetEur ? pct(p.paidEur / p.budgetEur) : "—"}
                 <span className="block text-xs text-muted">{money(p.paidEur, p.currency)}</span>
               </td>
-              <td className="py-3 pr-3 text-right">{pct(p.expectedProgress)}</td>
+              <td className="py-3 pr-3 text-right">{p.plannedStart ? pct(p.expectedProgress) : "—"}</td>
               <td className="py-3 pr-3 text-right">{p.daysNoActivity}</td>
               <td className="py-3 text-right font-semibold">{p.riskScore.toFixed(2)}</td>
             </tr>

@@ -96,7 +96,7 @@ export default function ProjectPage() {
             <dl className="grid grid-cols-2 gap-4">
               <div><dt className="text-muted">Budget</dt><dd className="text-base">{money(p.budgetEur, p.currency)}</dd></div>
               <div><dt className="text-muted">Paid</dt><dd className="text-base">{money(p.paidEur, p.currency)}</dd>{p.paidNote && <dd className="text-xs text-muted">{p.paidNote}</dd>}</div>
-              <div><dt className="text-muted">Plan says</dt><dd className="text-base">{pct(p.expectedProgress)}</dd></div>
+              <div><dt className="text-muted">Plan says</dt><dd className="text-base">{p.plannedStart ? pct(p.expectedProgress) : "—"}</dd></div>
               <div><dt className="text-muted">Satellite sees</dt><dd className="text-base">{pct(p.observedProgress)}</dd></div>
               <div><dt className="text-muted">Days w/o activity</dt><dd className="text-base">{p.state === "stabilised" ? "—" : p.daysNoActivity}</dd></div>
               <div><dt className="text-muted">Confidence</dt><dd className="text-base">{p.confidence}</dd></div>

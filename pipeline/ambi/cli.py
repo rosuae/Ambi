@@ -100,7 +100,7 @@ def cmd_analyze(args, cfg):
     if not contrasts:
         print("No chips yet: run `chips` first.")
         return
-    c, overall, _ = classify_orbits(contrasts, cfg)
+    c, overall, *_ = classify_orbits(contrasts, cfg)
     print(f"baseline {c.baseline[0]}..{c.baseline[1]}  median {c.baseline_median:.1f} dB  std {c.baseline_std:.1f}")
     print(f"destroyed:    {c.destroyed.month if c.destroyed else '-'}"
           f"{f'  ({c.destroyed.shift_db:+.1f} dB)' if c.destroyed else ''}")
