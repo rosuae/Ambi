@@ -1,0 +1,61 @@
+import numpy as np
+import pandas as pd
+import xarray as xr
+from pyproj import Transformer
+from shapely.geometry import box
+
+from ambi.clarity import clarity, optical_clarity, radar_clarity
+from ambi.s2_scenes import pick_frames
+
+IDX = pd.period_range("2020-01", "2026-10", freq="M")
+STAGES = {"before": "2022-01", "destroyed": "2022-03"}
+
+
+def series(shift, seed, sd=0.5):
+    v = np.random.default_rng(seed).normal(0, sd, len(IDX)) + np.where(IDX >= pd.Period("2022-03", "M"), shift, 0)
+    return pd.Series(v, index=IDX)
+
+
+def test_radar_clear_step_in_both_orbits_beats_one_orbit_and_disagreement():
+    agree, m = radar_clarity({"asc": series(-6, 1), "desc": series(-6, 2)}, STAGES, 8)
+    disagree, _ = radar_clarity({"asc": series(-6, 1), "desc": series(6, 2)}, STAGES, 8)
+    weak_other, _ = radar_clarity({"asc": series(-6, 1), "desc": series(0.3, 2)}, STAGES, 8)
+    one, _ = radar_clarity({"asc": series(-6, 1)}, STAGES, 8)
+    assert agree > 0.9 and agree > one > disagree
+    assert one > weak_other  # a weak second orbit must not beat a missing one
+    assert str(m) == "2022-03"
+
+
+def test_radar_stable_noisy_building_scores_low_and_empty_series_do_not_crash():
+    score, _ = radar_clarity({"asc": series(0, 1, sd=2), "desc": series(0, 2, sd=2)}, {"before": "2022-01"}, 8)
+    assert score < 0.1
+    empty = pd.Series([np.nan] * 3, index=IDX[:3])
+    assert radar_clarity({"asc": empty}, STAGES, 8) == (0.0, None)
+    assert radar_clarity({}, STAGES, 8) == (0.0, None)
+
+
+# 20 x 20 px box (10 m) in UTM 36N, footprint = the 6 x 6 px centre; one frame a month, 2021-01..2023-12
+XS, YS = 300_005 + 10 * np.arange(20), 5_600_195 - 10 * np.arange(20)
+T = pd.date_range("2021-01-01", periods=36, freq="MS") + pd.Timedelta(days=9)
+_ll = Transformer.from_crs("EPSG:32636", "EPSG:4326", always_xy=True)
+FP = box(*_ll.transform(XS[7] - 5, YS[12] - 5), *_ll.transform(XS[12] + 5, YS[7] + 5))
+M = pd.Period("2022-07", "M")  # half-way through the series
+
+
+def roof_cube(change):
+    b = np.random.default_rng(0).normal(800, 20, (36, 20, 20))
+    b[np.ix_(np.asarray(T >= M.start_time), range(7, 13), range(7, 13))] += change
+    return xr.Dataset({k: (("time", "y", "x"), b) for k in ("B02", "B03", "B04")}
+                      | {"SCL": (("time", "y", "x"), np.full((36, 20, 20), 4)),
+                         "crs": ((), 0, {"epsg_code": "EPSG:32636"})},
+                      coords={"time": T, "x": XS, "y": YS})
+
+
+def test_optical_half_way_roof_loss_scores_high():
+    ds = roof_cube(-300)  # roof gone half-way through: the change must not count as noise
+    picks, _ = pick_frames(ds)
+    assert optical_clarity(ds, picks, FP, M) > 0.8
+    still = roof_cube(0)
+    assert optical_clarity(still, pick_frames(still)[0], FP, M) < 0.5
+    assert optical_clarity(ds, picks, FP, None) == 0.0
+    assert clarity(1.0, 0.0, M) == {"radar": 1.0, "optical": 0.0, "overall": 0.6, "month": "2022-07"}
