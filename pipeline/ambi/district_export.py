@@ -15,7 +15,6 @@ import pandas as pd
 import shapely
 import xarray as xr
 from pyproj import CRS, Transformer
-from scipy import ndimage
 from shapely.geometry import box, mapping
 from shapely.ops import transform
 
@@ -32,9 +31,7 @@ def confidence(loss_month: str, depth_z: float, fill: float, event: date) -> str
 
 
 def district_geojson(chip: xr.DataArray, crs: CRS, event: date, baseline_months: int = 12):
-    clusters, loss_idx, _, months = scan(chip, crs, event, baseline_months)
-    # same labelling as area.scan, so Cluster.id is the label of its pixels
-    labels, _ = ndimage.label(loss_idx >= 0, structure=np.ones((3, 3)))
+    clusters, _, _, months, labels = scan(chip, crs, event, baseline_months)
     xs, ys = chip["x"].values, chip["y"].values
     half = abs(float(xs[1] - xs[0])) / 2
     to_ll = Transformer.from_crs(crs, "EPSG:4326", always_xy=True).transform
@@ -56,13 +53,17 @@ def export(chip: xr.DataArray, crs: CRS, event: date, baseline_months: int, out_
     fc, months = district_geojson(chip, crs, event, baseline_months)
     to_ll = Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
     xs, ys = chip["x"].values, chip["y"].values
-    lon0, lat0 = to_ll.transform(xs.min(), ys.min())
-    lon1, lat1 = to_ll.transform(xs.max(), ys.max())
+    half = abs(float(xs[1] - xs[0])) / 2
+    # pixel-edge box: all four corners, since the UTM grid is rotated in lon/lat
+    lons, lats = to_ll.transform([xs.min() - half, xs.max() + half] * 2,
+                                 [ys.min() - half] * 2 + [ys.max() + half] * 2)
+    lon0, lon1, lat0, lat1 = min(lons), max(lons), min(lats), max(lats)
     props = [f["properties"] for f in fc["features"]]
     summary = {
         "name": name,
         "orbit": orbit,
-        "bbox": [round(v, 5) for v in (lon0, lat0, lon1, lat1)],
+        "bbox": [np.floor(lon0 * 1e5) / 1e5, np.floor(lat0 * 1e5) / 1e5,  # rounded outwards
+                 np.ceil(lon1 * 1e5) / 1e5, np.ceil(lat1 * 1e5) / 1e5],
         "months": [str(months[0]), str(months[-1])],
         "nMonths": len(months),
         "eventDate": event.isoformat(),

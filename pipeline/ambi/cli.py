@@ -174,6 +174,10 @@ def cmd_locate(args, cfg):
     print(f"\n{sum(1 for o in out if o['lat'])}/{len(out)} geocoded, {sum(o['footprint'] for o in out)} with footprint -> {path}")
 
 
+# file names of cached area chips are historical: name the place honestly here
+AREA_NAMES = {"saltivka_north": "North-east Kharkiv (Velyka Danylivka, mostly private houses)"}
+
+
 def cmd_district_export(args, cfg):
     from .cdse import CACHE_S1
     from .chips import load_chip
@@ -181,7 +185,8 @@ def cmd_district_export(args, cfg):
 
     chip, crs = load_chip(CACHE_S1 / f"area_{args.area}_{args.orbit}.nc")
     out = PIPELINE_DIR.parent / "web" / "public" / "data" / "district"
-    export(chip, crs, cfg.event_date, cfg.baseline_months, out, args.name, args.orbit)
+    name = args.name or AREA_NAMES.get(args.area, args.area)
+    export(chip, crs, cfg.event_date, cfg.baseline_months, out, name, args.orbit)
     print(f"district scan written to {out}")
 
 
@@ -257,8 +262,8 @@ def main():
     er.add_argument("ids", nargs="+")
     de = sub.add_parser("district-export")
     de.add_argument("--area", default="saltivka_north", help="cached chip cache/s1/area_<area>_<orbit>.nc")
-    de.add_argument("--orbit", default="asc")
-    de.add_argument("--name", default="North-east Kharkiv (Velyka Danylivka, mostly private houses)")
+    de.add_argument("--orbit", choices=["asc", "desc"], default="asc")
+    de.add_argument("--name", help="place name shown in the UI (default: known name for --area, else the area id)")
     me = sub.add_parser("mock-export")
     me.add_argument("--n", type=int, default=5)
     args = p.parse_args()
