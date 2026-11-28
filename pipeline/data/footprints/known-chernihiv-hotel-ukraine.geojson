@@ -1,0 +1,62 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              31.2946714,
+              51.4948002
+            ],
+            [
+              31.2952687,
+              51.4944049
+            ],
+            [
+              31.295695,
+              51.4946546
+            ],
+            [
+              31.2956711,
+              51.4946725
+            ],
+            [
+              31.2955258,
+              51.4947666
+            ],
+            [
+              31.2952777,
+              51.4946212
+            ],
+            [
+              31.2948496,
+              51.4949045
+            ],
+            [
+              31.2948144,
+              51.4948839
+            ],
+            [
+              31.2947003,
+              51.4948171
+            ],
+            [
+              31.2946714,
+              51.4948002
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "known-chernihiv-hotel-ukraine",
+        "osm_id": 53538261,
+        "name": "Chernihiv, Hotel Ukraine, Myru 33",
+        "levels": "5",
+        "source": "osm-api (way v43, building=ruins, was:building:levels=5)"
+      }
+    }
+  ]
+}
