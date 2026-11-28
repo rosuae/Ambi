@@ -94,6 +94,21 @@ How clearly the satellites show the building's key change, 0..1 each. `score(x) 
   0 if there is no S2 cube or no frames on one side.
 - **overall** = 0.6 · radar + 0.4 · optical (radar is the primary sensor; S2 only confirms what a person can see).
 
+## Showcase rule (`real.showcase_reason`, `showcaseReason` in the project properties and the registry entry)
+
+Register records are repair/reconstruction projects, not damage reports: many buildings stayed standing and show
+nothing at 10 m. `export-real` analyses every row of `data/projects.csv` but exports to `web/public/data/` only:
+
+- a radar key stage `destroyed`, `construction` or `rebuilt` dated in or after the context's event month
+  (`event_date`, 2022-02 for Ukraine) — e.g. "destroyed 2022-03, construction 2025-10 (radar)"; earlier stages are
+  pre-event artefacts; or
+- a clear photo change: `clarity.optical` ≥ `thresholds.showcase_min_optical` (0.5) with `clarity.month` also in or
+  after the event month — "photo change 2025-10 (inspector case)": radar sees nothing, the photos do.
+
+Everything else is dropped from the web data (its series/grid/s2/img/radar/registry files are removed) but stays in
+`data/projects.csv`; `data/showcase.csv` lists every analysed project with `shown` and the reason. Validation
+counts in `meta.json` are over all analysed projects.
+
 ## TODO
 
 - `paid_eur` is frozen when `projects` runs (assumed-on-schedule amounts age); recompute at export time.

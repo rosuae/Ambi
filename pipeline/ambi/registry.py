@@ -61,6 +61,7 @@ def _entry(f: dict, data: Path) -> dict:
         "observedProgress": p["observedProgress"], "daysNoActivity": p["daysNoActivity"],
         "confidenceReason": p.get("confidenceReason"),
         **({"clarity": p["clarity"]} if p.get("clarity") else {}),
+        **({"showcaseReason": p["showcaseReason"]} if p.get("showcaseReason") else {}),
         "assets": {
             "series": (data / "series" / f"{pid}.json").exists(),
             "grid": (data / "grid" / f"{pid}.json").exists(),

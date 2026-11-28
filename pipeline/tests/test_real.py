@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 from ambi.models import ProjectMeta
@@ -120,3 +121,37 @@ def test_payments_without_id_are_not_collapsed():
     contract = {"implementation": {"financialProgress": {"breakdown": [entry, dict(entry)]}}}
     raw = {"cdu_response": {"contractingProcesses": [{"summary": {"contracts": [contract]}}]}}
     assert dream_payments(raw) == (20.0, "2025-05")
+
+
+def test_showcase_rule_each_branch():
+    from ambi.real import showcase_reason
+
+    def r(stages, optical=0.0, month=None):
+        return showcase_reason({"before": "2022-01", **stages}, {"optical": optical, "month": month}, "2022-02", 0.5)
+
+    assert r({"destroyed": "2022-03", "construction": "2025-10"}) == "destroyed 2022-03, construction 2025-10 (radar)"
+    assert r({"rebuilt": "2024-06"}) == "rebuilt 2024-06 (radar)"
+    assert r({"destroyed": "2022-02"}) == "destroyed 2022-02 (radar)"  # event month itself counts
+    assert r({"destroyed": "2021-05"}) is None  # pre-war radar artefact
+    assert r({}, 1.0, "2025-10") == "photo change 2025-10 (inspector case)"
+    assert r({}, 0.9, "2021-12") is None  # clear photo change, but before the event
+    assert r({}, 0.49, "2025-10") is None
+    assert r({}) is None
+
+
+def test_dropped_ids_leave_no_files_behind(tmp_path):
+    from ambi.export import write_all
+    from tests.test_registry import feature
+
+    for sub, name in (("series", "gone.json"), ("grid", "gone.json"), ("s2", "gone.json"), ("img/gone", "f.png"),
+                      ("radar", "gone_composite.png"), ("radar", "gone_composite.json"), ("radar", "a_composite.png"),
+                      ("registry/projects", "gone.json")):
+        (tmp_path / sub).mkdir(parents=True, exist_ok=True)
+        (tmp_path / sub / name).write_text("{}")
+    write_all([feature("a", showcaseReason="destroyed 2022-03 (radar)")], [{"id": "a"}], [],
+              {"snapshotDate": "2026-11-28"}, out=tmp_path)
+    [entry] = json.loads((tmp_path / "registry" / "index.json").read_text())["projects"]
+    assert entry["showcaseReason"] == "destroyed 2022-03 (radar)"
+    left = {str(p.relative_to(tmp_path)) for p in tmp_path.rglob("*") if p.is_file()}
+    assert not [p for p in left if "gone" in p]
+    assert "radar/a_composite.png" in left and "registry/projects/a.json" in left

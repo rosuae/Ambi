@@ -102,6 +102,10 @@ def write_all(features: list[dict], series: list[dict], grids: list[dict], meta:
     for name, src in (images or {}).items():
         shutil.copy(src, out / "img" / name)
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2))
+    ids = {f["properties"]["id"] for f in features}
+    for f in (out / "radar").glob("*_composite.*") if (out / "radar").exists() else []:
+        if f.name.split("_composite.")[0] not in ids:  # radar-composite fills the rest, run it after this
+            f.unlink()
     from .registry import build_index  # registry imports WEB_DATA from here
 
     idx = build_index(out)

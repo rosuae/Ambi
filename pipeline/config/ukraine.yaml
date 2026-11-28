@@ -23,3 +23,4 @@ thresholds:
   min_footprint_pixels: 20    # fewer pixels -> low confidence
   min_coverage: 0.6           # share of months with radar data; less -> low confidence
   no_activity_cap_days: 90    # risk score saturates after this many days without activity
+  showcase_min_optical: 0.5   # export a project with no post-event radar stage only if photo clarity >= this (README "Showcase rule")
