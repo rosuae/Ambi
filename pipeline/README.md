@@ -1,5 +1,32 @@
 # Ambi pipeline
 
+## DREAM API findings (demo data source, checked Nov 2026)
+
+- **Base:** `https://public-api.dream.gov.ua/marketplace/public/dream` (public, no key). Adapter: `ambi/sources/dream.py`.
+- **Lists:** `/ideas`, `/publicprojects` return ids + `external.updated`, 1000 per page; paginate with `?from=<last updated>&order=asc`.
+- **Details:** `/ideas/{id}`, `/publicprojects/{id}`, `/objects/{id}` (body under `cdu_response`). The related
+  *object* (`relatedProcesses[relationship=object]`) carries the street address, the CATOTTG territory code
+  (Kharkiv city `UA6312027…`, oblast `UA63…`) and a COFOG class.
+- **No server-side filter** by city or region: we scan details (cached in `cache/dream/`) and match title/CATOTTG.
+- **Status:** `internal.status` is an *approval* stage (`pending:defined`, `active:approved`, `cancelled:*`, …),
+  not construction progress. Kharkiv-oblast scan: 288 matches (111 in the city), only 1 `complete`
+  (a heating system in a village school). So the register cannot tell us what is built — that is the gap Ambi fills.
+- **Dates:** `date` (record date, used as planned start) and `period.durationInMonth` (planned duration).
+- **Money:** budgets in UAH. **Payments are published for some records** (contrary to our first read):
+  `contractingProcesses[].summary.contracts[].implementation.financialProgress.breakdown[]` has monthly
+  `measures.paid` / `signed` (≈12 % of cached ideas; e.g. ЖК Флора-13: 124.9 M of 125.7 M UAH paid 2025-05…2025-12).
+  Entries repeat across contracts: dedupe by entry id (`real.dream_payments`). Where none are published, approved
+  projects are *assumed* paid on schedule and pending ones get 0; the UI shows which (`paidNote`).
+- **War damage:** requirement `ORPF0006001000000000000000-2` = "destroyed by hostilities" (used in `sources/damage.py`).
+- **No coordinates:** we geocode the object address (Nominatim) and take the OSM building footprint.
+- **Personal data:** records contain persons, e-mails, phones; the adapter strips them before caching.
+
+## Project list
+
+`data/projects.csv` = the normalised, source-agnostic project list (columns = `models.ProjectMeta` + `key`, the
+footprint/cache file name). `python -m ambi.cli projects <keys>` upserts DREAM candidates; rows from other
+sources can be added by hand. `python -m ambi.cli export-real` exports every row that has real Sentinel-1 chips.
+
 Offline pipeline: project register → building footprints → Sentinel-1 chips → features → classification → static files for the web app (`web/public/data/`). See `../docs/ARCHITECTURE.md`.
 
 ## Setup

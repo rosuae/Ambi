@@ -58,6 +58,16 @@ def cmd_export_real(args, cfg):
     build_real(cfg, args.ids, date.today())
 
 
+def cmd_projects(args, cfg):
+    from datetime import date
+
+    from .real import PROJECTS_CSV, write_projects_csv
+
+    for m in write_projects_csv(args.ids, date.today()):
+        print(f"{m.id:24} {m.declared_status:18} paid {m.paid_eur:>14,.0f}/{m.budget_eur:,.0f} {m.currency}  {m.name[:60]}")
+    print(f"-> {PROJECTS_CSV}")
+
+
 def cmd_s2(args, cfg):
     from .cdse import connect, download_s2
     from .footprints import load_footprint
@@ -241,8 +251,10 @@ def main():
     s2 = sub.add_parser("s2")
     s2.add_argument("ids", nargs="+")
     s2.add_argument("--force", action="store_true")
-    er = sub.add_parser("export-real")
-    er.add_argument("ids", nargs="+")
+    pr = sub.add_parser("projects", help="upsert DREAM candidates into data/projects.csv")
+    pr.add_argument("ids", nargs="+")
+    er = sub.add_parser("export-real", help="export rows of data/projects.csv (all if no ids)")
+    er.add_argument("ids", nargs="*")
     me = sub.add_parser("mock-export")
     me.add_argument("--n", type=int, default=5)
     args = p.parse_args()
@@ -250,7 +262,7 @@ def main():
     {"check": cmd_check, "footprint": cmd_footprint, "chips": cmd_chips, "analyze": cmd_analyze,
      "dream-scan": cmd_dream_scan, "locate": cmd_locate,
      "mock-export": cmd_mock_export, "s2": cmd_s2,
-     "export-real": cmd_export_real}[args.cmd](args, cfg)
+     "export-real": cmd_export_real, "projects": cmd_projects}[args.cmd](args, cfg)
 
 
 if __name__ == "__main__":

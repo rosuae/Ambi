@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import json
+from dataclasses import asdict, fields
 from datetime import date
 
 import pandas as pd
@@ -28,27 +29,80 @@ def _dream_raw(row: dict) -> dict:
     return json.loads(p.read_text()) if p.exists() else {}
 
 
+def dream_payments(raw: dict) -> tuple[float, str | None]:
+    """Sum of `paid` over contract financial-progress entries (deduped by entry id) and the last paid month."""
+    seen, total, last = set(), 0.0, None
+    for cp in raw.get("cdu_response", {}).get("contractingProcesses", []):
+        for c in (cp.get("summary") or {}).get("contracts", []):
+            for b in ((c.get("implementation") or {}).get("financialProgress") or {}).get("breakdown", []):
+                paid = (b.get("measures") or {}).get("paid")
+                if paid is None or b.get("id") in seen:
+                    continue
+                seen.add(b.get("id"))
+                total += float(paid)
+                month = (b.get("period") or {}).get("endDate")
+                last = max(last or month, month) if month else last
+    return round(total, 2), last
+
+
 def _meta(pid: str, row: dict, props: dict, snapshot: date) -> ProjectMeta:
-    c = _dream_raw(row).get("cdu_response", {})
+    raw = _dream_raw(row)
+    c = raw.get("cdu_response", {})
     start = (c.get("date") or "2024-01-01")[:10]
     months = (c.get("period") or {}).get("durationInMonth") or 18
     end = str((pd.Timestamp(start) + pd.DateOffset(months=int(months))).date())
     budget = float(row["budget"]) if row.get("budget") else 0.0
-    # DREAM publishes no payments: assume payments follow the plan, and say so in the UI.
-    paid = round(budget * expected_progress(start, end, snapshot), 2)
+    paid, paid_month = dream_payments(raw)
+    note = "from contract payments in DREAM"
+    if not paid and not row["status"].startswith(("active", "complete")):
+        note = "none published; not yet approved in DREAM, so none assumed"
+    elif not paid:
+        # Most DREAM records publish no payments: assume payments follow the plan, and say so in the UI.
+        paid, paid_month = round(budget * expected_progress(start, end, snapshot), 2), None
+        note = "assumed on schedule (no payments published in DREAM)"
     levels = str(props.get("levels", ""))
     return ProjectMeta(
         id=clean_id(pid), source="DREAM", name=row["title"][:160], country="UA", city="Kharkiv",
         category=_category(row["title"]), budget_eur=budget, paid_eur=paid, planned_start=start, planned_end=end,
         declared_status=row["status"], height_m=float(levels) * 3.0 if levels.isdigit() else None,
-        paid_note="assumed on schedule (DREAM publishes no payments)", currency=row.get("currency") or "UAH",
+        paid_date=paid_month, paid_note=note, currency=row.get("currency") or "UAH",
     )
 
 
-def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
+PROJECTS_CSV = PIPELINE_DIR / "data" / "projects.csv"
+CSV_FIELDS = ["key"] + [f.name for f in fields(ProjectMeta)]  # key = footprint/cache file name
+
+
+def write_projects_csv(keys: list[str], snapshot: date, path=PROJECTS_CSV) -> list[ProjectMeta]:
+    """Upsert DREAM candidates as normalised, source-agnostic rows; other rows (e.g. hand-made) are kept."""
     rows = {r["id"]: r for r in csv.DictReader(open(PIPELINE_DIR / "data" / "candidates.csv"))}
-    features, series, grids, done = [], [], [], []
-    for pid in ids:
+    keep = [r for r in read_projects(path) if r[0] not in keys]
+    metas = [(k, _meta(k, rows[k], load_footprint(k)[1], snapshot)) for k in keys] + keep
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=CSV_FIELDS)
+        w.writeheader()
+        w.writerows({"key": k, **asdict(m)} for k, m in metas)
+    return [m for _, m in metas]
+
+
+def read_projects(path=PROJECTS_CSV) -> list[tuple[str, ProjectMeta]]:
+    if not path.exists():
+        return []
+    out = []
+    for r in csv.DictReader(open(path)):
+        key = r.pop("key")
+        r = {k: (v if v != "" else None) for k, v in r.items()}
+        for k in ("budget_eur", "paid_eur", "height_m"):
+            r[k] = float(r[k]) if r[k] is not None else None
+        out.append((key, ProjectMeta(**r)))
+    return out
+
+
+def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
+    """Export the given keys from data/projects.csv (all rows if ids is empty)."""
+    metas = dict(read_projects())
+    features, series, grids, done, states = [], [], [], [], {}
+    for pid in ids or list(metas):
         poly, props = load_footprint(pid)
         contrasts, chips = {}, {}
         for orbit in ("asc", "desc"):
@@ -60,7 +114,7 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         if not contrasts:
             print(f"{pid}: no radar chips, skipped")
             continue
-        meta = _meta(pid, rows[pid], props, snapshot)
+        meta = metas[pid]
         main = "asc" if "asc" in chips else "desc"
         chip, crs, inside, ring = chips[main]
         project, c, overall = build_project(meta, contrasts, int(inside.sum()), cfg, snapshot)
@@ -69,16 +123,18 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         series.append(series_json(meta.id, c, contrasts, None, monthly_index(overall, c, cfg.thresholds)))
         grids.append(grid_json(meta.id, main, z, crs, inside, ring))
         done.append((pid, meta.id, poly))
+        states[pid] = (meta, project.state)
         print(f"{meta.id:24} {project.state:12} stages {project.key_stages}")
 
     out = write_all(features, series, grids, {
         "mock": False,
         "note": "Real data: DREAM projects, OSM footprints, Copernicus Sentinel-1 (monthly) and Sentinel-2. "
-                "Budgets in UAH; payments assumed on schedule (DREAM publishes none).",
+                "Budgets in UAH; payments from DREAM contract records where published, else assumed on schedule. "
+                + validation_note(states),
         "snapshotDate": snapshot.isoformat(),
         "context": {"name": cfg.context, "eventDate": cfg.event_date.isoformat(), "baselineMonths": cfg.baseline_months},
-        "city": "Kharkiv",
-        "validation": {"finished": 0, "confirmed": 0},
+        "city": ", ".join(dict.fromkeys(m.city for m, _ in states.values())),
+        "validation": validation(states),
     })
     for pid, cid, poly in done:
         if s2_path(pid).exists():
@@ -87,3 +143,29 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
             write_timeline(tl, out / "s2" / f"{cid}.json")
             print(f"{cid}: {len(tl['frames'])} clear Sentinel-2 frames")
     print(f"written to {out}")
+
+
+FINISHED = ("complete",)  # DREAM internal.status values meaning the register calls the project finished
+
+
+def validation(states: dict) -> dict:
+    """Register says finished vs satellite sees a stable new structure; plus known-rebuilt reference buildings."""
+    fin = [st for m, st in states.values() if m.declared_status in FINISHED]
+    known = [st for m, st in states.values() if m.ground_truth == "rebuilt"]
+    out = {"finished": len(fin), "confirmed": sum(st == "stabilised" for st in fin)}
+    if known:
+        out |= {"knownRebuilt": len(known), "knownRebuiltConfirmed": sum(st == "stabilised" for st in known)}
+    return out
+
+
+def validation_note(states: dict) -> str:
+    v = validation(states)
+    scan = json.loads((PIPELINE_DIR / "data" / "dream_kharkiv.json").read_text())
+    done = sum(r["status"] in FINISHED for r in scan)
+    s = (f"Validation: {v['finished']} of {len(states)} exported projects are declared finished in the register "
+         f"({v['confirmed']} confirmed by satellite); in the whole DREAM Kharkiv-oblast scan {done} of {len(scan)} "
+         "records are 'complete' (internal.status is an approval stage, not construction progress).")
+    if "knownRebuilt" in v:
+        s += (f" Independent check: {v['knownRebuiltConfirmed']} of {v['knownRebuilt']} buildings known to be "
+              "rebuilt (from public reporting) are seen as stabilised by Sentinel-1.")
+    return s

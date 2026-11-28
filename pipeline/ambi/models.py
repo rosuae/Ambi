@@ -29,6 +29,7 @@ class ProjectMeta:
     height_m: float | None = None
     paid_note: str | None = None      # e.g. "assumed on schedule" when the register has no payment data
     currency: str = "EUR"
+    ground_truth: str | None = None   # independent evidence, e.g. "rebuilt" from public reporting (validation only)
 
 
 @dataclass
