@@ -65,6 +65,37 @@ def s1_monthly_cube(con, bbox: dict, start: date, end: date, orbit: str):
     return cube.aggregate_temporal_period(period="month", reducer="mean")
 
 
+CACHE_S2 = PIPELINE_DIR / "cache" / "s2"
+S2_SIZE_M = 300  # wider than the radar chip: people need context to recognise a building
+
+
+def s2_path(project_id: str) -> Path:
+    return CACHE_S2 / f"{project_id}.nc"
+
+
+def download_s2(con, project_id: str, footprint: Polygon, cfg: Config, force: bool = False,
+                max_cloud: int = 60) -> Path:
+    """All Sentinel-2 L2A scenes (B02/B03/B04 + scene classification) over a 300 m box. Clear scenes are
+    selected locally from SCL, so cloudy months cost nothing extra to re-filter."""
+    path = s2_path(project_id)
+    if path.exists() and not force:
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    end = cfg.date_end or date.today()
+    from dataclasses import replace
+
+    bbox = chip_bbox(footprint, replace(cfg, chip_size_m=S2_SIZE_M, ring_m=0))
+    cube = con.load_collection(
+        "SENTINEL2_L2A",
+        spatial_extent=bbox,
+        temporal_extent=[cfg.date_start.isoformat(), end.isoformat()],
+        bands=["B02", "B03", "B04", "SCL"],
+        max_cloud_cover=max_cloud,
+    )
+    cube.execute_batch(outputfile=str(path), out_format="netCDF", title=f"ambi {project_id} S2")
+    return path
+
+
 def chip_path(project_id: str, orbit: str) -> Path:
     return CACHE_S1 / f"{project_id}_{orbit}.nc"
 

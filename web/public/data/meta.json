@@ -1,6 +1,6 @@
 {
-  "mock": true,
-  "note": "Real Kharkiv buildings from DREAM + OSM; radar signal is SYNTHETIC. Budgets in UAH (not converted); paid amounts are synthetic.",
+  "mock": false,
+  "note": "Real data: DREAM projects, OSM footprints, Copernicus Sentinel-1 (monthly) and Sentinel-2. Budgets in UAH; payments assumed on schedule (DREAM publishes none).",
   "snapshotDate": "2026-11-28",
   "context": {
     "name": "ukraine",
@@ -9,7 +9,7 @@
   },
   "city": "Kharkiv",
   "validation": {
-    "finished": 2,
-    "confirmed": 2
+    "finished": 0,
+    "confirmed": 0
   }
 }

@@ -41,7 +41,7 @@ export default function QueuePage() {
               <td className="py-3 pr-3"><StateBadge state={p.state} /></td>
               <td className="py-3 pr-3 text-right">
                 {p.budgetEur ? pct(p.paidEur / p.budgetEur) : "—"}
-                <span className="block text-xs text-muted">{money(p.paidEur)}</span>
+                <span className="block text-xs text-muted">{money(p.paidEur, p.currency)}</span>
               </td>
               <td className="py-3 pr-3 text-right">{pct(p.expectedProgress)}</td>
               <td className="py-3 pr-3 text-right">{p.daysNoActivity}</td>

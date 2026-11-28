@@ -11,8 +11,8 @@ import type { Grid, ProjectFeature } from "@/lib/types";
 export const Z_STOPS: [number, string][] = [
   [-4, "#b91c1c"],
   [-2, "#f87171"],
-  [-0.75, "#3f4a5a"],
-  [0.75, "#3f4a5a"],
+  [-1.5, "#3f4a5a"],
+  [1.5, "#3f4a5a"],
   [2, "#60a5fa"],
   [4, "#1d4ed8"],
 ];

@@ -19,6 +19,8 @@ export type Project = {
   budgetEur: number;
   paidEur: number;
   paidDate?: string;
+  paidNote?: string;
+  currency?: string;
   plannedStart: string;
   plannedEnd: string;
   declaredStatus: string;
@@ -73,3 +75,6 @@ export type Meta = {
   city: string;
   validation: { finished: number; confirmed: number };
 };
+
+export type S2Frame = { month: string; date: string; clear: number; src: string };
+export type S2Timeline = { id: string; boxM: number; frames: S2Frame[] };

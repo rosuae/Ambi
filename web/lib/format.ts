@@ -13,7 +13,7 @@ export const STATE_COLOR: Record<State, string> = {
   none: "#dc2626",
 };
 
-export const money = (v: number) =>
-  new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(v);
+export const money = (v: number, currency = "EUR") =>
+  `${new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(v)} ${currency}`;
 
 export const pct = (v: number) => `${Math.round(v * 100)}%`;

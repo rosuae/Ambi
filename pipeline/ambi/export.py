@@ -53,8 +53,14 @@ def cell_polygons(xs: np.ndarray, ys: np.ndarray, crs: CRS, cell_m: float = 10.0
     return rings
 
 
-def grid_json(pid: str, orbit: str, z: xr.DataArray, crs: CRS, inside: np.ndarray, ring: np.ndarray) -> dict:
-    """Only cells in the footprint or the ring are exported, to keep the file small."""
+def grid_json(pid: str, orbit: str, z: xr.DataArray, crs: CRS, inside: np.ndarray, ring: np.ndarray,
+              smooth_months: int = 3) -> dict:
+    """Only cells in the footprint or the ring are exported, to keep the file small.
+
+    Per-pixel radar values are noisy (speckle): each pixel's z-score is smoothed with a rolling median over
+    `smooth_months`, so a single noisy month does not paint a pixel red or blue."""
+    if smooth_months > 1:
+        z = z.rolling(time=smooth_months, center=True, min_periods=1).median()
     keep = (inside | ring).ravel()
     rings = cell_polygons(z["x"].values, z["y"].values, crs)
     months = [str(pd.Timestamp(t).to_period("M")) for t in z["time"].values]
@@ -76,8 +82,8 @@ def project_feature(project: Project, footprint: Polygon) -> dict:
 
 
 def write_all(features: list[dict], series: list[dict], grids: list[dict], meta: dict, out: Path = WEB_DATA,
-              images: dict[str, Path] | None = None) -> Path:
-    for sub in ("series", "grid", "img"):
+              images: dict[str, Path] | None = None, timelines: list[dict] | None = None) -> Path:
+    for sub in ("series", "grid", "img", "s2"):
         d = out / sub
         if d.exists():
             shutil.rmtree(d)
@@ -88,6 +94,8 @@ def write_all(features: list[dict], series: list[dict], grids: list[dict], meta:
         (out / "series" / f"{s['id']}.json").write_text(json.dumps(s, ensure_ascii=False))
     for g in grids:
         (out / "grid" / f"{g['id']}.json").write_text(json.dumps(g))
+    for t in timelines or []:
+        (out / "s2" / f"{t['id']}.json").write_text(json.dumps(t))
     for name, src in (images or {}).items():
         shutil.copy(src, out / "img" / name)
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2))

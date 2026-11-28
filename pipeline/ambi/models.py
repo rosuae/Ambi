@@ -27,6 +27,8 @@ class ProjectMeta:
     declared_status: str
     paid_date: str | None = None
     height_m: float | None = None
+    paid_note: str | None = None      # e.g. "assumed on schedule" when the register has no payment data
+    currency: str = "EUR"
 
 
 @dataclass
@@ -71,6 +73,8 @@ class Project:
             "budgetEur": m.budget_eur,
             "paidEur": m.paid_eur,
             "paidDate": m.paid_date,
+            "paidNote": m.paid_note,
+            "currency": m.currency,
             "plannedStart": m.planned_start,
             "plannedEnd": m.planned_end,
             "declaredStatus": m.declared_status,
