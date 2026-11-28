@@ -84,7 +84,7 @@ export default function ProjectPage() {
   }, [months, feature]);
 
   if (error) return <p className="p-6 text-red-400">Could not load data: {error}</p>;
-  if (rp === null) return <p className="p-6">Project {id} not found. <Link href="/" className="underline">Back to map</Link></p>;
+  if (rp === null) return <p className="p-6">Project {id} not found. <Link href="/map" className="underline">Back to map</Link></p>;
   if (!feature || !entry) return <p className="p-6 text-muted">Loading…</p>;
   const p = feature.properties;
   const eventMonth = meta?.context.eventDate.slice(0, 7) ?? "2022-02";
@@ -93,7 +93,7 @@ export default function ProjectPage() {
     <div className="h-full overflow-y-auto print:h-auto print:overflow-visible">
       <div className={`mx-auto ${printing ? "w-[930px] py-6 print:py-0 print:[zoom:0.75]" : "max-w-7xl p-6"}`}>
         <div className="flex items-center justify-between print:hidden">
-          <Link href="/" className="text-sm text-muted hover:text-foreground">← Map</Link>
+          <Link href="/map" className="text-sm text-muted hover:text-foreground">← Map</Link>
           <button onClick={() => { setPrinting(true); setPrintReq((n) => n + 1); }} className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm text-muted hover:text-foreground">
             <Printer size={14} aria-hidden /> Export PDF
           </button>
