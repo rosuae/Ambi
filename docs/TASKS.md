@@ -5,8 +5,8 @@ Gates: P0 done by Saturday 20:00 (else cut P1), code freeze Sunday 09:00, video 
 
 ## Validation
 - [x] 1. Sentinel-1 feasibility test on one building: drop and recovery visible. → GO.
-- [ ] 2. Inspect the demo data source (Ukraine's DREAM API): which fields exist (coords, address, paid, dates, status)? Write findings at the top of `pipeline/README.md`.
-- [ ] 3. Build `pipeline/data/projects.csv` (normalised columns) with 10–15 projects from one city; pick the 3 demo projects (green / amber / red).
+- [x] 2. Inspect the demo data source (Ukraine's DREAM API): which fields exist (coords, address, paid, dates, status)? Write findings at the top of `pipeline/README.md`.
+- [x] 3. Build `pipeline/data/projects.csv` (normalised columns) with 10–15 projects from one city; pick the 3 demo projects (green / amber / red).
 
 ## Pipeline — P0 (owner: backend)
 - [x] 4. Scaffold `pipeline/`: Python 3.12 venv, `requirements.txt`, `.env.example` (CDSE creds), `config/ukraine.yaml`, `cache/` git-ignored.
@@ -15,7 +15,7 @@ Gates: P0 done by Saturday 20:00 (else cut P1), code freeze Sunday 09:00, video 
 - [ ] 7. `footprints.py`: Overture footprints + manual overrides → `data/footprints.geojson` with ring and height.
 - [x] 8. `s1_chips.py`: openEO monthly VV/VH chips, ascending + descending, cached per building.
 - [x] 9. `export.py` + `run.py`: write `web/public/data/` per `docs/ARCHITECTURE.md`; `--only classify` re-runs logic only.
-- [ ] 10. Validation numbers into `meta.json` (projects marked finished vs. confirmed by satellite).
+- [x] 10. Validation numbers into `meta.json` (projects marked finished vs. confirmed by satellite).
 
 ## Pipeline — P1
 - [ ] 25. District scan (`pipeline/ambi/area.py`): per-pixel structure loss/recovery over one S1 area chip, clusters ~ buildings. Done: algorithm + tests + first real scan (NE Kharkiv); open: noise normalisation (seasonal profile, PWTT-style t-test, single relative orbit) — too many false clusters today.
