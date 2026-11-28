@@ -154,7 +154,7 @@ Rules:
 - `assets` is computed from the files actually present after the whole pipeline ran (`python -m ambi.cli registry-index`, idempotent, run last).
 - `version` changes on every export; readers cache by `id` + `version`.
 - Source-agnostic: entries come from `pipeline/data/projects.csv` whatever the register (DREAM, public reporting, later manual entry). Adding projects later = a new source adapter writing `projects.csv` rows; the read contract does not change.
-- Showcase rule: only projects where the satellite shows something are exported — a radar stage in or after the event month, or a Sentinel-2 photo change (`clarity.optical` ≥ `thresholds.showcase_min_optical`, `clarity.month` ≥ event month; without a post-event radar stage `clarity` is measured at radar's biggest step on or after the event month). Each kept entry carries `showcaseReason` (what the satellite saw); every analysed project, kept or dropped, is listed in `pipeline/data/showcase.csv`.
+- Showcase rule: only projects where the satellite shows something are exported — a radar stage in or after the event month, or a Sentinel-2 photo change (`clarity.optical` ≥ `thresholds.showcase_min_optical`, `clarity.month` strictly after the event month; without a post-event radar stage `clarity` is measured at radar's biggest step on or after the event month). Each kept entry carries `showcaseReason` (what the satellite saw); every analysed project, kept or dropped, is listed in `pipeline/data/showcase.csv`.
 - Example files: `docs/registry-example/` (real values from the 2026-11-28 export, 3 projects).
 
 ## Static files served (no server API)

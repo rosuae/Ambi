@@ -114,11 +114,12 @@ def post_event_stages(key_stages: dict, event_month: str) -> list[str]:
 
 def showcase_reason(key_stages: dict, clarity: dict, event_month: str, min_optical: float) -> str | None:
     """Why the project is worth showing (README "Showcase rule"), or None: a radar stage dated on/after the event
-    month, else a clear photo change (optical clarity >= min_optical) dated on/after the event month."""
+    month, else a clear photo change (optical clarity >= min_optical) dated strictly after the event month."""
     if radar := post_event_stages(key_stages, event_month):
         return ", ".join(radar) + " (radar)"
     month = clarity.get("month")
-    if clarity.get("optical", 0) >= min_optical and month and month >= event_month:
+    # strictly after: frames around the event month cannot tell a pre-invasion change from a post-invasion one
+    if clarity.get("optical", 0) >= min_optical and month and month > event_month:
         return f"photo change {month} (inspector case)"
     return None
 

@@ -1,7 +1,7 @@
 {
- "version": "2026-11-29-e50b5488",
+ "version": "2026-11-29-cbe55582",
  "snapshotDate": "2026-11-29",
- "count": 8,
+ "count": 7,
  "projects": [
   {
    "id": "dream-080424-4E6DC47A",
@@ -198,46 +198,6 @@
     "month": "2025-10"
    },
    "showcaseReason": "destroyed 2025-10 (radar)",
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-181026-370843DC",
-   "name": "Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку за адресою: місто Харків, вулиця Мироносицька, 34",
-   "shortName": "МИРОНОСИЦЬКА 34",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.238212,
-   "lat": 50.004837,
-   "state": "none",
-   "riskScore": 0.0,
-   "confidence": "low",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 41159581.0,
-   "currency": "UAH",
-   "paidShare": 0.0,
-   "extentShare": null,
-   "heightM": 15.0,
-   "paid": 0,
-   "expectedProgress": 0.077,
-   "observedProgress": 0.0,
-   "daysNoActivity": 42,
-   "confidenceReason": "footprint has 6 px (< 20)",
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.897,
-    "overall": 0.359,
-    "month": "2022-02"
-   },
-   "showcaseReason": "photo change 2022-02 (inspector case)",
    "assets": {
     "series": true,
     "grid": true,

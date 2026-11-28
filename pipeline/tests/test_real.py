@@ -135,6 +135,8 @@ def test_showcase_rule_each_branch():
     assert r({"destroyed": "2021-05"}) is None  # pre-war radar artefact
     assert r({}, 1.0, "2025-10") == "photo change 2025-10 (inspector case)"
     assert r({}, 0.9, "2021-12") is None  # clear photo change, but before the event
+    assert r({}, 0.9, "2022-02") is None  # photo branch: the event month itself does not count
+    assert r({}, 0.9, "2022-03") == "photo change 2022-03 (inspector case)"
     assert r({}, 0.49, "2025-10") is None
     assert r({}) is None
 
