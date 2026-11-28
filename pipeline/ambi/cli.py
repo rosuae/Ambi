@@ -5,6 +5,7 @@
   python -m ambi.cli chips --id kh-001 [--orbit asc|desc|both]       # download monthly S1 chips (batch job, cached)
   python -m ambi.cli analyze --id kh-001                    # contrast curves, key stages, plot -> cache/plots/kh-001.png
   python -m ambi.cli radar-composite [ids...]               # R/G/B = before/destroyed/now PNG -> web/public/data/radar/
+  python -m ambi.cli registry-index                         # registry/index.json + projects/<id>.json (run last)
   python -m ambi.cli district-export                        # cached area chip -> web/public/data/district/
 """
 from __future__ import annotations
@@ -113,6 +114,14 @@ def cmd_radar_composite(args, cfg):
         meta = write_composite(wid, db, crs, st, out)
         if meta:
             print(f"{wid} [{orbit}] {meta['g_stage']} {meta['windows']}")
+    cmd_registry_index(args, cfg)
+
+
+def cmd_registry_index(args, cfg):
+    from .registry import build_index
+
+    idx = build_index()
+    print(f"registry {idx['version']}: {idx['count']} projects")
 
 
 def cmd_analyze(args, cfg):
@@ -308,6 +317,7 @@ def main():
     er.add_argument("ids", nargs="*")
     rc = sub.add_parser("radar-composite", help="R/G/B = before/destroyed/now VV PNG per building in projects.geojson")
     rc.add_argument("ids", nargs="*", help="limit to these ids (default: every building with a cached chip)")
+    sub.add_parser("registry-index", help="web/public/data/registry/ from the exported files (run last)")
     de = sub.add_parser("district-export")
     de.add_argument("--area", default="saltivka_north", help="cached chip cache/s1/area_<area>_<orbit>.nc")
     de.add_argument("--orbit", choices=["asc", "desc"], default="asc")
@@ -320,7 +330,7 @@ def main():
      "dream-scan": cmd_dream_scan, "locate": cmd_locate,
      "mock-export": cmd_mock_export, "s2": cmd_s2,
      "export-real": cmd_export_real, "projects": cmd_projects,
-     "radar-composite": cmd_radar_composite,
+     "radar-composite": cmd_radar_composite, "registry-index": cmd_registry_index,
      "district-export": cmd_district_export}[args.cmd](args, cfg)
 
 

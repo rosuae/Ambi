@@ -1,0 +1,164 @@
+{
+ "entry": {
+  "id": "dream-300925-82FA84FA",
+  "name": " Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку по вул. Леся Сердюка, 54 в м. Харків",
+  "shortName": "ЛЕСЯ СЕРДЮКА 54",
+  "source": "DREAM",
+  "country": "UA",
+  "city": "Kharkiv",
+  "lon": 36.352283,
+  "lat": 50.043081,
+  "state": "none",
+  "riskScore": 0.0,
+  "confidence": "low",
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "budget": 420213664.0,
+  "currency": "UAH",
+  "paidShare": 0.0,
+  "extentShare": null,
+  "heightM": 27.0,
+  "paid": 0,
+  "expectedProgress": 0.777,
+  "observedProgress": 0.0,
+  "daysNoActivity": 424,
+  "confidenceReason": "footprint has 19 px (< 20)",
+  "assets": {
+   "series": true,
+   "grid": true,
+   "s2": false,
+   "radar": true
+  }
+ },
+ "project": {
+  "id": "dream-300925-82FA84FA",
+  "source": "DREAM",
+  "name": " Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку по вул. Леся Сердюка, 54 в м. Харків",
+  "country": "UA",
+  "city": "Kharkiv",
+  "category": "housing",
+  "budgetEur": 420213664.0,
+  "paidEur": 0.0,
+  "paidNote": "none published; not yet approved in DREAM, so none assumed",
+  "currency": "UAH",
+  "plannedStart": "2025-09-30",
+  "plannedEnd": "2027-03-30",
+  "declaredStatus": "pending:defined",
+  "heightM": 27.0,
+  "keyStages": {
+   "before": "2022-01"
+  },
+  "state": "none",
+  "observedProgress": 0.0,
+  "expectedProgress": 0.777,
+  "daysNoActivity": 424,
+  "riskScore": 0.0,
+  "confidence": "low",
+  "confidenceReason": "footprint has 19 px (< 20)",
+  "evidence": [
+   {
+    "check": "s1_asc",
+    "result": "confirms",
+    "detail": "this orbit says: none"
+   },
+   {
+    "check": "s1_desc",
+    "result": "inconclusive",
+    "detail": "not enough radar data on this orbit"
+   }
+  ],
+  "damage": {
+   "extentShare": null,
+   "dropDb": -0.51,
+   "bothOrbits": false
+  }
+ },
+ "footprint": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     36.3523688,
+     50.0432533
+    ],
+    [
+     36.3525041,
+     50.0433207
+    ],
+    [
+     36.3524958,
+     50.0433388
+    ],
+    [
+     36.35262,
+     50.0433623
+    ],
+    [
+     36.3528746,
+     50.0434104
+    ],
+    [
+     36.3531715,
+     50.0434665
+    ],
+    [
+     36.3534827,
+     50.0435254
+    ],
+    [
+     36.3536881,
+     50.0435642
+    ],
+    [
+     36.353734,
+     50.0434641
+    ],
+    [
+     36.3525417,
+     50.0432387
+    ],
+    [
+     36.3525295,
+     50.0432652
+    ],
+    [
+     36.3524491,
+     50.0432251
+    ],
+    [
+     36.3524952,
+     50.0432089
+    ],
+    [
+     36.3520462,
+     50.0426818
+    ],
+    [
+     36.3518867,
+     50.0427378
+    ],
+    [
+     36.351965,
+     50.0428297
+    ],
+    [
+     36.352102,
+     50.0429905
+    ],
+    [
+     36.352256,
+     50.0431713
+    ],
+    [
+     36.3523358,
+     50.0432649
+    ],
+    [
+     36.3523688,
+     50.0432533
+    ]
+   ]
+  ]
+ }
+}

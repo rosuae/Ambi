@@ -17,6 +17,7 @@ from .features import contrast_series, damage_extent, pixel_zscores
 from .footprints import load_footprint
 from .mock import _category
 from .models import ProjectMeta
+from .registry import build_index
 from .s2_scenes import build_timeline, write_timeline
 
 
@@ -150,7 +151,8 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
             tl["id"] = cid
             write_timeline(tl, out / "s2" / f"{cid}.json")
             print(f"{cid}: {len(tl['frames'])} clear Sentinel-2 frames")
-    print(f"written to {out}")
+    idx = build_index(out)
+    print(f"written to {out} (registry {idx['version']})")
 
 
 FINISHED = ("complete",)  # DREAM internal.status values meaning the register calls the project finished
