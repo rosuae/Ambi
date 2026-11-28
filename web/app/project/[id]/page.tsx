@@ -174,7 +174,7 @@ export default function ProjectPage() {
               <div><dt className="text-muted">Days w/o activity</dt><dd className="text-base">{p.state === "stabilised" ? "—" : p.daysNoActivity}</dd></div>
             </dl>
             {p.state === "none" && p.riskScore > 0.5 && (
-              <button className="w-full rounded-md bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-500 print:hidden">Send inspector</button>
+              <Link href={`/inspect/${p.id}`} className="block w-full rounded-md bg-red-600 px-4 py-2 text-center font-medium text-white hover:bg-red-500 print:hidden">Send inspector</Link>
             )}
             </div>
             <EvidencePanel project={p} s2Frames={s2?.frames.length} />

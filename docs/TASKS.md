@@ -20,7 +20,7 @@ Gates: P0 done by Saturday 20:00 (else cut P1), code freeze Sunday 09:00, video 
 ## Pipeline — P1
 - [ ] 25. District scan (`pipeline/ambi/area.py`): per-pixel structure loss/recovery over one S1 area chip, clusters ~ buildings. Done: algorithm + tests + first real scan (NE Kharkiv); open: noise normalisation (seasonal profile, PWTT-style t-test, single relative orbit) — too many false clusters today.
 - [x] 11. `s2_scenes.py`: nearest cloud-free Sentinel-2 true colour per key stage for the 3 demo projects → PNG.
-- [ ] 12. Radar colour composite (R = before, G = destroyed, B = now) PNG for the 3 demo projects.
+- [x] 12. Radar colour composite (R = before, G = destroyed, B = now) PNG for the 3 demo projects.
 
 ## Web app — P0 (owner: frontend; start now on mock data)
 - [x] 13. Scaffold `web/`: Next.js App Router + Tailwind + Lucide + MapLibre; typed loaders; mock files in `public/data/` matching the schema.
@@ -30,11 +30,11 @@ Gates: P0 done by Saturday 20:00 (else cut P1), code freeze Sunday 09:00, video 
 - [x] 17. Project page: stage slider (before / destroyed / construction / rebuilt) driving the heatmap + Sentinel-1 curve with plan vs. observed band.
 
 ## Web app — P1 (only if P0 done by Saturday 20:00)
-- [ ] 18. 3D map: `fill-extrusion` height = `monthlyIndex` × `heightM`, month slider.
-- [ ] 19. Project page: Sentinel-2 image per stage + radar colour composite toggle. (Partial: Sentinel-2 timeline done — frame per month beside the heatmap, same slider; composite toggle done in the UI, shown only when `data/radar/<id>_composite.json` exists; waiting for the composite PNG/JSON from task 12.)
-- [x] 20. Evidence panel ("3/4 checks confirm") + confidence badge.
+- [x] 18. 3D map: `fill-extrusion`, month slider; height from a smooth stage-based profile (no wobble), partial collapse from `damage.extentShare`.
+- [x] 19. Project page: Sentinel-2 image per stage + radar colour composite toggle. (Sentinel-2 timeline beside the heatmap on the same slider; composite toggle shown when `data/radar/<id>_composite.json` exists.)
+- [x] 20. Evidence panel ("N of M run checks confirm") + confidence badge.
 - [x] 21. PDF export of the project page.
-- [ ] 22. `/inspect/[id]`: photo + geolocation + Galileo badge (simulated if unavailable).
+- [x] 22. `/inspect/[id]`: photo + geolocation + Galileo badge (simulated if unavailable).
 
 ## P2 — slide only
 Portfolio heatmap (buildings × months), S1 coherence, OSNMA, funding-gap map, connectors for other registers.
