@@ -14,6 +14,7 @@ export default function ProjectMap({ projects, extrude = null }: { projects: Pro
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const extrudeRef = useRef<Extrude>(extrude);
+  const saved = useRef<Saved>({}).current; // pre-3D camera, restored on exit
   const router = useRouter();
 
   useEffect(() => {
@@ -48,29 +49,36 @@ export default function ProjectMap({ projects, extrude = null }: { projects: Pro
         map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
       }
 
-      const bounds = new maplibregl.LngLatBounds();
-      projects.features.forEach((f) => f.geometry.coordinates[0].forEach((c) => bounds.extend(c as [number, number])));
+      const bounds = boundsOf(projects);
       if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 80, maxZoom: 14, duration: 0 });
       mapRef.current = map;
-      apply(map, projects, extrudeRef.current, extrudeRef.current !== null);
+      apply(map, projects, extrudeRef.current, extrudeRef.current !== null, saved);
     });
 
     return () => {
       mapRef.current = null;
       map.remove();
     };
-  }, [projects, router]);
+  }, [projects, router, saved]);
 
   useEffect(() => {
     const modeChanged = (extrudeRef.current === null) !== (extrude === null);
     extrudeRef.current = extrude;
-    if (mapRef.current) apply(mapRef.current, projects, extrude, modeChanged);
-  }, [extrude, projects]);
+    if (mapRef.current) apply(mapRef.current, projects, extrude, modeChanged, saved);
+  }, [extrude, projects, saved]);
 
   return <div ref={ref} className="h-full w-full" />;
 }
 
-function apply(map: maplibregl.Map, projects: ProjectCollection, extrude: Extrude, modeChanged: boolean) {
+type Saved = { camera?: maplibregl.CameraOptions };
+
+function boundsOf(projects: ProjectCollection) {
+  const bounds = new maplibregl.LngLatBounds();
+  projects.features.forEach((f) => f.geometry.coordinates[0].forEach((c) => bounds.extend(c as [number, number])));
+  return bounds;
+}
+
+function apply(map: maplibregl.Map, projects: ProjectCollection, extrude: Extrude, modeChanged: boolean, saved: Saved) {
   for (const f of projects.features) {
     const target = { source: "projects", id: f.properties.id };
     const e = extrude?.[f.properties.id];
@@ -79,7 +87,13 @@ function apply(map: maplibregl.Map, projects: ProjectCollection, extrude: Extrud
   }
   if (!modeChanged) return;
   map.setLayoutProperty("extrude", "visibility", extrude ? "visible" : "none");
-  // Dots would hide the buildings in 3D; zoom in instead so the footprints are big enough.
+  // Dots would hide the buildings in 3D; fit the footprints tilted instead, so they are big enough.
   for (const l of ["fill", "dots"]) map.setLayoutProperty(l, "visibility", extrude ? "none" : "visible");
-  map.easeTo({ pitch: extrude ? 60 : 0, bearing: extrude ? -20 : 0, zoom: extrude ? Math.max(map.getZoom(), 15) : map.getZoom() });
+  if (!extrude) {
+    if (saved.camera) map.easeTo(saved.camera);
+    return;
+  }
+  saved.camera = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+  const bounds = boundsOf(projects);
+  if (!bounds.isEmpty()) map.fitBounds(bounds, { pitch: 60, bearing: -20, padding: { top: 60, bottom: 180, left: 60, right: 60 }, maxZoom: 17 });
 }
