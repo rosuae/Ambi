@@ -12,6 +12,7 @@ from pathlib import Path
 from shapely.geometry import shape
 
 from .export import WEB_DATA
+from .height import height_profile
 
 # names with no usable street address in the register title, and the reference buildings
 SHORT_NAMES = {
@@ -68,16 +69,28 @@ def _entry(f: dict, data: Path) -> dict:
     }
 
 
+def _profile(e: dict, series: bytes | None) -> list[dict]:
+    if series is None:
+        return []
+    index = json.loads(series).get("monthlyIndex") or []
+    return height_profile(e["keyStages"], index, e["extentShare"])
+
+
 def build_index(data: Path = WEB_DATA) -> dict:
     features = json.loads((data / "projects.geojson").read_text())["features"]
     snapshot = json.loads((data / "meta.json").read_text())["snapshotDate"]
     entries = [_entry(f, data) for f in features]
-    details = [{"entry": e, "project": f["properties"], "footprint": f["geometry"]} for e, f in zip(entries, features)]
+    # each series file is read once: for the height profile and for the version hash
+    series = {e["id"]: (data / "series" / f"{e['id']}.json").read_bytes() for e in entries if e["assets"]["series"]}
+    details = [{"entry": e, "project": f["properties"], "footprint": f["geometry"],
+                "heightProfile": _profile(e, series.get(e["id"]))} for e, f in zip(entries, features)]
     # details (a superset of the entries) and asset bytes, so any change a reader could cache bumps the version
     h = hashlib.sha256(json.dumps([snapshot, details], sort_keys=True).encode())
     for e in entries:
         pid = e["id"]
-        for f in (f"series/{pid}.json", f"grid/{pid}.json", f"s2/{pid}.json", f"radar/{pid}_composite.json",
+        if pid in series:
+            h.update(f"series/{pid}.json".encode() + hashlib.sha1(series[pid]).digest())
+        for f in (f"grid/{pid}.json", f"s2/{pid}.json", f"radar/{pid}_composite.json",
                   f"radar/{pid}_composite.png"):
             if (data / f).exists():
                 h.update(f.encode() + hashlib.sha1((data / f).read_bytes()).digest())
@@ -91,7 +104,7 @@ def build_index(data: Path = WEB_DATA) -> dict:
         if stale.name not in keep:
             stale.unlink()
     for d in details:
-        (out / f"{d['entry']['id']}.json").write_text(json.dumps(d, ensure_ascii=False, indent=1))
+        (out / f"{d['entry']['id']}.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")))
     # footprint geometry is already in the digest via `details`
     footprints = {"type": "FeatureCollection", "features": [
         {"type": "Feature", "geometry": f["geometry"], "properties": {"id": e["id"]}} for e, f in zip(entries, features)]}
