@@ -1,5 +1,5 @@
 {
- "version": "2026-11-29-9cdea04f",
+ "version": "2026-11-29-cbe55582",
  "snapshotDate": "2026-11-29",
  "count": 7,
  "projects": [
@@ -41,7 +41,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -80,7 +81,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -119,7 +121,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -158,7 +161,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -198,7 +202,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": false
    }
   },
   {
@@ -238,7 +243,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   },
   {
@@ -279,7 +285,8 @@
     "series": true,
     "grid": true,
     "s2": true,
-    "radar": true
+    "radar": true,
+    "cells": true
    }
   }
  ]

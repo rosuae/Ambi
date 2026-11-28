@@ -377,7 +377,7 @@ async function openBuilding() {
       .map(f => f.geometry);
   } catch (err) { console.warn(err); }
   if (caseData !== p || stageMode !== '3d' || building) return; // case or mode changed while loading
-  building = createBuildingView($('#imagery'), { entry: p, footprint: p.footprint, profile: p.heightProfile, boxM: p.boxM, neighbours });
+  building = createBuildingView($('#imagery'), { entry: p, footprint: p.footprint, profile: p.heightProfile, cells: p.cells, boxM: p.boxM, neighbours });
   $('.imagery-panel').classList.add('is-3d');
   building.setFrame(frames[stageIndex]);
 }

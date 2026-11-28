@@ -27,14 +27,14 @@ def write(data, features, snapshot="2026-11-28"):
 def test_registry_entries_assets_and_detail(tmp_path):
     write(tmp_path, [feature("a", heightM=27.0, damage={"extentShare": 0.7, "dropDb": 3, "bothOrbits": True}),
                      feature("b", budget=0.0, paid=5.0, plannedStart=None, confidenceReason="one orbit")])
-    for sub, name in (("series", "a.json"), ("grid", "a.json"), ("radar", "a_composite.json")):
+    for sub, name in (("series", "a.json"), ("grid", "a.json"), ("radar", "a_composite.json"), ("cells", "a.json")):
         (tmp_path / sub).mkdir()
         (tmp_path / sub / name).write_text("{}")
     idx = build_index(tmp_path)
     a, b = idx["projects"]
     assert idx["count"] == 2 and idx["version"].startswith("2026-11-28-")
-    assert a["assets"] == {"series": True, "grid": True, "s2": False, "radar": True}
-    assert b["assets"] == {"series": False, "grid": False, "s2": False, "radar": False}
+    assert a["assets"] == {"series": True, "grid": True, "s2": False, "radar": True, "cells": True}
+    assert b["assets"] == {"series": False, "grid": False, "s2": False, "radar": False, "cells": False}
     assert Polygon(L_SHAPE).contains(Point(a["lon"], a["lat"]))
     assert a["paidShare"] == 0.4 and b["paidShare"] is None
     assert a["extentShare"] == 0.7 and b["extentShare"] is None
@@ -73,7 +73,7 @@ def test_write_all_refreshes_registry(tmp_path):
     write_all([feature("a")], [{"id": "a"}], [], {"snapshotDate": "2026-11-28"}, out=tmp_path)
     idx = json.loads((tmp_path / "registry" / "index.json").read_text())
     assert [e["id"] for e in idx["projects"]] == ["a"]
-    assert idx["projects"][0]["assets"] == {"series": True, "grid": False, "s2": False, "radar": False}
+    assert idx["projects"][0]["assets"] == {"series": True, "grid": False, "s2": False, "radar": False, "cells": False}
 
 
 def test_short_name_fits_and_overrides():

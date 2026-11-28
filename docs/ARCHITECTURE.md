@@ -148,11 +148,13 @@ Readers (the Next app and the `/orbit` intro) never read `projects.geojson` or p
 | `/data/registry/footprints.geojson` | one file, geometry only | 2D fill, 3D extrusion | FeatureCollection, properties `{id}` |
 | `/data/registry/projects/<id>.json` | one per project | case file, PDF, inspect | `RegistryProject`: `entry` + full `Project` + `footprint` + `heightProfile` (monthly 0..1 height + stage for the 3D view, computed once in the pipeline) |
 | `/data/series|grid|s2|radar/<id>…` | heavy, optional | case file, 3D | unchanged; fetched **only** when `entry.assets.<kind>` is true |
+| `/data/cells/<id>.json` | optional, ~5–30 KB | 3D stage view | `CellHeights`: one column per 10 m Sentinel-1 cell on the footprint (same squares/ids as `Grid`; `parts` = the cell clipped to the footprint, holes kept; `share` inside, cells under 2 % left out), `h[month][cell]` 0..1. Same stage rule as `heightProfile`, per cell on a smoothed signal (3×3 spatial mean + trailing 4-month median); a column drops only after ≥ 3 months below z −2, rises monotonically from construction. Missing when no column ever leaves full height (intact, or no cell shows the block's destruction): the view keeps the block. `assets.cells` |
 
 Rules:
 - `assets` is computed from the files actually present after the whole pipeline ran (`python -m ambi.cli registry-index`, idempotent, run last).
 - `version` changes on every export; readers cache by `id` + `version`.
 - Source-agnostic: entries come from `pipeline/data/projects.csv` whatever the register (DREAM, public reporting, later manual entry). Adding projects later = a new source adapter writing `projects.csv` rows; the read contract does not change.
+- Showcase rule: only projects where the satellite shows something are exported — a radar stage in or after the event month, or a Sentinel-2 photo change (`clarity.optical` ≥ `thresholds.showcase_min_optical`, `clarity.month` ≥ event month). Each kept entry carries `showcaseReason` (what the satellite saw); every analysed project, kept or dropped, is listed in `pipeline/data/showcase.csv`.
 - Example files: `docs/registry-example/` (real values from the 2026-11-28 export, 3 projects).
 
 ## Static files served (no server API)
