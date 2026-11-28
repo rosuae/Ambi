@@ -159,9 +159,17 @@ export type RegistryIndex = {
   projects: RegistryEntry[];
 };
 
+/** One month of the 3D building view: smooth, stage-based height (no radar wobble) + the stage in force. */
+export type HeightPoint = { month: string; h: number; stage: Stage };
+
 /** registry/projects/<id>.json: everything the case file needs, without the heavy time series. */
 export type RegistryProject = {
   entry: RegistryEntry;
   project: Project;           // full properties (evidence, payments, plan, notes)
   footprint: ProjectFeature["geometry"];
+  /** Monthly 0..1 height (× entry.heightM or a fallback) for every month of the radar series; [] when no series.
+   *  Rule (single source of truth, pipeline/ambi/height.py): full height until 'destroyed' (only if detected),
+   *  then 1 − extentShare (min 0.1) until construction, then a monotone ramp (trailing smoothing, never above 0.95
+   *  until 'rebuilt'), 1.0 from 'rebuilt'. Never collapses without a detected destruction. */
+  heightProfile: HeightPoint[];
 };
