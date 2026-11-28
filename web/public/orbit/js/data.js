@@ -1,0 +1,82 @@
+// Reads the registry (docs/ARCHITECTURE.md "Registry (read contract)").
+// Boot reads only index.json; a case file adds projects/<id>.json + the assets `entry.assets` lists.
+
+// Same semantics as web/lib/format.ts STATE_COLOR, in this console's HUD tones.
+const STATE = {
+  stabilised:   { label: 'REBUILT',            color: '#7DFFB2', cls: 'ok'   },
+  construction: { label: 'UNDER CONSTRUCTION', color: '#FFC46B', cls: 'warn' },
+  none:         { label: 'NO ACTIVITY',        color: '#FF5C7A', cls: 'bad'  }
+};
+export const STAGE_COLOR = { before: '#8FA3C4', destroyed: '#FF5C7A', construction: '#FFC46B', rebuilt: '#7DFFB2' };
+const BASE = '/data/registry';
+let version = '';
+const cases = new Map();
+
+const pct = v => (v == null ? null : Math.round(v * 100));
+const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r.json(); });
+
+function fromEntry(e) {
+  return {
+    ...e,
+    stateInfo: STATE[e.state] || { label: String(e.state).toUpperCase(), color: '#8FA3C4', cls: 'info' },
+    risk: Number(e.riskScore || 0).toFixed(2),
+    paidPct: pct(e.paidShare),
+    // optional index fields (may be missing in older exports)
+    planPct: pct(e.expectedProgress),
+    observedPct: pct(e.observedProgress),
+    daysNoActivity: e.daysNoActivity ?? null
+  };
+}
+
+export async function loadIndex() {
+  const index = await getJSON(`${BASE}/index.json`);
+  const projects = index.projects.map(fromEntry).sort((a, b) => b.riskScore - a.riskScore);
+  const byCity = new Map();
+  for (const p of projects) {
+    if (!byCity.has(p.city)) byCity.set(p.city, []);
+    byCity.get(p.city).push(p);
+  }
+  const cities = [...byCity].map(([name, list]) => ({
+    name,
+    projects: list,
+    lat: list.reduce((s, p) => s + p.lat, 0) / list.length,
+    lon: list.reduce((s, p) => s + p.lon, 0) / list.length
+  }));
+  version = index.version;
+  return { projects, cities, snapshotDate: index.snapshotDate };
+}
+
+// Readers cache by id + version (ARCHITECTURE "Registry"); a failed load is not cached.
+export function loadCase(p) {
+  const key = `${p.id}@${version}`;
+  if (!cases.has(key)) cases.set(key, fetchCase(p).catch(err => { cases.delete(key); throw err; }));
+  return cases.get(key);
+}
+
+// Never throws for a missing optional asset: series comes back null, frames [].
+async function fetchCase(p) {
+  const opt = (flag, url) => (flag ? getJSON(url).catch(err => { console.warn(err); return null; }) : null);
+  const [detail, series, s2] = await Promise.all([
+    opt(true, `${BASE}/projects/${p.id}.json`),
+    opt(p.assets?.series, `/data/series/${p.id}.json`),
+    opt(p.assets?.s2, `/data/s2/${p.id}.json`)
+  ]);
+  const d = detail?.project || {};
+  return {
+    ...p,
+    category: d.category,
+    budget: d.budgetEur ?? p.budget,
+    paid: d.paidEur ?? p.paid ?? null,
+    planPct: pct(d.expectedProgress) ?? p.planPct,
+    observedPct: pct(d.observedProgress) ?? p.observedPct,
+    daysNoActivity: d.daysNoActivity ?? p.daysNoActivity,
+    confidenceReason: d.confidenceReason ?? p.confidenceReason,
+    series,
+    frames: s2?.frames || []
+  };
+}
+
+export function fmtMoney(v, currency) {
+  if (!v) return '—';
+  return `${(v / 1e6).toFixed(1)}M ${currency || ''}`.trim();
+}

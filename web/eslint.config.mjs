@@ -14,6 +14,7 @@ const eslintConfig = [
   {
     ignores: [
       "public/maplibre-gl-worker.mjs",
+      "public/orbit/vendor/**",
       "node_modules/**",
       ".next/**",
       "out/**",
