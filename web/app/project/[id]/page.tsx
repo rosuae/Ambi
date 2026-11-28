@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { Printer } from "lucide-react";
 import AuditDetails from "@/components/AuditDetails";
@@ -12,8 +12,10 @@ import SentinelTimeline from "@/components/SentinelTimeline";
 import SeriesChart from "@/components/SeriesChart";
 import StageSlider from "@/components/StageSlider";
 import StateBadge from "@/components/StateBadge";
-import { loadComposite, loadGrid, loadMeta, loadProjects, loadS2, loadSeries, useData } from "@/lib/data";
+import { loadMeta, useData } from "@/lib/data";
 import { money, pct } from "@/lib/format";
+import { getComposite, getGrid, getProject, getS2, getSeries, loadIndex } from "@/lib/registry";
+import type { ProjectFeature, RegistryEntry } from "@/lib/types";
 
 const PixelHeatmap = dynamic(() => import("@/components/PixelHeatmap"), { ssr: false });
 const RadarComposite = dynamic(() => import("@/components/RadarComposite"), { ssr: false });
@@ -26,12 +28,17 @@ const LEGEND = [
 
 export default function ProjectPage() {
   const { id } = useParams<{ id: string }>();
-  const { data: projects, error } = useData(loadProjects);
+  const { data: index, error: indexError } = useData(loadIndex); // memoised: no extra request
+  const { data: loadedRp, error: projectError } = useData(() => getProject(id), [id]);
+  const error = indexError ?? projectError;
+  const rp = loadedRp?.entry.id === id ? loadedRp : null; // drop the previous project while the new one loads
+  const entry = rp?.entry;
+  const asset = <T,>(get: (e: RegistryEntry) => Promise<T | null>) => () => (entry ? get(entry) : Promise.resolve(null));
   const { data: meta } = useData(loadMeta);
-  const { data: grid } = useData(() => loadGrid(id), [id]);
-  const { data: series } = useData(() => loadSeries(id), [id]);
-  const { data: s2 } = useData(() => loadS2(id), [id]);
-  const { data: loaded } = useData(() => loadComposite(id), [id]);
+  const { data: grid } = useData(asset(getGrid), [entry]);
+  const { data: series } = useData(asset(getSeries), [entry]);
+  const { data: s2 } = useData(asset(getS2), [entry]);
+  const { data: loaded } = useData(asset(getComposite), [entry]);
   const composite = loaded?.id === id ? loaded : null; // drop the previous project's composite while the new one loads
   const [monthIdx, setMonthIdx] = useState(0);
   const onChange = useCallback((i: number) => setMonthIdx(i), []);
@@ -62,8 +69,11 @@ export default function ProjectPage() {
     return () => clearTimeout(t);
   }, [printReq]);
 
+  const feature = useMemo<ProjectFeature | undefined>(
+    () => (rp ? { type: "Feature", geometry: rp.footprint, properties: rp.project } : undefined),
+    [rp],
+  );
   // Open on the most telling stage: rebuilt > construction > destroyed > last month.
-  const feature = projects?.features.find((f) => f.properties.id === id);
   useEffect(() => {
     if (!grid || !feature) return;
     const ks = feature.properties.keyStages;
@@ -73,8 +83,9 @@ export default function ProjectPage() {
   }, [grid, feature]);
 
   if (error) return <p className="p-6 text-red-400">Could not load data: {error}</p>;
-  if (!projects) return <p className="p-6 text-muted">Loading…</p>;
-  if (!feature) return <p className="p-6">Project {id} not found. <Link href="/" className="underline">Back to map</Link></p>;
+  if (!index) return <p className="p-6 text-muted">Loading…</p>;
+  if (!index.projects.some((e) => e.id === id)) return <p className="p-6">Project {id} not found. <Link href="/" className="underline">Back to map</Link></p>;
+  if (!feature) return <p className="p-6 text-muted">Loading…</p>;
   const p = feature.properties;
   const eventMonth = meta?.context.eventDate.slice(0, 7) ?? "2022-02";
 

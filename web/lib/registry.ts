@@ -21,8 +21,10 @@ function once<T>(key: string, path: string): Promise<T> {
   return cache.get(key) as Promise<T>;
 }
 
+/** null when the id is not in the index (no request is made). */
 export const getProject = async (id: string) => {
-  const { version } = await loadIndex();
+  const { version, projects } = await loadIndex();
+  if (!projects.some((p) => p.id === id)) return null;
   return once<RegistryProject>(`${id}@${version}`, `/data/registry/projects/${encodeURIComponent(id)}.json`);
 };
 
