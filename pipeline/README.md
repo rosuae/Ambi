@@ -59,6 +59,15 @@ Not yet: `sources/`, `footprints.py`, `s1_chips.py`, `export.py`, `run.py` (stag
 - **Destroyed (optional):** a negative step ≥ `min_shift_db` after the baseline that lands well below it. Not every destruction is visible in radar.
 - **Orbits:** each orbit is classified on its own. If one sees a destruction, the verdict follows the orbit with the largest drop (the average of opposite-moving orbits can cancel it, e.g. Borodianka); construction may then come from the other orbit. Otherwise the orbit average is classified.
 - **Destroyed, gradual:** no single step, but the first post-event year sits ≥ `min_shift_db` below the baseline (collapse, then demolition).
+- **Destroyed, bridges and dams** (`category` bridge/dam, `real.OVER_WATER`): when the contrast shows no drop, the destruction
+  is dated by `features.change_onset`. That is the first month after the baseline where ≥ 20 % of the footprint pixels sit beyond ±2σ
+  of their baseline for `step_window_months` months in a row. The test does not care about the sign, because spans that fall into the water
+  usually make the radar *brighter* (the wreckage forms corner reflectors). Antonivskyi bridge: contrast +1…+2 dB, change onset 2022-11 asc.
+- **Long structures:** `footprint --osm-ways <ids> --width <m> --gap <m>` makes the footprint from OSM ways. Open ways are buffered to
+  `width` and closed ways are used as outlines. Gaps up to `gap` m are spanned, because a collapsed span is often deleted from OSM. The
+  S1 chip is already square around the full extent. The S2 box is max(300 m, 1.3 × extent), see `cdse.S2_PAD`. Grid and cells scale with
+  the footprint (Antonivskyi bridge, 1.36 km: 472 footprint cells, 0.8 MB grid JSON). There is no hard limit, but past roughly 5 km a
+  structure should be split into sections.
 - **Reference level:** median of the first months after the destruction (or after the event if no destruction is seen), or the lowest 6-month level after it if lower (cleared lot after demolition).
 - **Rebuilt:** the last `stable_months` are stable (MAD ≤ `stable_mad_db`) and ≥ `rebuilt_min_shift_db` above the reference. A rebuilt building does **not** need to return to its pre-war level — a new metal roof can be +15 dB above it.
 - **Construction:** `activity_persist_months` consecutive months more than `activity_db` above the reference.

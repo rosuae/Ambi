@@ -1,5 +1,5 @@
 {
- "version": "2026-11-29-bee290c8",
+ "version": "2026-11-29-e33d8811",
  "snapshotDate": "2026-11-29",
  "count": 10,
  "projects": [
@@ -373,7 +373,7 @@
   },
   {
    "id": "known-kakhovka-dam",
-   "name": "KAKHOVKA DAM — Kakhovka hydroelectric dam on the Dnipro, Nova Kakhovka: destroyed 6 Jun 2023 (reference, not a register project)",
+   "name": "KAKHOVKA DAM — Kakhovka hydroelectric dam on the Dnipro, Nova Kakhovka: road sections blown up Nov 2022, dam destroyed 6 Jun 2023 (reference, not a register project)",
    "shortName": "KAKHOVKA DAM",
    "source": "Public reporting (not in a register)",
    "country": "UA",
