@@ -48,7 +48,7 @@ function dotPoints(radius = 1, step = 1.3) {
   return geo;
 }
 
-export function createGlobe(canvas, city, onFrame) {
+export function createGlobe(canvas, cities, onFrame) {
   const renderer = new THREE.WebGLRenderer({
     canvas, antialias: true, alpha: true, powerPreference: 'high-performance'
   });
@@ -203,26 +203,29 @@ export function createGlobe(canvas, city, onFrame) {
   satGlow.scale.set(0.16, 0.16, 1);
   scene.add(sat, satGlow);
 
-  /* ---------- city marker ---------- */
-  const cityPos = latLonToVec3(city.lat, city.lon, 1.012);
-  const cityDot = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: tex, color: 0xBFE0FF, transparent: true, opacity: 0.95,
-    blending: THREE.AdditiveBlending, depthWrite: false
-  }));
-  cityDot.scale.set(0.11, 0.11, 1);
-  cityDot.position.copy(cityPos);
-  globe.add(cityDot);
-
-  const cityRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.030, 0.035, 48),
-    new THREE.MeshBasicMaterial({
-      color: 0x8CC2FF, transparent: true, opacity: 0.75,
-      side: THREE.DoubleSide, depthWrite: false
-    })
-  );
-  cityRing.position.copy(cityPos);
-  cityRing.lookAt(0, 0, 0);
-  globe.add(cityRing);
+  /* ---------- city markers ---------- */
+  const cityPos = cities.map(c => latLonToVec3(c.lat, c.lon, 1.012));
+  const cityRings = cityPos.map(pos => {
+    const dot = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: tex, color: 0xBFE0FF, transparent: true, opacity: 0.95,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    dot.scale.set(0.11, 0.11, 1);
+    dot.position.copy(pos);
+    globe.add(dot);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.030, 0.035, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0x8CC2FF, transparent: true, opacity: 0.75,
+        side: THREE.DoubleSide, depthWrite: false
+      })
+    );
+    ring.position.copy(pos);
+    ring.lookAt(0, 0, 0);
+    globe.add(ring);
+    return ring;
+  });
+  const city = cities[0];
 
   /* ---------- camera orbit ---------- */
   const view = {
@@ -235,9 +238,9 @@ export function createGlobe(canvas, city, onFrame) {
   let dragging = false;
   let lastX = 0, lastY = 0;
 
-  function focusCity() {
-    view.tTheta = city.lon * D2R;
-    view.tPhi = (90 - city.lat) * D2R;
+  function focusCity(c = city) {
+    view.tTheta = view.theta + (((c.lon * D2R - view.theta) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+    view.tPhi = (90 - c.lat) * D2R;
     view.tRadius = 2.92;
     auto = false;
     idle = 0;
@@ -303,24 +306,26 @@ export function createGlobe(canvas, city, onFrame) {
     satGlow.position.copy(sat.position);
 
     const pulse = 1 + Math.sin(t * 2.2) * 0.16;
-    cityRing.scale.setScalar(pulse);
-    cityRing.material.opacity = 0.45 + (1 - Math.sin(t * 2.2)) * 0.18;
+    for (const ring of cityRings) {
+      ring.scale.setScalar(pulse);
+      ring.material.opacity = 0.45 + (1 - Math.sin(t * 2.2)) * 0.18;
+    }
     halo.material.opacity = 0.30 + Math.sin(t * 0.7) * 0.03;
 
     renderer.render(scene, camera);
 
     if (onFrame) {
       const camDir = camera.position.clone().normalize();
-      const n = cityPos.clone().normalize();
-      const visible = n.dot(camDir) > 0.12;
-      const p = cityPos.clone().project(camera);
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
-      onFrame({
-        visible,
-        x: (p.x * 0.5 + 0.5) * w,
-        y: (-p.y * 0.5 + 0.5) * h
-      });
+      onFrame(cityPos.map(pos => {
+        const p = pos.clone().project(camera);
+        return {
+          visible: pos.clone().normalize().dot(camDir) > 0.12,
+          x: (p.x * 0.5 + 0.5) * w,
+          y: (-p.y * 0.5 + 0.5) * h
+        };
+      }));
     }
   }
 

@@ -425,3 +425,19 @@ body.detail-open .view-detail .verdict-panel{animation-delay:.26s}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
 }
+
+/* ---------------- registry wiring (links, empty states, per-city markers) ---------------- */
+a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:center}
+.enter-app{color:var(--blue-2);text-decoration:none;border-bottom:1px solid var(--line-2);padding-bottom:1px}
+.enter-app:hover{color:var(--text);border-color:var(--blue-2)}
+.imagery-empty{display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--text-3)}
+.imagery-panel.is-empty .imagery-empty{display:flex}
+.imagery-panel.is-empty :is(.filmstrip,#stage-range,.stage-labels,.reticle,.imagery-tag){display:none}
+.chart-empty{padding:28px 6px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--text-3)}
+.city-label .mix{display:flex;gap:8px}
+.city-label .mix i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.city-marker.flip .city-label{left:auto;right:22px;text-align:right}
+.filmstrip button[data-stage]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--stage)}
+.queue-row > span{min-width:0}
+.city-marker.below .city-label{left:-50px;top:20px;min-width:100px}
+.city-marker.flip .city-label .mix{justify-content:flex-end}

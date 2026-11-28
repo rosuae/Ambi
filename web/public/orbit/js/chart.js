@@ -1,3 +1,5 @@
+import { STAGE_COLOR } from './data.js';
+
 const monthIndex = m => {
   const [y, mo] = m.split('-').map(Number);
   return y * 12 + (mo - 1);
@@ -19,9 +21,10 @@ function segments(pts) {
   return out.filter(s => s.length > 1);
 }
 
-export function buildChart(series, W = 1000, H = 220) {
-  const asc = series.orbits.asc || [];
-  const desc = series.orbits.desc || [];
+export function buildChart(series, W = 1000, H = 220, stages = {}) {
+  const ok = pts => (pts || []).filter(p => p.contrastDb != null);
+  const asc = ok(series?.orbits?.asc);
+  const desc = ok(series?.orbits?.desc);
   const all = [...asc, ...desc];
   if (!all.length) return '';
 
@@ -58,19 +61,20 @@ export function buildChart(series, W = 1000, H = 220) {
 
   const bx0 = sx(series.baseline.start);
   const bx1 = sx(series.baseline.end);
-  const event = sx('2022-02');
   const end = sx(months[months.length - 1]);
-  const notRecoveryX = (event + end) / 2;
+  const marks = Object.entries(stages)
+    .filter(([k, m]) => k !== 'before' && monthIndex(m) >= x0 && monthIndex(m) <= x1)
+    .map(([k, m], i) => `<line x1="${sx(m).toFixed(1)}" y1="${T}" x2="${sx(m).toFixed(1)}" y2="${T + PH}" stroke="${STAGE_COLOR[k]}" stroke-dasharray="4 4" opacity=".8"/>
+  <text x="${(sx(m) + 7).toFixed(1)}" y="${T + PH - 7 - i * 11}" fill="${STAGE_COLOR[k]}" font-size="8" letter-spacing=".8" font-family="IBM Plex Mono, monospace">${k.toUpperCase()} / ${m}</text>`);
+  const lost = stages.destroyed ? sx(stages.destroyed) : null;
 
-  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Monthly radar contrast, flat after the 2022 invasion">
-  <rect x="${event.toFixed(1)}" y="${T}" width="${(end - event).toFixed(1)}" height="${PH}" fill="#FF5C7A" opacity=".035"/>
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Monthly radar contrast with the key stages marked">
+  ${lost != null ? `<rect x="${lost.toFixed(1)}" y="${T}" width="${Math.max(0, end - lost).toFixed(1)}" height="${PH}" fill="#FF5C7A" opacity=".035"/>` : ''}
   <rect x="${bx0.toFixed(1)}" y="${T}" width="${(bx1 - bx0).toFixed(1)}" height="${PH}" fill="#2F8BFF" opacity=".07"/>
-  <text x="${((bx0 + bx1) / 2).toFixed(1)}" y="${T + 13}" fill="#7C90B0" font-size="8" text-anchor="middle" letter-spacing="1.2" font-family="IBM Plex Mono, monospace">PRE-WAR BASELINE</text>
-  <text x="${notRecoveryX.toFixed(1)}" y="${T + 13}" fill="#FF8A9B" font-size="8" text-anchor="middle" letter-spacing="1.2" font-family="IBM Plex Mono, monospace">NO RECOVERY SIGNAL</text>
+  <text x="${((bx0 + bx1) / 2).toFixed(1)}" y="${T + 13}" fill="#7C90B0" font-size="8" text-anchor="middle" letter-spacing="1.2" font-family="IBM Plex Mono, monospace">BASELINE</text>
   ${ticks.join('')}
   ${grid.join('')}
-  <line x1="${event.toFixed(1)}" y1="${T}" x2="${event.toFixed(1)}" y2="${T + PH}" stroke="#FF5C7A" stroke-width="1" stroke-dasharray="4 4" opacity=".8"/>
-  <text x="${(event + 7).toFixed(1)}" y="${T + PH - 7}" fill="#FF5C7A" font-size="8" letter-spacing=".8" font-family="IBM Plex Mono, monospace">INVASION / FEB 2022</text>
+  ${marks.join('')}
   <path d="${path(desc)}" fill="none" stroke="#2F8BFF" stroke-width="1.3" stroke-dasharray="5 4" opacity=".55" stroke-linejoin="round"/>
   <path class="chart-path" pathLength="1" d="${path(asc)}" fill="none" stroke="#7DBBFF" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 4px rgba(76,155,255,.55))"/>
   <g font-family="IBM Plex Mono, monospace" font-size="8" fill="#8FA3C4">
@@ -80,17 +84,21 @@ export function buildChart(series, W = 1000, H = 220) {
   </svg>`;
 }
 
-export function buildSparkline(series, W = 320, H = 54) {
-  const asc = series.orbits.asc || [];
-  if (asc.length < 2) return '';
-  const vals = asc.map(p => p.contrastDb);
-  const min = Math.min(...vals), max = Math.max(...vals);
-  const sx = i => 4 + (i / (asc.length - 1)) * (W - 8);
-  const sy = v => 6 + ((max - v) / (max - min || 1)) * (H - 12);
-  const d = asc.map((p, i) => `${i ? 'L' : 'M'} ${sx(i).toFixed(1)} ${sy(p.contrastDb).toFixed(1)}`).join(' ');
-  const baseY = sy(series.referenceDb ?? vals[vals.length - 1]);
-  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true">
-    <line x1="0" y1="${baseY.toFixed(1)}" x2="${W}" y2="${baseY.toFixed(1)}" stroke="#588CE6" stroke-opacity=".25" stroke-dasharray="3 4"/>
-    <path d="${d}" fill="none" stroke="#5B9BFF" stroke-width="1.4" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px rgba(47,139,255,.45))"/>
+// Key-stage strip for the telemetry panel: built from index keyStages, no fetch.
+export function buildStages(stages = {}, lastMonth, W = 320, H = 54) {
+  const list = Object.entries(stages).filter(([, m]) => m).sort((a, b) => a[1].localeCompare(b[1]));
+  if (!list.length || !lastMonth) return '';
+  const x0 = monthIndex('2020-01'), x1 = monthIndex(lastMonth);
+  const sx = m => 4 + ((monthIndex(m) - x0) / (x1 - x0)) * (W - 8);
+  const y = 30;
+  const segs = list.map(([k, m], i) => {
+    const to = i + 1 < list.length ? sx(list[i + 1][1]) : W - 4;
+    return `<line x1="${sx(m).toFixed(1)}" y1="${y}" x2="${to.toFixed(1)}" y2="${y}" stroke="${STAGE_COLOR[k]}" stroke-width="2" stroke-linecap="round"/>
+    <line x1="${sx(m).toFixed(1)}" y1="${y - 6}" x2="${sx(m).toFixed(1)}" y2="${y + 6}" stroke="${STAGE_COLOR[k]}" stroke-width="1.4"/>
+    <text x="${sx(m).toFixed(1)}" y="${i % 2 ? y + 18 : y - 11}" fill="#8FA3C4" font-size="7" letter-spacing=".8" text-anchor="${i === 0 ? 'start' : 'middle'}" font-family="IBM Plex Mono, monospace">${k.toUpperCase()} ${m}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-label="Key stages">
+    <line x1="4" y1="${y}" x2="${W - 4}" y2="${y}" stroke="#588CE6" stroke-opacity=".25" stroke-dasharray="3 4"/>
+    ${segs.join('')}
   </svg>`;
 }

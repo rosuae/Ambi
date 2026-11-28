@@ -1,74 +1,78 @@
+// Reads the registry (docs/ARCHITECTURE.md "Registry (read contract)").
+// Boot reads only index.json; a case file adds projects/<id>.json + the assets `entry.assets` lists.
+
+// Same semantics as web/lib/format.ts STATE_COLOR, in this console's HUD tones.
 const STATE = {
   stabilised:   { label: 'REBUILT',            color: '#7DFFB2', cls: 'ok'   },
   construction: { label: 'UNDER CONSTRUCTION', color: '#FFC46B', cls: 'warn' },
   none:         { label: 'NO ACTIVITY',        color: '#FF5C7A', cls: 'bad'  }
 };
+export const STAGE_COLOR = { before: '#8FA3C4', destroyed: '#FF5C7A', construction: '#FFC46B', rebuilt: '#7DFFB2' };
+const BASE = '/data/registry';
 
-const SHORT = {
-  'dream-170524-41B97AB3': 'BUCHMY 36',
-  'dream-080424-4E6DC47A': 'FLORA-13'
-};
-
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-
-function centroid(ring) {
-  let lon = 0, lat = 0, n = 0;
-  for (const [x, y] of ring.slice(0, -1)) { lon += x; lat += y; n++; }
-  return n ? { lon: lon / n, lat: lat / n } : { lon: 0, lat: 0 };
-}
+const pct = v => (v == null ? null : Math.round(v * 100));
+const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r.json(); });
 
 function shortAddress(name) {
   const m = name.match(/вул\.[^,]+,\s*\d+/);
   return (m ? m[0] : name.slice(0, 54)).trim();
 }
 
-function asset(src) {
-  return src;
+function fromEntry(e) {
+  return {
+    ...e,
+    address: shortAddress(e.name),
+    stateInfo: STATE[e.state] || { label: String(e.state).toUpperCase(), color: '#8FA3C4', cls: 'info' },
+    risk: Number(e.riskScore || 0).toFixed(2),
+    paidPct: pct(e.paidShare),
+    // optional index fields (may be missing in older exports)
+    planPct: pct(e.expectedProgress),
+    observedPct: pct(e.observedProgress),
+    daysNoActivity: e.daysNoActivity ?? null
+  };
 }
 
-export async function loadData() {
-  const [geo, meta] = await Promise.all([
-    fetch('/data/projects.geojson').then(r => r.json()),
-    fetch('/data/meta.json').then(r => r.json())
-  ]);
-
-  const projects = await Promise.all(geo.features.map(async f => {
-    const p = f.properties;
-    const [s2, series] = await Promise.all([
-      fetch(`/data/s2/${p.id}.json`).then(r => r.json()),
-      fetch(`/data/series/${p.id}.json`).then(r => r.json())
-    ]);
-    const c = centroid(f.geometry.coordinates[0]);
-    const frames = s2.frames.map(fr => ({ ...fr, src: asset(fr.src) }));
-    const paidPct = p.budgetEur > 0 ? clamp((p.paidEur / p.budgetEur) * 100, 0, 100) : 0;
-    return {
-      ...p,
-      id: p.id,
-      lat: c.lat,
-      lon: c.lon,
-      shortName: SHORT[p.id] || p.name.slice(0, 22).toUpperCase(),
-      address: shortAddress(p.name),
-      stateInfo: STATE[p.state] || { label: String(p.state).toUpperCase(), color: '#8FA3C4', cls: 'info' },
-      planPct: Math.round(p.expectedProgress * 100),
-      observedPct: Math.round(p.observedProgress * 100),
-      paidPct: Math.round(paidPct),
-      risk: Number(p.riskScore || 0).toFixed(2),
-      frames,
-      series
-    };
+export async function loadIndex() {
+  const index = await getJSON(`${BASE}/index.json`);
+  const projects = index.projects.map(fromEntry).sort((a, b) => b.riskScore - a.riskScore);
+  const byCity = new Map();
+  for (const p of projects) {
+    if (!byCity.has(p.city)) byCity.set(p.city, []);
+    byCity.get(p.city).push(p);
+  }
+  const cities = [...byCity].map(([name, list]) => ({
+    name,
+    projects: list,
+    lat: list.reduce((s, p) => s + p.lat, 0) / list.length,
+    lon: list.reduce((s, p) => s + p.lon, 0) / list.length
   }));
+  return { projects, cities, snapshotDate: index.snapshotDate };
+}
 
-  projects.sort((a, b) => b.riskScore - a.riskScore);
-  return { projects, meta };
+// Never throws for a missing optional asset: series comes back null, frames [].
+export async function loadCase(p) {
+  const opt = (flag, url) => (flag ? getJSON(url).catch(err => { console.warn(err); return null; }) : null);
+  const [detail, series, s2] = await Promise.all([
+    opt(true, `${BASE}/projects/${p.id}.json`),
+    opt(p.assets?.series, `/data/series/${p.id}.json`),
+    opt(p.assets?.s2, `/data/s2/${p.id}.json`)
+  ]);
+  const d = detail?.project || {};
+  return {
+    ...p,
+    category: d.category,
+    budget: d.budgetEur ?? p.budget,
+    paid: d.paidEur ?? p.paid ?? null,
+    planPct: pct(d.expectedProgress) ?? p.planPct,
+    observedPct: pct(d.observedProgress) ?? p.observedPct,
+    daysNoActivity: d.daysNoActivity ?? p.daysNoActivity,
+    confidenceReason: d.confidenceReason ?? p.confidenceReason,
+    series,
+    frames: s2?.frames || []
+  };
 }
 
 export function fmtMoney(v, currency = 'UAH') {
-  if (v == null) return '—';
+  if (!v) return '—';
   return `${(v / 1e6).toFixed(1)}M ${currency}`;
 }
-
-export function stateOf(p) {
-  return p.stateInfo;
-}
-
-export const clampNum = clamp;

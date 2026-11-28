@@ -1,6 +1,6 @@
-import { loadData, fmtMoney } from './data.js';
+import { loadIndex, loadCase, fmtMoney, STAGE_COLOR } from './data.js';
 import { createGlobe } from './globe.js';
-import { buildChart, buildSparkline } from './chart.js';
+import { buildChart, buildStages } from './chart.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -8,20 +8,24 @@ const $$ = s => [...document.querySelectorAll(s)];
 const canvas = $('#scene');
 const boot = $('#boot');
 const bootStatus = $('#boot-status');
-const marker = $('#city-marker');
+const markerLayer = $('#marker-layer');
 const projectList = $('#project-list');
 const queueList = $('#queue-list');
 const transition = $('#transition');
-const toast = $('#toast');
 const views = $$('.view');
 const navBtns = $$('.mission-nav button');
 
 let projects = [];
-let meta = null;
+let cities = [];
+let city = null;        // city shown in the left panel
+let queueCity = null;   // null = whole portfolio
+let snapshotMonth = '';
 let selected = null;
 let globe = null;
+let markers = [];
 let currentView = 'orbit';
 let busy = false;
+let caseToken = 0;
 
 let frames = [];
 let stageIndex = 0;
@@ -31,52 +35,52 @@ let stageSide = 'a';
 const pad = n => String(n).padStart(2, '0');
 const riskCls = v => v >= 0.6 ? 'bad' : v >= 0.15 ? 'warn' : 'ok';
 const statusHTML = s => `<i></i>${s.label}`;
+const orDash = (v, suffix = '') => (v == null ? '—' : `${v}${suffix}`);
+const obsCls = v => v == null ? '' : v >= 80 ? 'green' : v >= 30 ? 'amber' : 'red';
+const coords = c => `${c.lat.toFixed(4)}N / ${c.lon.toFixed(4)}E`;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
 function animateNumber(el, to, suffix = '', decimals = 0, duration = 800) {
+  if (to == null) { el.textContent = '—'; return; }
   const start = performance.now();
-  const from = 0;
   function tick(t) {
     const p = Math.min(1, (t - start) / duration);
     const e = 1 - Math.pow(1 - p, 3);
-    el.textContent = (from + (to - from) * e).toFixed(decimals) + suffix;
+    el.textContent = (to * e).toFixed(decimals) + suffix;
     if (p < 1) requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
 }
 
-function showToast(msg) {
-  toast.textContent = msg;
-  toast.classList.add('show');
-  clearTimeout(showToast.t);
-  showToast.t = setTimeout(() => toast.classList.remove('show'), 3200);
-}
-
 /* ---------------- boot ---------------- */
 async function init() {
   try {
-    const data = await loadData();
+    const data = await loadIndex();
     projects = data.projects;
-    meta = data.meta;
-    selected = projects[0];
+    cities = data.cities;
+    snapshotMonth = data.snapshotDate.slice(0, 7);
+    $$('.snapshot').forEach(el => { el.textContent = data.snapshotDate; });
   } catch (err) {
     console.error(err);
-    bootStatus.textContent = 'LINK FAILED — SERVE OVER HTTP';
+    bootStatus.textContent = 'LINK FAILED — REGISTRY NOT FOUND';
     return;
   }
+  if (!projects.length) { bootStatus.textContent = 'REGISTRY IS EMPTY'; return; }
 
-  renderProjectList();
+  const [hash, hashId] = location.hash.slice(1).split('/'); // #detail/<id> deep link
+  selected = projects.find(p => p.id === hashId) || projects[0];
+  city = cities.find(c => c.name === selected.city);
+  cities = [city, ...cities.filter(c => c !== city)]; // globe opens on the top-risk city
+  renderMarkers();
+  renderCity();
   updateTelemetry(selected);
 
-  globe = createGlobe(canvas, { lat: 50.0041, lon: 36.2302 }, onFrame);
+  globe = createGlobe(canvas, cities, onFrame);
   bindEvents();
-
-  $('#project-count').textContent = pad(projects.length);
-  document.querySelector('.city-label small').textContent = `${pad(projects.length)} PROJECTS`;
 
   try { await document.fonts.ready; } catch (_) {}
   bootStatus.textContent = 'SATELLITE LINK ESTABLISHED';
 
-  const hash = location.hash.replace('#', '');
   if (hash === 'queue' || hash === 'detail') setView(hash);
 
   setTimeout(() => {
@@ -85,19 +89,45 @@ async function init() {
   }, 520);
 }
 
-function onFrame({ visible, x, y }) {
-  marker.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-  marker.classList.toggle('is-hidden', !visible);
+function onFrame(points) {
+  points.forEach(({ visible, x, y }, i) => {
+    markers[i].style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    markers[i].classList.toggle('is-hidden', !visible);
+  });
 }
 
-/* ---------------- project list ---------------- */
-function renderProjectList() {
-  projectList.innerHTML = projects.map((p, i) => `
+/* ---------------- globe markers: one per city ---------------- */
+function renderMarkers() {
+  // cities sit a few degrees apart: label the southmost below, western ones to the left
+  const south = Math.min(...cities.map(c => c.lat));
+  const midLon = cities.reduce((s, c) => s + c.lon, 0) / cities.length;
+  const side = c => cities.length < 2 ? '' : cities.length > 2 && c.lat === south ? ' below' : c.lon < midLon ? ' flip' : '';
+  markerLayer.innerHTML = cities.map(c => {
+    const n = s => c.projects.filter(p => p.state === s).length;
+    const mix = [['none', 'bad'], ['construction', 'warn'], ['stabilised', 'ok']]
+      .filter(([s]) => n(s))
+      .map(([s]) => `<span><i style="background:${c.projects.find(p => p.state === s).stateInfo.color}"></i>${n(s)}</span>`).join('');
+    return `<button class="city-marker${side(c)}" type="button" data-city="${esc(c.name)}" aria-label="Open project queue for ${esc(c.name)}">
+      <span class="ring r1"></span><span class="ring r2"></span><span class="dot"></span>
+      <span class="city-label"><b>${esc(c.name.toUpperCase())}</b><small>${pad(c.projects.length)} PROJECTS</small><small class="mix">${mix}</small></span>
+    </button>`;
+  }).join('');
+  markers = [...markerLayer.children];
+}
+
+/* ---------------- left panel: projects of one city ---------------- */
+function renderCity() {
+  $('#city-head').textContent = city.name.toUpperCase();
+  $('#project-count').textContent = pad(city.projects.length);
+  $('#city-name').textContent = `${city.name.toUpperCase()}, ${city.projects[0].country}`;
+  $('#city-meta').textContent = coords(city);
+  $('#city-sources').textContent = [...new Set(city.projects.map(p => p.source.split(' (')[0]))].join(' / ').toUpperCase();
+  projectList.innerHTML = city.projects.map((p, i) => `
     <button class="project-row${p.id === selected.id ? ' is-active' : ''}" data-id="${p.id}">
       <span class="rank">${pad(i + 1)}</span>
       <span>
-        <span class="name">${p.shortName}</span>
-        <span class="sub">${p.source} / ${p.category || 'PROJECT'}</span>
+        <span class="name">${esc(p.shortName)}</span>
+        <span class="sub">${esc(p.source)}</span>
       </span>
       <span class="side">
         <span class="status ${p.stateInfo.cls}">${statusHTML(p.stateInfo)}</span>
@@ -108,116 +138,120 @@ function renderProjectList() {
 
 function selectProject(p, focus = true) {
   selected = p;
+  if (city.name !== p.city) { city = cities.find(c => c.name === p.city); renderCity(); }
   projectList.querySelectorAll('.project-row').forEach(row => {
     row.classList.toggle('is-active', row.dataset.id === p.id);
   });
   updateTelemetry(p);
-  if (globe && focus) globe.focusCity();
-  $('#hud-coords').textContent = `${p.city.toUpperCase()} ${p.lat.toFixed(4)}N ${p.lon.toFixed(4)}E`;
+  if (globe && focus) globe.focusCity(city);
   document.title = `Ambi — ${p.shortName}`;
-  if (currentView === 'detail') renderDetail(p);
 }
 
 function updateTelemetry(p) {
+  $('#hud-coords').textContent = `${p.city.toUpperCase()} ${p.lat.toFixed(4)}N ${p.lon.toFixed(4)}E`;
   $('#tele-name').textContent = p.shortName;
   $('#tele-address').textContent = p.address;
   const st = $('#tele-state');
   st.className = `status ${p.stateInfo.cls}`;
   st.innerHTML = statusHTML(p.stateInfo);
   $('#tele-risk').textContent = p.risk;
-  $('#tele-paid').textContent = `${p.paidPct}%`;
-  $('#tele-plan').textContent = `${p.planPct}%`;
-  const obsCls = p.observedPct >= 80 ? 'green' : p.observedPct >= 30 ? 'amber' : 'red';
+  $('#tele-paid').textContent = orDash(p.paidPct, '%');
+  $('#tele-plan').textContent = orDash(p.planPct, '%');
   const teleObs = $('#tele-obs');
-  teleObs.className = `v ${obsCls}`;
-  teleObs.textContent = `${p.observedPct}%`;
-  $('#tele-days').textContent = `${p.daysNoActivity} D`;
+  teleObs.className = `v ${obsCls(p.observedPct)}`;
+  teleObs.textContent = orDash(p.observedPct, '%');
+  $('#tele-days').textContent = orDash(p.daysNoActivity, ' D');
   $('#tele-conf').textContent = String(p.confidence || '—').toUpperCase();
   $('#risk-fill').style.width = `${Math.round(p.riskScore * 100)}%`;
-  $('#tele-spark').innerHTML = buildSparkline(p.series);
-  $('#tele-source').textContent = `${p.source} / S1 / S2`;
+  $('#tele-spark').innerHTML = buildStages(p.keyStages, snapshotMonth);
+  const a = p.assets || {};
+  $('#tele-source').textContent = [p.source.split(' (')[0], (a.series || a.radar) && 'S1', a.s2 && 'S2'].filter(Boolean).join(' / ').toUpperCase();
 }
 
 /* ---------------- queue ---------------- */
 function renderQueue() {
-  queueList.innerHTML = projects.map((p, i) => `
+  const list = queueCity ? projects.filter(p => p.city === queueCity) : projects;
+  $('#queue-city').textContent = queueCity ? queueCity.toUpperCase() : `${cities.length} CITIES`;
+  queueList.innerHTML = list.map((p, i) => `
     <button class="queue-row" style="--i:${i}" data-id="${p.id}">
       <span class="qrank">#${pad(i + 1)}</span>
       <span>
-        <span class="qname">${p.shortName}</span>
-        <span class="qaddr">${p.address}</span>
+        <span class="qname">${esc(p.shortName)}</span>
+        <span class="qaddr">${esc(p.city)} / ${esc(p.address)}</span>
       </span>
       <span class="status ${p.stateInfo.cls}">${statusHTML(p.stateInfo)}</span>
-      <span class="qmetric"><b>${p.daysNoActivity}</b><small>DAYS</small></span>
+      <span class="qmetric"><b>${orDash(p.daysNoActivity)}</b><small>DAYS</small></span>
       <span class="qmetric"><b>${p.risk}</b><small>RISK</small></span>
       <span class="qbar"><i style="width:${Math.round(p.riskScore * 100)}%"></i></span>
       <span class="qopen">→</span>
     </button>`).join('');
 
-  const priority = projects.filter(p => p.riskScore >= 0.5).length;
-  const watch = projects.length - priority;
+  const priority = list.filter(p => p.riskScore >= 0.5).length;
+  $('#sum-count').textContent = pad(list.length);
   $('#sum-priority').textContent = pad(priority);
-  $('#sum-watch').textContent = pad(watch);
-  $('#sum-risk').textContent = Math.max(...projects.map(p => p.riskScore)).toFixed(2);
+  $('#sum-watch').textContent = pad(list.filter(p => p.state === 'construction').length);
+  $('#sum-risk').textContent = Math.max(0, ...list.map(p => p.riskScore)).toFixed(2);
+  $('#sum-visit').textContent = pad(priority);
 }
 
 /* ---------------- detail ---------------- */
-function renderDetail(p) {
-  $('#detail-id').textContent = p.id.toUpperCase();
-  $('#detail-name').textContent = p.shortName;
-  $('#detail-fullname').textContent = p.name;
+const VERDICT = {
+  none: ['', 'var(--red)', 'NO REBUILD SIGNAL', 'The satellite record shows no rebuilding activity. This is a reason for a visit, not a finding of guilt.'],
+  construction: ['is-amber', 'var(--amber)', 'WATCH THE NEXT PASS', 'The satellite record shows work underway. Keep this project in the monthly cycle and revisit the evidence.'],
+  stabilised: ['is-green', 'var(--green)', 'REBUILT', 'Physical recovery is visible in the satellite record. Keep monitoring for new damage.']
+};
 
-  const st = p.stateInfo;
-  const detailStatus = $('#detail-status');
-  detailStatus.innerHTML = `<span class="status ${st.cls}">${statusHTML(st)}</span>`;
+function renderDetail(entry) {
+  // header + verdict from the index entry right away; numbers and imagery once the case file loads
+  $('#detail-id').textContent = entry.id.toUpperCase();
+  $('#detail-name').textContent = entry.shortName;
+  $('#detail-fullname').textContent = entry.name;
+  $('#detail-link').href = `/project/${encodeURIComponent(entry.id)}`;
+  $('#send-inspector').href = `/inspect/${encodeURIComponent(entry.id)}`;
+  $('#detail-status').innerHTML = `<span class="status ${entry.stateInfo.cls}">${statusHTML(entry.stateInfo)}</span>`;
+  for (const id of ['#detail-risk', '#verdict-risk']) {
+    $(id).className = `status ${riskCls(entry.riskScore)}`;
+    $(id).innerHTML = `<i></i>RISK ${entry.risk}`;
+  }
 
-  $('#detail-risk').className = `status ${riskCls(p.riskScore)}`;
-  $('#detail-risk').innerHTML = `<i></i>RISK ${p.risk}`;
-
-  animateNumber($('#m-plan'), p.planPct, '%');
-  const obsCls = p.observedPct >= 80 ? 'green' : p.observedPct >= 30 ? 'amber' : 'red';
-  const mObs = $('#m-obs');
-  mObs.className = `v ${obsCls}`;
-  animateNumber(mObs, p.observedPct, '%');
-  $('#m-budget').textContent = fmtMoney(p.budgetEur, p.currency);
-  $('#m-paid').textContent = `${fmtMoney(p.paidEur, p.currency)} / ${p.paidPct}%`;
-  $('#m-days').textContent = p.daysNoActivity;
-  $('#m-conf').textContent = String(p.confidence || '—').toUpperCase();
-  $('#confidence-note').textContent = p.confidenceReason || 'No confidence note.';
-  $('#verdict-risk').textContent = `RISK ${p.risk}`;
-
+  const [cls, color, title, copy] = VERDICT[entry.state] || VERDICT.none;
   const verdict = $('.verdict-panel');
-  const h3 = verdict.querySelector('h3');
-  const copy = verdict.querySelector('.verdict-copy p');
   const action = $('#send-inspector');
   verdict.classList.remove('is-amber', 'is-green');
   action.classList.remove('is-amber', 'is-green');
-  action.disabled = false;
+  if (cls) { verdict.classList.add(cls); action.classList.add(cls); }
+  const h3 = verdict.querySelector('h3');
+  h3.textContent = entry.state === 'none' && entry.riskScore >= 0.5 ? 'SEND AN INSPECTOR' : title;
+  h3.style.color = color;
+  verdict.querySelector('.verdict-copy p').textContent = copy;
 
-  if (p.riskScore >= 0.5) {
-    h3.textContent = 'SEND AN INSPECTOR';
-    h3.style.color = 'var(--red)';
-    copy.textContent = 'The register reports progress. The radar does not. This is a reason for a visit, not a finding of guilt.';
-    action.textContent = 'QUEUE INSPECTION';
-  } else if (p.state === 'construction') {
-    verdict.classList.add('is-amber');
-    h3.textContent = 'WATCH THE NEXT PASS';
-    h3.style.color = 'var(--amber)';
-    copy.textContent = 'The register says work is underway. The radar is mixed, so keep this project in the monthly cycle and revisit the evidence.';
-    action.textContent = 'SCHEDULE REVIEW';
-    action.classList.add('is-amber');
-  } else {
-    verdict.classList.add('is-green');
-    h3.textContent = 'CONFIRMED REBUILT';
-    h3.style.color = 'var(--green)';
-    copy.textContent = 'Physical recovery is visible in the satellite record. Keep monitoring for re-strike or new damage.';
-    action.textContent = 'KEEP MONITORING';
-    action.classList.add('is-green');
-  }
+  document.body.classList.remove('detail-open');
+  void document.body.offsetWidth;
+  document.body.classList.add('detail-open');
 
-  $('#chart').innerHTML = buildChart(p.series, 1800, 190);
+  const token = ++caseToken;
+  loadCase(entry).then(p => { if (token === caseToken) renderCase(p); });
+}
 
-  frames = sampleFrames(p.frames, 12);
+function renderCase(p) {
+  animateNumber($('#m-plan'), p.planPct, '%');
+  const mObs = $('#m-obs');
+  mObs.className = `v ${obsCls(p.observedPct)}`;
+  animateNumber(mObs, p.observedPct, '%');
+  $('#m-budget').textContent = fmtMoney(p.budget, p.currency);
+  $('#m-paid').textContent = p.paid ? `${fmtMoney(p.paid, p.currency)} / ${orDash(p.paidPct, '%')}` : '—';
+  $('#m-days').textContent = orDash(p.daysNoActivity);
+  $('#m-conf').textContent = String(p.confidence || '—').toUpperCase();
+  $('#confidence-note').textContent = p.confidenceReason || '';
+
+  $('#chart').innerHTML = buildChart(p.series, 1800, 190, p.keyStages)
+    || '<div class="chart-empty">NO SENTINEL-1 SERIES FOR THIS PROJECT</div>';
+
+  frames = pickFrames(p.frames, p.keyStages, 12);
+  $('.imagery-panel').classList.toggle('is-empty', !frames.length);
+  $('#stage-a').removeAttribute('src');
+  $('#stage-b').removeAttribute('src');
+  $('#stage-date').textContent = frames.length ? '' : '—';
   stageIndex = frames.length - 1;
   renderFilmstrip();
   const range = $('#stage-range');
@@ -225,24 +259,24 @@ function renderDetail(p) {
   range.value = String(stageIndex);
   setStage(stageIndex, false);
   frames.forEach(f => { const im = new Image(); im.src = f.src; });
-
-  document.body.classList.remove('detail-open');
-  void document.body.offsetWidth;
-  document.body.classList.add('detail-open');
 }
 
-function sampleFrames(list, n) {
-  if (!list.length) return [];
-  if (list.length <= n) return list;
-  const out = [];
-  for (let i = 0; i < n; i++) out.push(list[Math.round(i * (list.length - 1) / (n - 1))]);
-  return out;
+// Up to n frames: the first frame at/after each key stage, the latest, then evenly spaced.
+function pickFrames(list, stages = {}, n = 12) {
+  const tagged = list.map(f => ({ ...f, stage: null }));
+  const idx = new Set(tagged.length ? [tagged.length - 1] : []);
+  for (const [k, m] of Object.entries(stages)) {
+    const i = tagged.findIndex(f => f.month >= m);
+    if (i >= 0) { tagged[i].stage = k; idx.add(i); }
+  }
+  for (let k = 0; idx.size < n && k < n; k++) idx.add(Math.round(k * (tagged.length - 1) / (n - 1)));
+  return [...idx].filter(i => i >= 0 && i < tagged.length).sort((a, b) => a - b).slice(-n).map(i => tagged[i]);
 }
 
 function renderFilmstrip() {
-  const strip = $('#filmstrip');
-  strip.innerHTML = frames.map((f, i) => `
-    <button type="button" data-i="${i}" class="${i === stageIndex ? 'on' : ''}" aria-label="${f.date}">
+  $('#filmstrip').innerHTML = frames.map((f, i) => `
+    <button type="button" data-i="${i}" class="${i === stageIndex ? 'on' : ''}" aria-label="${f.date}${f.stage ? ' ' + f.stage : ''}"
+      ${f.stage ? `data-stage="${f.stage}" style="--stage:${STAGE_COLOR[f.stage]}"` : ''}>
       <img src="${f.src}" alt="">
     </button>`).join('');
 }
@@ -251,7 +285,7 @@ function setStage(i, animate = true) {
   stageIndex = Math.max(0, Math.min(frames.length - 1, i));
   const frame = frames[stageIndex];
   if (!frame) return;
-  $('#stage-date').textContent = frame.date || frame.month;
+  $('#stage-date').textContent = `${frame.date || frame.month}${frame.stage ? ' / ' + frame.stage.toUpperCase() : ''}`;
   $('#filmstrip').querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === stageIndex));
 
   const a = $('#stage-a');
@@ -308,7 +342,7 @@ function setView(name) {
   if (name === 'detail' && selected) renderDetail(selected);
   if (name === 'orbit' && globe) globe.resumeOrbit();
   if (name !== 'detail') document.body.classList.remove('detail-open');
-  history.replaceState(null, '', '#' + name);
+  history.replaceState(null, '', '#' + name + (name === 'detail' ? '/' + selected.id : ''));
 }
 
 function openDetail(p, originEl) {
@@ -330,7 +364,12 @@ function bindEvents() {
     openDetail(selected, e.currentTarget);
   });
 
-  $('#city-marker').addEventListener('click', e => {
+  markerLayer.addEventListener('click', e => {
+    const m = e.target.closest('.city-marker');
+    if (!m) return;
+    queueCity = m.dataset.city;
+    const c = cities.find(x => x.name === queueCity);
+    if (c !== city) selectProject(c.projects[0]);
     transitionTo('queue', { x: e.clientX, y: e.clientY });
   });
 
@@ -349,9 +388,8 @@ function bindEvents() {
   });
 
   navBtns.forEach(btn => btn.addEventListener('click', () => {
-    const name = btn.dataset.nav;
-    if (name === 'detail' && !selected) selected = projects[0];
-    transitionTo(name, {
+    if (btn.dataset.nav === 'queue') queueCity = null;
+    transitionTo(btn.dataset.nav, {
       x: window.innerWidth / 2,
       y: window.innerHeight - 40
     });
@@ -365,21 +403,10 @@ function bindEvents() {
     $('#stage-range').value = btn.dataset.i;
   });
 
-  $('#send-inspector').addEventListener('click', e => {
-    const btn = e.currentTarget;
-    if (btn.disabled) return;
-    btn.disabled = true;
-    const label = selected.riskScore >= 0.5 ? 'INSPECTION QUEUED — FIELD TEAM NOTIFIED (SIMULATED)' : 'REVIEW SCHEDULED FOR THE NEXT PASS';
-    showToast(label);
-    const old = btn.textContent;
-    btn.textContent = '✓ QUEUED';
-    setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 3400);
-  });
-
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && currentView !== 'orbit') transitionTo('orbit');
     if (e.key === '1') transitionTo('orbit');
-    if (e.key === '2') transitionTo('queue');
+    if (e.key === '2') { queueCity = null; transitionTo('queue'); }
     if (e.key === '3') transitionTo('detail');
   });
 }
