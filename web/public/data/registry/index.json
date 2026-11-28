@@ -1,5 +1,5 @@
 {
- "version": "2026-11-29-beb08066",
+ "version": "2026-11-29-7ab9f321",
  "snapshotDate": "2026-11-29",
  "count": 11,
  "projects": [
@@ -42,7 +42,7 @@
     "grid": true,
     "s2": true,
     "radar": true,
-    "cells": false
+    "cells": true
    }
   },
   {
@@ -203,7 +203,7 @@
     "grid": true,
     "s2": true,
     "radar": true,
-    "cells": false
+    "cells": true
    }
   },
   {

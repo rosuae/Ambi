@@ -7,9 +7,12 @@ rest stands. Per-pixel radar is noisy, so each column follows the same stage-lik
 - a column drops (to RUBBLE) only if its smoothed z stays below Z_LOSS for RUN consecutive months while the
   project is in its 'destroyed' stage; runs starting within SYNC months of the stage are dated at the stage
   month (the block's step detection back-dates the same way), later runs at their own start;
-- columns without a clear loss never drop, even when the block does (no cells file when no column changes);
-- dropped columns rise monotonically from 'construction' (running max of the recovery towards the
-  pre-event level z = 0, capped below full height until 'rebuilt'); columns that never dropped stay at 1.
+- columns without their own clear loss follow the building (height.py: the block's h and stage per month), so
+  they drop with a destroyed building and rise with its construction (cells file whenever there is a
+  'destroyed' stage);
+- columns with their own loss rise monotonically from 'construction' (running max of the recovery towards the
+  pre-event level z = 0, capped below full height until 'rebuilt').
+Each cell carries `own` (true: its own curve); the frontend labels the other columns with the building's stage.
 """
 from __future__ import annotations
 
@@ -22,7 +25,7 @@ from pyproj import CRS
 from shapely.geometry import Polygon
 
 from .export import cell_polygons
-from .height import CAP, RUBBLE, _n
+from .height import CAP, RUBBLE, _n, height_curve, stage_at
 
 WINDOW = 4  # months, trailing median
 Z_LOSS = -2.0
@@ -62,14 +65,17 @@ def smooth(z: np.ndarray, on: np.ndarray) -> np.ndarray:
     return np.where(on, t, np.nan)
 
 
-def cell_curves(zs: np.ndarray, months: list[str], stages: dict) -> np.ndarray:
-    """zs [T, C] smoothed z per month and cell -> h [T, C] in 0..1."""
+def cell_curves(zs: np.ndarray, months: list[str], stages: dict,
+                block: list[float] | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """zs [T, C] smoothed z per month and cell -> (h [T, C] in 0..1, own [C]: the column has its own loss).
+    block: the building's height at each of `months` (height.height_curve; default: without a radar index)."""
     T, C = zs.shape
     h = np.ones((T, C))
     zs = pd.DataFrame(zs).ffill().fillna(0).to_numpy()  # missing months: last value; none yet: baseline
     destroyed, construction, rebuilt = stages.get("destroyed"), stages.get("construction"), stages.get("rebuilt")
     if not destroyed:
-        return h  # never collapses without a detected destruction (same as the block)
+        return h, np.zeros(C, bool)  # never collapses without a detected destruction (same as the block)
+    blk = np.asarray(block if block is not None else height_curve(stages, [], months), float)[:, None]
     n = np.array([_n(m) for m in months])
     d = _n(destroyed)
     start = construction if construction is not None else (destroyed if rebuilt else None)
@@ -103,26 +109,31 @@ def cell_curves(zs: np.ndarray, months: list[str], stages: dict) -> np.ndarray:
             h[t] = np.where(dropped, rise, 1)
         else:
             h[t] = np.where(dropped, level, 1)
-    return h
+    own = np.isfinite(low)
+    h[:, ~own] = blk  # no loss of its own: the column is the building
+    return h, own
 
 
-def cells_json(pid: str, z: xr.DataArray, footprint_lonlat: Polygon, crs: CRS, stages: dict) -> dict | None:
+def cells_json(pid: str, z: xr.DataArray, footprint_lonlat: Polygon, crs: CRS, stages: dict,
+               index: list[dict] | None = None, extent_share: float | None = None) -> dict | None:
     """z: per-pixel monthly z-scores (time, y, x) of the main orbit, the same as the heatmap grid.
-    None when no column ever leaves full height (intact, or a destruction no cell shows clearly): the 3D view
-    then keeps the single block."""
+    index, extent_share: as for the building's heightProfile (registry), which columns without their own loss
+    follow. None without a 'destroyed' stage: the 3D view then keeps the single block."""
+    if not stages.get("destroyed"):
+        return None
     cells, size = footprint_cells(z["x"].values, z["y"].values, footprint_lonlat, crs)
     on = np.zeros(z.shape[1:], bool)
     idx = [i for i, _, _ in cells]
     on.ravel()[idx] = True
     months = [str(pd.Timestamp(t).to_period("M")) for t in z["time"].values]
     zs = smooth(z.values, on).reshape(len(months), -1)[:, idx]
-    h = cell_curves(zs, months, stages)
-    if (h == 1).all():
-        return None
+    h, own = cell_curves(zs, months, stages, height_curve(stages, index or [], months, extent_share))
     assert np.isfinite(h).all(), pid
     return {
         "id": pid, "cellSizeM": round(size),
         "months": months,
-        "cells": [{"id": f"c{i}", "parts": parts, "share": share} for i, parts, share in cells],
+        "stages": [stage_at(stages, m) for m in months],  # the building's stage, for columns without own loss
+        "cells": [{"id": f"c{i}", "parts": parts, "share": share, "own": bool(o)}
+                  for (i, parts, share), o in zip(cells, own)],
         "h": [[(v if v % 1 else int(v)) for v in np.round(row, 3).tolist()] for row in h],
     }

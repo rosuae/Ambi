@@ -176,9 +176,11 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
             continue
         feature["properties"]["showcaseReason"] = reason
         features.append(feature)
-        series.append(series_json(meta.id, c, contrasts, None, monthly_index(overall, c, cfg.thresholds)))
+        index = monthly_index(overall, c, cfg.thresholds)
+        series.append(series_json(meta.id, c, contrasts, None, index))
         grids.append(grid_json(meta.id, main, z, crs, inside, ring))
-        if cj := cells_json(meta.id, z, poly, crs, project.key_stages):
+        extent = project.damage.extent_share if project.damage else None  # same inputs as the heightProfile
+        if cj := cells_json(meta.id, z, poly, crs, project.key_stages, index, extent):
             cells.append(cj)
         done.append((pid, meta.id, poly, s2))
         print(f"{meta.id:24} {project.state:12} clarity {feature['properties']['clarity']} stages {project.key_stages}")
