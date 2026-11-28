@@ -2,20 +2,8 @@
 
 import { Pause, Play } from "lucide-react";
 import { useEffect, useState } from "react";
+import { STAGE_COLOR, STAGE_LABEL } from "@/lib/format";
 import type { Stage } from "@/lib/types";
-
-const STAGE_LABEL: Record<Stage, string> = {
-  before: "Before",
-  destroyed: "Destroyed",
-  construction: "Construction",
-  rebuilt: "Rebuilt",
-};
-const STAGE_COLOR: Record<Stage, string> = {
-  before: "#94a3b8",
-  destroyed: "#dc2626",
-  construction: "#f59e0b",
-  rebuilt: "#16a34a",
-};
 
 type Props = {
   months: string[];
