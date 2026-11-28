@@ -58,6 +58,16 @@ def cmd_export_real(args, cfg):
     build_real(cfg, args.ids, date.today())
 
 
+def cmd_projects(args, cfg):
+    from datetime import date
+
+    from .real import PROJECTS_CSV, write_projects_csv
+
+    for m in write_projects_csv(args.ids, date.today()):
+        print(f"{m.id:24} {m.declared_status:18} paid {m.paid_eur:>14,.0f}/{m.budget_eur:,.0f} {m.currency}  {m.name[:60]}")
+    print(f"-> {PROJECTS_CSV}")
+
+
 def cmd_s2(args, cfg):
     from .cdse import connect, download_s2
     from .footprints import load_footprint
@@ -72,7 +82,7 @@ def cmd_s2(args, cfg):
 def cmd_analyze(args, cfg):
     from .cdse import chip_path
     from .chips import load_chip, masks
-    from .classify import classify_series, combine_orbits
+    from .classify import classify_orbits
     from .features import contrast_series
     from .footprints import load_footprint
 
@@ -90,8 +100,7 @@ def cmd_analyze(args, cfg):
     if not contrasts:
         print("No chips yet: run `chips` first.")
         return
-    overall = combine_orbits(contrasts)
-    c = classify_series(overall, cfg.event_date, cfg.baseline_months, cfg.thresholds)
+    c, overall, _ = classify_orbits(contrasts, cfg)
     print(f"baseline {c.baseline[0]}..{c.baseline[1]}  median {c.baseline_median:.1f} dB  std {c.baseline_std:.1f}")
     print(f"destroyed:    {c.destroyed.month if c.destroyed else '-'}"
           f"{f'  ({c.destroyed.shift_db:+.1f} dB)' if c.destroyed else ''}")
@@ -192,7 +201,7 @@ def _plot(pid, title, contrasts, overall, c, cfg):
     fig, ax = plt.subplots(figsize=(11, 4.5))
     for orbit, s in contrasts.items():
         ax.plot(s.index.to_timestamp(), s.values, lw=1, alpha=0.5, label=f"{orbit}")
-    ax.plot(overall.index.to_timestamp(), overall.values, lw=2, color="black", label="combined")
+    ax.plot(overall.index.to_timestamp(), overall.values, lw=2, color="black", label="verdict series")
     ax.axvline(pd.Timestamp(cfg.event_date), ls="--", color="grey")
     ax.axvspan(c.baseline[0].start_time, c.baseline[1].end_time, color="grey", alpha=0.1, label="baseline")
     marks = {"destroyed": c.destroyed.month if c.destroyed else None, "construction": c.construction, "rebuilt": c.rebuilt}
@@ -241,8 +250,10 @@ def main():
     s2 = sub.add_parser("s2")
     s2.add_argument("ids", nargs="+")
     s2.add_argument("--force", action="store_true")
-    er = sub.add_parser("export-real")
-    er.add_argument("ids", nargs="+")
+    pr = sub.add_parser("projects", help="upsert DREAM candidates into data/projects.csv")
+    pr.add_argument("ids", nargs="+")
+    er = sub.add_parser("export-real", help="export rows of data/projects.csv (all if no ids)")
+    er.add_argument("ids", nargs="*")
     me = sub.add_parser("mock-export")
     me.add_argument("--n", type=int, default=5)
     args = p.parse_args()
@@ -250,7 +261,7 @@ def main():
     {"check": cmd_check, "footprint": cmd_footprint, "chips": cmd_chips, "analyze": cmd_analyze,
      "dream-scan": cmd_dream_scan, "locate": cmd_locate,
      "mock-export": cmd_mock_export, "s2": cmd_s2,
-     "export-real": cmd_export_real}[args.cmd](args, cfg)
+     "export-real": cmd_export_real, "projects": cmd_projects}[args.cmd](args, cfg)
 
 
 if __name__ == "__main__":

@@ -73,7 +73,7 @@ export type Meta = {
   snapshotDate: string;
   context: { name: string; eventDate: string; baselineMonths: number };
   city: string;
-  validation: { finished: number; confirmed: number };
+  validation: { finished: number; confirmed: number; knownDestroyed?: number; knownDestroyedConfirmed?: number; knownRebuilt?: number; knownRebuiltConfirmed?: number };
 };
 
 export type S2Frame = { month: string; date: string; clear: number; src: string };

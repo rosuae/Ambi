@@ -106,9 +106,24 @@ def classify_series(s: pd.Series, event_date: date, baseline_months: int, th: Th
                 destroyed = st
                 break
 
+    if destroyed is None:
+        # Gradual loss (collapse, then demolition over months): no single step, but the first post-event
+        # year sits well below the baseline. Dated to the first month clearly below it.
+        year = v.loc[post_start : post_start + 11]
+        if len(year) >= 6 and float(year.median()) <= base_med - th.min_shift_db:
+            below = v.loc[post_start:] <= base_med - th.min_shift_db / 2
+            destroyed = Step(below.idxmax(), float(year.median()) - base_med)
+
     ref_from = destroyed.month if destroyed else post_start
     ref = float(v.loc[ref_from : ref_from + (k - 1)].median())
     post = v.loc[ref_from:]
+    # Demolition after the event can push the level lower still: the lowest sustained level (cleared lot)
+    # is the reference that construction must rise above.
+    low_from = ref_from
+    if len(post) >= 6:
+        roll = post.rolling(6).median()
+        if float(roll.min()) < ref:
+            ref, low_from = float(roll.min()), roll.idxmin() - 5  # construction can only start after the low
     smooth = post.rolling(3, center=True, min_periods=1).median()
 
     # Rebuilt: the last `stable_months` are stable and well above the post-event level.
@@ -133,7 +148,7 @@ def classify_series(s: pd.Series, event_date: date, baseline_months: int, th: Th
     construction = None
     elevated = (post - ref) > thr
     run = 0
-    for m, flag in elevated.items():
+    for m, flag in elevated.loc[low_from:].items():
         if destroyed is not None and m == ref_from:
             continue
         run = run + 1 if flag else 0
@@ -193,7 +208,9 @@ def combine_orbits(contrasts: dict[str, pd.Series]) -> pd.Series:
     return pd.DataFrame(frames).mean(axis=1, skipna=True).dropna()
 
 
-def expected_progress(start: str, end: str, snapshot: date) -> float:
+def expected_progress(start: str | None, end: str | None, snapshot: date) -> float:
+    if not start or not end:  # no register plan (e.g. a reference building from public reporting)
+        return 0.0
     s, e, now = pd.Timestamp(start), pd.Timestamp(end), pd.Timestamp(snapshot)
     if e <= s:
         return 1.0 if now >= e else 0.0
@@ -203,6 +220,34 @@ def expected_progress(start: str, end: str, snapshot: date) -> float:
 def risk_score(paid: float, budget: float, observed: float, days_no_activity: int, cap: int) -> float:
     paid_share = min(paid / budget, 1.0) if budget > 0 else 0.0
     return paid_share * (1.0 - observed) * min(1.0, days_no_activity / cap)
+
+
+def classify_orbits(contrasts: dict[str, pd.Series], cfg: Config) -> tuple[SeriesClass, pd.Series, dict[str, SeriesClass]]:
+    """Overall verdict + the series it came from + each orbit's own verdict."""
+    th = cfg.thresholds
+    overall = combine_orbits(contrasts)
+    c = classify_series(overall, cfg.event_date, cfg.baseline_months, th)
+    per_orbit = {
+        o: classify_series(s, cfg.event_date, cfg.baseline_months, th)
+        for o, s in contrasts.items()
+        if s is not None and len(to_monthly(s)) >= 3 * th.step_window_months
+    }
+    # Orbits can move in opposite directions (layover, viewing side), so their average can cancel a real
+    # destruction. If an orbit sees a destruction, the verdict follows the orbit with the largest drop.
+    seen = [o for o, oc in per_orbit.items() if oc.destroyed is not None]
+    if seen:
+        main = min(seen, key=lambda o: per_orbit[o].destroyed.shift_db)
+        c, overall = per_orbit[main], to_monthly(contrasts[main])
+        # New structure can show on one viewing side only: take construction from another orbit if this
+        # one sees none after the destruction (state stays "construction": one orbit cannot prove a rebuild).
+        later = [oc.construction for o, oc in per_orbit.items()
+                 if o != main and oc.construction is not None and oc.construction > c.destroyed.month]
+        if c.construction is None and later:
+            from dataclasses import replace
+
+            c = replace(c, construction=min(later), state="construction", last_activity=min(later))
+
+    return c, overall, per_orbit
 
 
 def build_project(
@@ -215,18 +260,15 @@ def build_project(
 ) -> tuple[Project, SeriesClass, pd.Series]:
     """contrasts: {"asc": Series, "desc": Series} of monthly building-vs-surroundings dB."""
     th = cfg.thresholds
-    overall = combine_orbits(contrasts)
-    c = classify_series(overall, cfg.event_date, cfg.baseline_months, th)
+    c, overall, per_orbit = classify_orbits(contrasts, cfg)
 
-    # Evidence: classify each orbit on its own and compare with the combined verdict.
-    evidence, per_orbit = [], {}
+    # Evidence: each orbit's own verdict vs the overall one.
+    evidence = []
     for orbit, check in (("asc", "s1_asc"), ("desc", "s1_desc")):
-        s = contrasts.get(orbit)
-        if s is None or len(to_monthly(s)) < 3 * th.step_window_months:
+        if orbit not in per_orbit:
             evidence.append(Evidence(check, "inconclusive", "not enough radar data on this orbit"))
             continue
-        oc = classify_series(s, cfg.event_date, cfg.baseline_months, th)
-        per_orbit[orbit] = oc
+        oc = per_orbit[orbit]
         result = "confirms" if oc.state == c.state else "contradicts"
         evidence.append(Evidence(check, result, f"this orbit says: {oc.state}"))
 
@@ -246,7 +288,7 @@ def build_project(
     if c.last_activity is not None:
         since = c.last_activity.end_time
     else:
-        since = max(c.ref_from.start_time, pd.Timestamp(meta.planned_start))
+        since = max(c.ref_from.start_time, pd.Timestamp(meta.planned_start or c.ref_from.start_time))
     days = max(0, int((snap - since).days))
 
     observed = OBSERVED[c.state]

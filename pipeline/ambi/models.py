@@ -22,13 +22,14 @@ class ProjectMeta:
     category: str
     budget_eur: float
     paid_eur: float
-    planned_start: str
-    planned_end: str
+    planned_start: str | None   # None: no register plan
+    planned_end: str | None
     declared_status: str
     paid_date: str | None = None
     height_m: float | None = None
     paid_note: str | None = None      # e.g. "assumed on schedule" when the register has no payment data
     currency: str = "EUR"
+    ground_truth: str | None = None   # independent evidence, e.g. "rebuilt" from public reporting (validation only)
 
 
 @dataclass
