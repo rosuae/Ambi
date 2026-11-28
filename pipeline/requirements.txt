@@ -8,4 +8,7 @@ python-dotenv
 openeo
 shapely
 geopandas
+pyproj
+requests
+matplotlib
 pytest

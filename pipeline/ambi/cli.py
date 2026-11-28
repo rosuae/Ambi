@@ -1,0 +1,139 @@
+"""Step-by-step commands for testing one building on real data.
+
+  python -m ambi.cli check                                  # login + what the S1 collection offers
+  python -m ambi.cli footprint --id kh-001 --lat 49.99 --lon 36.23   # OSM footprint (or draw data/footprints/kh-001.geojson)
+  python -m ambi.cli chips --id kh-001 [--orbit asc|desc|both]       # download monthly S1 chips (batch job, cached)
+  python -m ambi.cli analyze --id kh-001                    # contrast curves, key stages, plot -> cache/plots/kh-001.png
+"""
+from __future__ import annotations
+
+import argparse
+import json
+
+from .config import PIPELINE_DIR, load_config
+
+
+def cmd_check(args, cfg):
+    from .cdse import connect, describe_s1
+
+    con = connect()
+    print("Logged in to CDSE openEO.")
+    print(json.dumps(describe_s1(con), indent=2, default=str))
+
+
+def cmd_footprint(args, cfg):
+    from .footprints import footprint_path, osm_building_at, save_footprint
+
+    if footprint_path(args.id).exists() and not args.force:
+        print(f"Footprint already exists: {footprint_path(args.id)} (use --force to replace)")
+        return
+    poly, props = osm_building_at(args.lat, args.lon)
+    path = save_footprint(args.id, poly, props)
+    print(f"Saved {path}  props={props}  area~{_area_m2(poly):.0f} m2")
+
+
+def cmd_chips(args, cfg):
+    from .cdse import connect, download_chip
+    from .footprints import load_footprint
+
+    poly, _ = load_footprint(args.id)
+    con = connect()
+    for orbit in (["asc", "desc"] if args.orbit == "both" else [args.orbit]):
+        print(f"[{orbit}] starting batch job (a few minutes)...")
+        path = download_chip(con, args.id, poly, cfg, orbit, force=args.force)
+        print(f"[{orbit}] saved {path}")
+
+
+def cmd_analyze(args, cfg):
+    from .cdse import chip_path
+    from .chips import load_chip, masks
+    from .classify import classify_series, combine_orbits
+    from .features import contrast_series
+    from .footprints import load_footprint
+
+    poly, props = load_footprint(args.id)
+    contrasts = {}
+    for orbit in ("asc", "desc"):
+        path = chip_path(args.id, orbit)
+        if not path.exists():
+            continue
+        chip, crs = load_chip(path)
+        inside, ring = masks(chip, poly, crs, cfg.ring_m)
+        print(f"[{orbit}] {chip.sizes['time']} months, chip {chip.sizes['y']}x{chip.sizes['x']} px, "
+              f"footprint {int(inside.sum())} px, ring {int(ring.sum())} px, crs {crs.to_epsg()}")
+        contrasts[orbit] = contrast_series(chip, inside, ring)
+    if not contrasts:
+        print("No chips yet: run `chips` first.")
+        return
+    overall = combine_orbits(contrasts)
+    c = classify_series(overall, cfg.event_date, cfg.baseline_months, cfg.thresholds)
+    print(f"baseline {c.baseline[0]}..{c.baseline[1]}  median {c.baseline_median:.1f} dB  std {c.baseline_std:.1f}")
+    print(f"destroyed:    {c.destroyed.month if c.destroyed else '-'}"
+          f"{f'  ({c.destroyed.shift_db:+.1f} dB)' if c.destroyed else ''}")
+    print(f"reference:    {c.ref_level:.1f} dB from {c.ref_from}")
+    print(f"construction: {c.construction or '-'}")
+    print(f"rebuilt:      {c.rebuilt or '-'}"
+          f"{f'  (level {c.rebuilt_level:.1f} dB)' if c.rebuilt_level is not None else ''}")
+    print(f"state:        {c.state}")
+    print("steps:        " + (", ".join(f"{s.month} {s.shift_db:+.1f}" for s in c.steps) or "-"))
+    out = _plot(args.id, props.get("name") or args.id, contrasts, overall, c, cfg)
+    print(f"plot: {out}")
+
+
+def _plot(pid, title, contrasts, overall, c, cfg):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import pandas as pd
+
+    out = PIPELINE_DIR / "cache" / "plots" / f"{pid}.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig, ax = plt.subplots(figsize=(11, 4.5))
+    for orbit, s in contrasts.items():
+        ax.plot(s.index.to_timestamp(), s.values, lw=1, alpha=0.5, label=f"{orbit}")
+    ax.plot(overall.index.to_timestamp(), overall.values, lw=2, color="black", label="combined")
+    ax.axvline(pd.Timestamp(cfg.event_date), ls="--", color="grey")
+    ax.axvspan(c.baseline[0].start_time, c.baseline[1].end_time, color="grey", alpha=0.1, label="baseline")
+    marks = {"destroyed": c.destroyed.month if c.destroyed else None, "construction": c.construction, "rebuilt": c.rebuilt}
+    colors = {"destroyed": "red", "construction": "orange", "rebuilt": "green"}
+    for name, m in marks.items():
+        if m is not None:
+            ax.axvline(m.start_time, color=colors[name], lw=1.5, label=f"{name} {m}")
+    ax.set_title(f"{title} — building vs. surroundings (dB, monthly)  state: {c.state}")
+    ax.set_ylabel("dB")
+    ax.legend(loc="upper left", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(out, dpi=120)
+    return out
+
+
+def _area_m2(poly):
+    from pyproj import Geod
+
+    return abs(Geod(ellps="WGS84").geometry_area_perimeter(poly)[0])
+
+
+def main():
+    p = argparse.ArgumentParser(prog="ambi.cli")
+    p.add_argument("--config", default="ukraine")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("check")
+    f = sub.add_parser("footprint")
+    f.add_argument("--id", required=True)
+    f.add_argument("--lat", type=float, required=True)
+    f.add_argument("--lon", type=float, required=True)
+    f.add_argument("--force", action="store_true")
+    ch = sub.add_parser("chips")
+    ch.add_argument("--id", required=True)
+    ch.add_argument("--orbit", choices=["asc", "desc", "both"], default="both")
+    ch.add_argument("--force", action="store_true")
+    a = sub.add_parser("analyze")
+    a.add_argument("--id", required=True)
+    args = p.parse_args()
+    cfg = load_config(args.config)
+    {"check": cmd_check, "footprint": cmd_footprint, "chips": cmd_chips, "analyze": cmd_analyze}[args.cmd](args, cfg)
+
+
+if __name__ == "__main__":
+    main()

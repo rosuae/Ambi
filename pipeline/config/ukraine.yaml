@@ -5,7 +5,7 @@ baseline_months: 12           # reference window before the event (or before an 
 date_range: [2020-01-01, null] # null = today
 chip_size_m: 100              # side of the raster chip downloaded around each building
 ring_m: 30                    # ring around the footprint used as "surroundings" (also catches radar layover)
-city: null                    # TBD by the team: hard to access + at least one finished project
+city: Kharkiv                 # chosen: hard to access, projects in every stage
 
 # All thresholds are first guesses; calibrate on the validation projects.
 thresholds:
