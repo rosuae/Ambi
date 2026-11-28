@@ -1,0 +1,42 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              29.9331587,
+              50.6430933
+            ],
+            [
+              29.9330031,
+              50.6432916
+            ],
+            [
+              29.9321204,
+              50.6430161
+            ],
+            [
+              29.9322806,
+              50.642806
+            ],
+            [
+              29.9331587,
+              50.6430933
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "known-borodianka-359",
+        "osm_id": 360998757,
+        "name": "Borodianka, Tsentralna 359",
+        "levels": "9",
+        "source": "osm-history v3 (2020-02-02), deleted 2024-10-28"
+      }
+    }
+  ]
+}

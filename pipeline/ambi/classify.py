@@ -193,7 +193,9 @@ def combine_orbits(contrasts: dict[str, pd.Series]) -> pd.Series:
     return pd.DataFrame(frames).mean(axis=1, skipna=True).dropna()
 
 
-def expected_progress(start: str, end: str, snapshot: date) -> float:
+def expected_progress(start: str | None, end: str | None, snapshot: date) -> float:
+    if not start or not end:  # no register plan (e.g. a reference building from public reporting)
+        return 0.0
     s, e, now = pd.Timestamp(start), pd.Timestamp(end), pd.Timestamp(snapshot)
     if e <= s:
         return 1.0 if now >= e else 0.0
@@ -246,7 +248,7 @@ def build_project(
     if c.last_activity is not None:
         since = c.last_activity.end_time
     else:
-        since = max(c.ref_from.start_time, pd.Timestamp(meta.planned_start))
+        since = max(c.ref_from.start_time, pd.Timestamp(meta.planned_start or c.ref_from.start_time))
     days = max(0, int((snap - since).days))
 
     observed = OBSERVED[c.state]

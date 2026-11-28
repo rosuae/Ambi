@@ -22,8 +22,8 @@ class ProjectMeta:
     category: str
     budget_eur: float
     paid_eur: float
-    planned_start: str
-    planned_end: str
+    planned_start: str | None   # None: no register plan
+    planned_end: str | None
     declared_status: str
     paid_date: str | None = None
     height_m: float | None = None
