@@ -79,7 +79,7 @@ export default function ProjectPage() {
               <div><dt className="text-muted">Paid</dt><dd className="text-base">{money(p.paidEur)}</dd></div>
               <div><dt className="text-muted">Plan says</dt><dd className="text-base">{pct(p.expectedProgress)}</dd></div>
               <div><dt className="text-muted">Satellite sees</dt><dd className="text-base">{pct(p.observedProgress)}</dd></div>
-              <div><dt className="text-muted">Days w/o activity</dt><dd className="text-base">{p.daysNoActivity}</dd></div>
+              <div><dt className="text-muted">Days w/o activity</dt><dd className="text-base">{p.state === "stabilised" ? "—" : p.daysNoActivity}</dd></div>
               <div><dt className="text-muted">Confidence</dt><dd className="text-base">{p.confidence}</dd></div>
             </dl>
             {p.confidenceReason && <p className="text-xs text-amber-400">{p.confidenceReason}</p>}

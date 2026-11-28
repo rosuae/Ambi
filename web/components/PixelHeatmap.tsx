@@ -1,11 +1,10 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import * as maplibregl from "maplibre-gl";
+import { IMAGERY_STYLE, maplibregl } from "@/lib/maplibre";
 import { useEffect, useMemo, useRef } from "react";
 import type { Grid, ProjectFeature } from "@/lib/types";
 
-const BASEMAP = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
 
 // Diverging scale on the z-score vs the pre-event baseline: red = radar signal lost (structure gone),
 // grey = as before, blue = more signal than before (new structure, scaffolding, new roof).
@@ -41,7 +40,7 @@ export default function PixelHeatmap({ grid, feature, monthIdx }: { grid: Grid; 
     const ring = feature.geometry.coordinates[0];
     const bounds = new maplibregl.LngLatBounds();
     grid.cells.forEach((c) => c.polygon.forEach((p) => bounds.extend(p)));
-    const map = new maplibregl.Map({ container: ref.current, style: BASEMAP, bounds, fitBoundsOptions: { padding: 20 } });
+    const map = new maplibregl.Map({ container: ref.current, style: IMAGERY_STYLE, bounds, fitBoundsOptions: { padding: 20 } });
     mapRef.current = map;
     map.on("load", () => {
       map.addSource("cells", { type: "geojson", data: initial });

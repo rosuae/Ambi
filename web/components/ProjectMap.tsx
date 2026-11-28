@@ -1,14 +1,12 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import * as maplibregl from "maplibre-gl";
+import { BASE_STYLE, maplibregl } from "@/lib/maplibre";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { STATE_COLOR } from "@/lib/format";
 import type { ProjectCollection } from "@/lib/types";
 
-// Dark vector basemap. TODO before the pitch: an offline fallback (the demo must not depend on the network).
-const BASEMAP = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
 
 export default function ProjectMap({ projects }: { projects: ProjectCollection }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -16,7 +14,7 @@ export default function ProjectMap({ projects }: { projects: ProjectCollection }
 
   useEffect(() => {
     if (!ref.current) return;
-    const map = new maplibregl.Map({ container: ref.current, style: BASEMAP, center: [36.25, 50.0], zoom: 11 });
+    const map = new maplibregl.Map({ container: ref.current, style: BASE_STYLE, center: [36.25, 50.0], zoom: 11 });
 
     map.on("load", () => {
       map.addSource("projects", { type: "geojson", data: projects as unknown as GeoJSON.FeatureCollection });
