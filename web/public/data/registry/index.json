@@ -1,5 +1,5 @@
 {
- "version": "2026-11-29-07dbca8a",
+ "version": "2026-11-29-bee290c8",
  "snapshotDate": "2026-11-29",
  "count": 10,
  "projects": [
@@ -292,7 +292,7 @@
   {
    "id": "known-antonivskyi-bridge",
    "name": "ANTONIVSKYI BRIDGE — Antonivka road bridge over the Dnipro, Kherson: struck Jul–Aug 2022, spans collapsed 11 Nov 2022 (reference, not a register project)",
-   "shortName": "ANTONIVSKYI BRIDGE —",
+   "shortName": "ANTONIVSKYI BRIDGE",
    "source": "Public reporting (not in a register)",
    "country": "UA",
    "city": "Kherson",
@@ -374,7 +374,7 @@
   {
    "id": "known-kakhovka-dam",
    "name": "KAKHOVKA DAM — Kakhovka hydroelectric dam on the Dnipro, Nova Kakhovka: destroyed 6 Jun 2023 (reference, not a register project)",
-   "shortName": "KAKHOVKA DAM — Kakhovka",
+   "shortName": "KAKHOVKA DAM",
    "source": "Public reporting (not in a register)",
    "country": "UA",
    "city": "Nova Kakhovka",

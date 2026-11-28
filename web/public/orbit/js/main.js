@@ -282,6 +282,7 @@ function renderCase(p) {
 
   frames = pickFrames(p.frames, p.keyStages, 12);
   $('.imagery-panel').classList.toggle('is-empty', !frames.length);
+  $('#imagery-tag').textContent = `10 M / ${p.boxM} M BOX`;
   // open on the first frame after the destruction when there is one, else the latest
   const after = p.keyStages?.destroyed ? frames.findIndex(f => f.month > p.keyStages.destroyed) : -1;
   stageIndex = after >= 0 ? after : frames.length - 1;
