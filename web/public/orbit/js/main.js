@@ -78,7 +78,7 @@ async function init() {
   globe = createGlobe(canvas, cities, onFrame);
   bindEvents();
 
-  try { await document.fonts.ready; } catch (_) {}
+  try { await document.fonts.ready; } catch { /* fonts optional */ }
   bootStatus.textContent = 'SATELLITE LINK ESTABLISHED';
 
   if (hash === 'queue' || hash === 'detail') setView(hash);
