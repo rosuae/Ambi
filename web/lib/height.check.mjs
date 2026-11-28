@@ -25,6 +25,11 @@ assert.equal(at({ ...s, rebuilt: "2024-05" }, "2024-03"), 0.55);
 const noCons = { destroyed: "2024-01", rebuilt: "2024-05" };
 assert.equal(at(noCons, "2024-03"), 0.55);
 assert.equal(at(noCons, "2024-06"), 1);
+// Partial destruction (one wing, 33%): drops to ~0.67, never below it, never wobbles.
+const part = heightCurve(s, noisy, months, 0.33);
+assert.ok(Math.abs(heightCurve({ destroyed: "2022-03" }, noisy, months, 0.33)[2] - 0.67) < 1e-9);
+assert.ok(Math.abs(part[0] - 0.67) < 1e-9);
+part.forEach((h, i) => assert.ok(h >= (part[i - 1] ?? 0) && h < 1, `wobble: ${part}`));
 assert.equal(stageAt(s, "2023-01"), "destroyed");
 assert.equal(stageAt(s, "2020-01"), "before");
 console.log("height ok", hs);

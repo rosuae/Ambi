@@ -21,15 +21,18 @@ export default function CityMap({ projects }: { projects: ProjectCollection }) {
   );
 
   // Height per project per month, computed once per series load, not on every slider tick.
-  const { months, curves } = useMemo(() => {
+  const { months, curves, initial } = useMemo(() => {
     const months = [...new Set(series?.flatMap((s) => s?.monthlyIndex.map((p) => p.month) ?? []))].sort();
     const curves = projects.features.map(({ properties: p }, i) =>
-      heightCurve(p.keyStages, series?.[i]?.monthlyIndex ?? [], months).map((f) => f * (p.heightM ?? FALLBACK_HEIGHT_M)),
+      heightCurve(p.keyStages, series?.[i]?.monthlyIndex ?? [], months, p.damage?.extentShare).map((f) => f * (p.heightM ?? FALLBACK_HEIGHT_M)),
     );
-    return { months, curves };
+    // Open on the most dramatic month: just after the earliest detected destruction, else the latest month.
+    const hit = projects.features.map((f) => f.properties.keyStages.destroyed).filter(Boolean).sort()[0];
+    const first = hit ? months.findIndex((m) => m > hit!) : -1;
+    return { months, curves, initial: first >= 0 ? first : months.length - 1 };
   }, [projects, series]);
 
-  const idx = Math.min(mi ?? months.length - 1, months.length - 1);
+  const idx = Math.min(mi ?? initial, months.length - 1);
   const month = months[idx];
 
   const extrude = useMemo(() => {
