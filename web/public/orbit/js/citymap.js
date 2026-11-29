@@ -110,7 +110,7 @@ export function createCityMap(el, projects, { onSelect }) {
     hide() {
       active = false;
       el.classList.remove('on');
-      document.body.classList.remove('map-on');
+      document.body.classList.remove('map-on', 'sheet-open');
       map?.easeTo({ zoom: 12, pitch: 0, bearing: 0, duration: FADE_MS });
     }
   };

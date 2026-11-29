@@ -8,6 +8,8 @@ const STATE = {
   disagree:     { label: 'SENSORS DISAGREE',   color: '#FFC46B', cls: 'warn' }
 };
 export const STAGE_COLOR = { before: '#8FA3C4', destroyed: '#FF5C7A', construction: '#FFC46B', rebuilt: '#7DFFB2', photo: '#FFC46B' }; // photo: the photo-rebuild frame, not a radar stage
+// phone layout condition, same string as the phone @media in css/style.css
+export const PHONE_MQ = '(max-width:860px),(max-height:500px) and (orientation:landscape) and (pointer:coarse)';
 const BASE = '/data/registry';
 let version = '';
 const cases = new Map();
