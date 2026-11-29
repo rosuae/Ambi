@@ -6,7 +6,7 @@ Vanilla ES modules, Three.js r160 and IBM Plex fonts vendored in `vendor/`, so i
 - Data: the registry read contract (`docs/ARCHITECTURE.md`). Boot reads only `/data/registry/index.json`
   (globe markers grouped per city, queue). Opening a case file reads `/data/registry/projects/<id>.json`
   plus `/data/series|s2/<id>.json` only when `entry.assets` says they exist.
-- Links: "Full case file" → `/project/<id>`, "Queue inspection" → `/inspect/<id>`, "Enter app" → `/`.
+- "Queue inspection" switches to the in-page queue view. No links to other pages.
 - City map (`js/citymap.js`): picking a project or a city ends the globe dive in a MapLibre map (zoom 17, pitch 60) with Esri imagery
   and every registry footprint extruded to its last `heightProfile` point, coloured by stage. MapLibre is vendored by `npm install`
   (postinstall copies it to `vendor/`, worker to `/maplibre-gl-worker.mjs`) and loaded on first use. Offline, the tiles fail and the

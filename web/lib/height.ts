@@ -1,4 +1,4 @@
-import type { Stage } from "./types";
+type Stage = "before" | "destroyed" | "construction" | "rebuilt";
 
 // The 3D height itself comes from the pipeline (registry detail `heightProfile`, pipeline/ambi/height.py).
 
