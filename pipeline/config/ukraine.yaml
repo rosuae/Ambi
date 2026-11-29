@@ -32,3 +32,4 @@ showcase_exclude:
   - dream-080725-531F091E     # Отакара Яроша 12: photo-only, optical 0.595
   - dream-300925-82FA84FA     # Леся Сердюка 54: photo-only
   - known-ternopil-stusa-8    # Ternopil, Stusa 8: radar weak, S2 only
+  - known-dnipro-peremohy-118 # Dnipro, Naberezhna Peremohy 118: dropped from the demo by the team
