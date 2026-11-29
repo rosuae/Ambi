@@ -11,7 +11,7 @@ import pandas as pd
 from .cdse import chip_path, s2_path
 from .cell_heights import cells_json
 from .chips import load_chip, masks
-from .clarity import clarity, footprint_colour, optical_clarity, optical_rebuild, radar_clarity, sensors_disagree
+from .clarity import clarity, footprint_colour, optical_clarity, optical_rebuild, radar_clarity
 from .classify import build_project, expected_progress, monthly_index
 from .config import PIPELINE_DIR, Config
 from .export import grid_json, project_feature, series_json, write_all
@@ -169,22 +169,22 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         feature = project_feature(project, poly)
         k = 2 * cfg.thresholds.step_window_months
         radar, m = radar_clarity(contrasts, project.key_stages, k)
-        s2 = None
+        s2, colour = None, pd.DataFrame()
         if s2_path(pid).exists():
             ds = load_s2(pid)
             s2 = (ds, *pick_frames(ds))
+            colour = footprint_colour(ds, s2[1], poly)
         if not post_event_stages(project.key_stages, event_month):
             # no radar stage after the event: look at the photos at radar's biggest post-event step (one month, so
             # no max-over-months inflation); radar 0 since it dated nothing there, and the exported clarity is the
             # one the showcase rule used
             radar, m = 0.0, radar_clarity(contrasts, {}, k, since=pd.Period(event_month, "M"))[1]
-        cl = clarity(radar, optical_clarity(s2[0], s2[1], poly, m) if s2 else 0.0, m)
+        cl = clarity(radar, optical_clarity(colour, m), m)
         feature["properties"]["clarity"] = cl
         # photos as a second opinion after a radar destruction; radar's own stages and state stay untouched
-        optical = optical_rebuild(footprint_colour(s2[0], s2[1], poly), project.key_stages.get("destroyed"),
-                                  cfg.thresholds.optical_rebuild_z, cfg.thresholds.optical_rebuild_frames) if s2 else None
-        feature["properties"]["optical"] = optical
-        feature["properties"]["sensorsDisagree"] = sensors_disagree(project.state, optical)
+        feature["properties"]["optical"] = optical_rebuild(colour, project.key_stages.get("destroyed"), event_month,
+                                                           cfg.thresholds.optical_rebuild_z,
+                                                           cfg.thresholds.optical_rebuild_frames)
         states[pid] = (meta, project.state, "destroyed" in project.key_stages)  # validation counts every analysed project
         excluded = meta.id in cfg.showcase_exclude
         reason = None if excluded else showcase_reason(project.key_stages, cl, event_month,

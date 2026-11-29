@@ -4,7 +4,7 @@ import xarray as xr
 from pyproj import Transformer
 from shapely.geometry import box
 
-from ambi.clarity import clarity, optical_clarity, optical_rebuild, radar_clarity, sensors_disagree
+from ambi.clarity import clarity, footprint_colour, optical_clarity, optical_rebuild, radar_clarity
 from ambi.s2_scenes import pick_frames
 
 IDX = pd.period_range("2020-01", "2026-10", freq="M")
@@ -54,10 +54,10 @@ def roof_cube(change):
 def test_optical_half_way_roof_loss_scores_high():
     ds = roof_cube(-300)  # roof gone half-way through: the change must not count as noise
     picks, _ = pick_frames(ds)
-    assert optical_clarity(ds, picks, FP, M) > 0.8
+    assert optical_clarity(footprint_colour(ds, picks, FP), M) > 0.8
     still = roof_cube(0)
-    assert optical_clarity(still, pick_frames(still)[0], FP, M) < 0.5
-    assert optical_clarity(ds, picks, FP, None) == 0.0
+    assert optical_clarity(footprint_colour(still, pick_frames(still)[0], FP), M) < 0.5
+    assert optical_clarity(footprint_colour(ds, picks, FP), None) == 0.0
     assert clarity(1.0, 0.0, M) == {"radar": 1.0, "optical": 0.0, "overall": 0.6, "month": "2022-07"}
 
 
@@ -73,11 +73,11 @@ def test_post_war_photo_change_found_when_radar_month_is_pre_war():
     picks, _ = pick_frames(ds)
     _, anywhere = radar_clarity({"asc": s}, {}, 8)
     assert anywhere < pd.Period("2022-02", "M")  # unrestricted pick lands before the event
-    pre = clarity(0.0, optical_clarity(ds, picks, FP, anywhere), anywhere)
+    pre = clarity(0.0, optical_clarity(footprint_colour(ds, picks, FP), anywhere), anywhere)
     assert showcase_reason({}, pre, "2022-02", 0.5) is None
     score, month = radar_clarity({"asc": s}, {}, 8, since=pd.Period("2022-02", "M"))
     assert score == 0.0 and abs((month - M).n) <= 1
-    post = clarity(0.0, optical_clarity(ds, picks, FP, month), month)
+    post = clarity(0.0, optical_clarity(footprint_colour(ds, picks, FP), month), month)
     assert showcase_reason({"destroyed": "2021-05"}, post, "2022-02", 0.5) == f"photo change {month} (inspector case)"
 
 
@@ -90,14 +90,15 @@ def colours(new_from: str | None, seed=0, sd=0.004):
 
 
 def test_optical_rebuild_fires_on_a_lasting_new_look_after_destruction():
-    got = optical_rebuild(colours("2024-06"), "2022-03", 7.0, 6)
+    got = optical_rebuild(colours("2024-06"), "2022-03", "2022-02", 7.0, 6)
     assert got["rebuiltFrom"] == "2024-06" and got["score"] > 0.8
-    assert sensors_disagree("none", got) and not sensors_disagree("construction", got)
 
 
-def test_optical_rebuild_ignores_noise_and_short_blips():
+def test_optical_rebuild_ignores_noise_short_blips_and_the_destruction_itself():
     f = colours(None)
     f.loc[pd.Period("2024-06", "M"):pd.Period("2024-09", "M")] += 0.08  # 4 frames, shorter than the 6 required
-    assert optical_rebuild(f, "2022-03", 7.0, 6) is None
-    assert optical_rebuild(colours("2024-06"), None, 7.0, 6) is None  # no radar destruction: nothing to test
-    assert not sensors_disagree("none", None)
+    assert optical_rebuild(f, "2022-03", "2022-02", 7.0, 6) is None
+    # a lasting change right at the destruction (collapse, then clearing) is the wreck, not a rebuild
+    assert optical_rebuild(colours("2022-04"), "2022-03", "2022-02", 7.0, 6) is None
+    assert optical_rebuild(colours("2024-06"), None, "2022-02", 7.0, 6) is None  # no radar destruction
+    assert optical_rebuild(colours("2024-06"), "2021-05", "2022-02", 7.0, 6) is None  # pre-event stage

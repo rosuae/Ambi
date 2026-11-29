@@ -7,7 +7,7 @@
 //   right, left, below, above and is hidden when no side fits in the layer without overlapping a label or dot.
 import { esc } from './data.js';
 
-const WORST = ['none', 'construction', 'stabilised']; // dot colour: the city's least advanced project
+const WORST = ['none', 'disagree', 'construction', 'stabilised']; // dot colour: the city's least advanced project
 const CLOSE_RADIUS = 3.3;  // camera distance (globe radii) below which every city label shows
 const HIT = { mouse: 22, pen: 22, touch: 32 };
 const TAP_SLOP = 6;        // px of movement after which a press is a drag, not a pick
@@ -23,8 +23,8 @@ export function createMarkers(layer, cities, { surface, onPick }) {
   });
 
   layer.innerHTML = countries.map(c => `<span class="cluster-label">${esc(c.text)}</span>`).join('') + cities.map(c => {
-    const worst = WORST.find(s => c.projects.some(p => p.state === s));
-    const color = c.projects.find(p => p.state === worst)?.stateInfo.color || '#DFEAFF';
+    const worst = WORST.find(s => c.projects.some(p => p.verdict === s));
+    const color = c.projects.find(p => p.verdict === worst)?.stateInfo.color || '#DFEAFF';
     const n = c.projects.length;
     const text = (n > 1 ? `${c.name} · ${n}` : c.name).toUpperCase();
     return `<button class="city-marker" type="button" data-city="${esc(c.name)}" data-side="" style="--c:${color}"

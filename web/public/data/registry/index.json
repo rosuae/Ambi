@@ -1,5 +1,5 @@
 {
- "version": "2026-11-29-0bca7dd0",
+ "version": "2026-11-29-46671984",
  "snapshotDate": "2026-11-29",
  "count": 9,
  "projects": [
@@ -39,7 +39,6 @@
    },
    "showcaseReason": "destroyed 2022-03, construction 2025-04 (radar)",
    "optical": null,
-   "sensorsDisagree": false,
    "assets": {
     "series": true,
     "grid": true,
@@ -83,7 +82,6 @@
    },
    "showcaseReason": "destroyed 2025-10 (radar)",
    "optical": null,
-   "sensorsDisagree": false,
    "assets": {
     "series": true,
     "grid": true,
@@ -127,7 +125,6 @@
    },
    "showcaseReason": "destroyed 2022-03 (radar)",
    "optical": null,
-   "sensorsDisagree": false,
    "assets": {
     "series": true,
     "grid": true,
@@ -172,7 +169,6 @@
    },
    "showcaseReason": "destroyed 2022-03, construction 2025-10 (radar)",
    "optical": null,
-   "sensorsDisagree": false,
    "assets": {
     "series": true,
     "grid": true,
@@ -216,7 +212,6 @@
    },
    "showcaseReason": "destroyed 2022-08 (radar)",
    "optical": null,
-   "sensorsDisagree": false,
    "assets": {
     "series": true,
     "grid": true,
@@ -261,9 +256,8 @@
    "showcaseReason": "destroyed 2022-04 (radar)",
    "optical": {
     "rebuiltFrom": "2024-03",
-    "score": 0.893
+    "score": 0.837
    },
-   "sensorsDisagree": true,
    "assets": {
     "series": true,
     "grid": true,
@@ -307,7 +301,6 @@
    },
    "showcaseReason": "destroyed 2023-05 (radar)",
    "optical": null,
-   "sensorsDisagree": false,
    "assets": {
     "series": true,
     "grid": true,
@@ -351,7 +344,6 @@
    },
    "showcaseReason": "destroyed 2022-04 (radar)",
    "optical": null,
-   "sensorsDisagree": false,
    "assets": {
     "series": true,
     "grid": true,
@@ -396,7 +388,6 @@
    },
    "showcaseReason": "destroyed 2023-05, construction 2025-10 (radar)",
    "optical": null,
-   "sensorsDisagree": false,
    "assets": {
     "series": true,
     "grid": true,
