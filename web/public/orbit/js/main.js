@@ -291,11 +291,13 @@ function renderDetail(entry) {
 }
 
 // phones get a narrow viewBox with bigger type; redrawn when the phone layout switches
-const phone = matchMedia(PHONE_MQ);
-phone.addEventListener('change', () => { if (caseData) renderChart(caseData); });
+// (portrait ~4:3, landscape wide and short so it fits under the 70svh cap)
+const phone = matchMedia(PHONE_MQ), land = matchMedia('(orientation:landscape)');
+[phone, land].forEach(q => q.addEventListener('change', () => { if (caseData) { renderChart(caseData); setChartCursor($('#chart svg'), frames[stageIndex]?.month); } }));
 function renderChart(p) {
   let chart = '';
-  try { chart = buildChart(p.series, ...(phone.matches ? [400, 250] : [1800, 190]), p.keyStages, phone.matches ? 1.6 : 1); } catch (err) { console.warn(err); }
+  const size = !phone.matches ? [1800, 190] : land.matches ? [800, 280] : [400, 300];
+  try { chart = buildChart(p.series, ...size, p.keyStages, phone.matches ? 1.6 : 1); } catch (err) { console.warn(err); }
   $('#chart').innerHTML = chart || '<div class="chart-empty">NO SENTINEL-1 SERIES FOR THIS PROJECT</div>';
 }
 
