@@ -476,3 +476,12 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
 .case-nav{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--text-2)}
 .case-nav .btn-ghost{white-space:nowrap}
 .case-nav span{font-variant-numeric:tabular-nums;min-width:52px;text-align:center}
+
+/* ===== case file: display rules, chart month cursor, footprint lost (feat/casefile) ===== */
+.tele-grid > div:last-child:nth-child(odd){grid-column:span 2}
+.tele-grid .v.na,.metric-rows .v.na{font-size:11px;letter-spacing:.12em;color:var(--text-2)}
+.metric-big[hidden]{display:none}
+.chart{cursor:crosshair;touch-action:none;user-select:none}
+.stage-card .lost{display:inline-flex;align-items:baseline;gap:5px;padding-left:10px;border-left:1px solid var(--line);color:var(--text-2)}
+.stage-card .lost[hidden]{display:none}
+.stage-card .lost b{font-weight:500;font-size:11px;color:var(--red)}

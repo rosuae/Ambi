@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import CityMap from "@/components/CityMap";
 import StateBadge from "@/components/StateBadge";
 import { loadMeta, useData } from "@/lib/data";
-import { STATE_COLOR, STATE_LABEL } from "@/lib/format";
+import { inRegister, NOT_IN_REGISTER, STATE_COLOR, STATE_LABEL } from "@/lib/format";
 import { listProjects } from "@/lib/registry";
 import type { RegistryEntry, State } from "@/lib/types";
 
@@ -79,7 +79,7 @@ function Row({ p }: { p: RegistryEntry }) {
       <p className="line-clamp-2 text-sm">{p.name}</p>
       <div className="mt-1.5 flex items-center justify-between">
         <StateBadge state={p.state} />
-        <span className="text-xs text-muted">risk {p.riskScore.toFixed(2)}</span>
+        <span className="text-xs text-muted">{inRegister(p) ? `risk ${p.riskScore.toFixed(2)}` : NOT_IN_REGISTER.toLowerCase()}</span>
       </div>
     </>
   );

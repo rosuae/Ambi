@@ -3,7 +3,7 @@
 import Link from "next/link";
 import StateBadge from "@/components/StateBadge";
 import { useData } from "@/lib/data";
-import { money, pct } from "@/lib/format";
+import { daysNoActivity, inRegister, money, NOT_IN_REGISTER, pct } from "@/lib/format";
 import { listProjects } from "@/lib/registry";
 
 export default function QueuePage() {
@@ -37,17 +37,23 @@ export default function QueuePage() {
               <td className="py-3 pr-3 text-muted">{i + 1}</td>
               <td className="max-w-md py-3 pr-3">
                 <Link href={`/project/${p.id}`} className="line-clamp-2 hover:underline">{p.name}</Link>
-                {p.confidence === "low" && <span className="text-xs text-amber-400">low confidence: {p.confidenceReason}</span>}
+                {p.confidence === "low" && <span className="text-xs text-amber-400">low radar signal quality: {p.confidenceReason}</span>}
               </td>
               <td className="py-3 pr-3"><StateBadge state={p.state} /></td>
-              <td className="py-3 pr-3 text-right">
-                {/* unclamped: paid above budget is a red flag */}
-                <span className={p.budget && p.paid > p.budget ? "text-red-400" : undefined}>{p.budget ? pct(p.paid / p.budget) : "—"}</span>
-                <span className="block text-xs text-muted">{money(p.paid, p.currency)}</span>
-              </td>
-              <td className="py-3 pr-3 text-right">{p.expectedProgress !== null ? pct(p.expectedProgress) : "—"}</td>
-              <td className="py-3 pr-3 text-right">{p.daysNoActivity}</td>
-              <td className="py-3 text-right font-semibold">{p.riskScore.toFixed(2)}</td>
+              {inRegister(p) ? (
+                <>
+                  <td className="py-3 pr-3 text-right">
+                    {/* unclamped: paid above budget is a red flag */}
+                    {p.budget > 0 && <span className={p.paid > p.budget ? "text-red-400" : undefined}>{pct(p.paid / p.budget)}</span>}
+                    <span className="block text-xs text-muted">{p.paid ? money(p.paid, p.currency) : "nothing paid"}</span>
+                  </td>
+                  <td className="py-3 pr-3 text-right">{p.expectedProgress !== null && pct(p.expectedProgress)}</td>
+                </>
+              ) : (
+                <td colSpan={2} className="py-3 pr-3 text-right text-xs text-muted">{NOT_IN_REGISTER.toLowerCase()}</td>
+              )}
+              <td className="py-3 pr-3 text-right">{daysNoActivity(p)}</td>
+              <td className="py-3 text-right font-semibold">{inRegister(p) && p.riskScore.toFixed(2)}</td>
             </tr>
           ))}
         </tbody>

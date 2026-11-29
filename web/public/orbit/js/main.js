@@ -1,7 +1,7 @@
-import { loadIndex, loadCase, loadFootprints, fmtMoney, STAGE_COLOR } from './data.js';
+import { loadIndex, loadCase, loadFootprints, fmtMoney, needsVisit, STAGE_COLOR } from './data.js';
 import { createBuildingView, releaseRenderer, centroid, projector } from './building.js';
 import { createGlobe } from './globe.js';
-import { buildChart, buildStages } from './chart.js';
+import { buildChart, buildStages, chartMonthAt, setChartCursor } from './chart.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -39,11 +39,14 @@ let caseData = null;
 
 /* ---------------- helpers ---------------- */
 const pad = n => String(n).padStart(2, '0');
-// same rule as the Next case page: send an inspector when state is none AND risk > 0.5
-const needsVisit = p => p.state === 'none' && p.riskScore > 0.5;
-const riskCls = p => (needsVisit(p) ? 'bad' : 'info');
+const monthNo = m => { const [y, mo] = m.split('-').map(Number); return y * 12 + mo; };
 const statusHTML = s => `<i></i>${s.label}`;
-const orDash = (v, suffix = '') => (v == null ? '—' : `${v}${suffix}`);
+const NOT_REG = 'NOT IN A REGISTER';
+const riskBadge = p => (p.registered ? `<i></i>RISK ${p.risk}` : `<i></i>${NOT_REG}`);
+// key/value cells that apply to this project (data.js display rules); null values are left out
+const cells = (list, cls = '') => list.filter(([, v]) => v != null)
+  .map(([k, v, vc = '']) => `<div class="${cls}"><span class="k">${k}</span><span class="v ${vc}">${esc(v)}</span></div>`).join('');
+const paidText = p => (p.paid ? `${fmtMoney(p.paid, p.currency)}${p.paidPct != null ? ` / ${p.paidPct}%` : ''}` : 'NOTHING PAID');
 const obsCls = v => v == null ? '' : v >= 80 ? 'green' : v >= 30 ? 'amber' : 'red';
 const latLon = c => `${Math.abs(c.lat).toFixed(4)}${c.lat < 0 ? 'S' : 'N'} ${Math.abs(c.lon).toFixed(4)}${c.lon < 0 ? 'W' : 'E'}`;
 const coords = c => latLon(c).replace(' ', ' / ');
@@ -142,7 +145,7 @@ function renderCity() {
       </span>
       <span class="side">
         <span class="status ${p.stateInfo.cls}">${statusHTML(p.stateInfo)}</span>
-        <span class="risk">${p.risk}</span>
+        <span class="risk">${p.risk ?? ''}</span>
       </span>
     </button>`).join('');
 }
@@ -165,15 +168,16 @@ function updateTelemetry(p) {
   const st = $('#tele-state');
   st.className = `status ${p.stateInfo.cls}`;
   st.innerHTML = statusHTML(p.stateInfo);
-  $('#tele-risk').textContent = p.risk;
-  $('#tele-paid').textContent = orDash(p.paidPct, '%');
-  $('#tele-plan').textContent = orDash(p.planPct, '%');
-  const teleObs = $('#tele-obs');
-  teleObs.className = `v ${obsCls(p.observedPct)}`;
-  teleObs.textContent = orDash(p.observedPct, '%');
-  $('#tele-days').textContent = orDash(p.daysNoActivity, ' D');
-  $('#tele-conf').textContent = String(p.confidence || '—').toUpperCase();
-  $('#risk-fill').style.width = `${Math.round(p.riskScore * 100)}%`;
+  const pc = v => (v == null ? null : `${v}%`);
+  $('.tele-grid').innerHTML = cells([
+    ['RISK', p.risk], ['PAID', p.registered ? (p.paidPct != null ? `${p.paidPct}%` : null) : null],
+    ['REGISTER', p.registered ? pc(p.planPct) : NOT_REG, p.registered ? '' : 'na'],
+    ['SATELLITE', pc(p.observedPct), obsCls(p.observedPct)],
+    ['NO ACTIVITY', p.daysNoActivity == null ? null : `${p.daysNoActivity} D`],
+    ['FOOTPRINT LOST', pc(p.lostPct)],
+    ['SIGNAL QUALITY', p.signal]
+  ]);
+  $('#risk-fill').style.width = `${p.registered ? Math.round(p.riskScore * 100) : 0}%`;
   $('#tele-spark').innerHTML = buildStages(p.keyStages, snapshotMonth);
   const a = p.assets || {};
   $('#tele-source').textContent = [p.source.split(' (')[0], (a.series || a.radar) && 'S1', a.s2 && 'S2'].filter(Boolean).join(' / ').toUpperCase();
@@ -191,8 +195,8 @@ function renderQueue() {
         <span class="qaddr">${esc(p.city)} / ${esc(p.source)}</span>
       </span>
       <span class="status ${p.stateInfo.cls}">${statusHTML(p.stateInfo)}</span>
-      <span class="qmetric"><b>${orDash(p.daysNoActivity)}</b><small>DAYS</small></span>
-      <span class="qmetric"><b>${p.risk}</b><small>RISK</small></span>
+      <span class="qmetric">${p.daysNoActivity == null ? '' : `<b>${p.daysNoActivity}</b><small>DAYS</small>`}</span>
+      <span class="qmetric">${p.registered ? `<b>${p.risk}</b><small>RISK</small>` : `<small>${NOT_REG}</small>`}</span>
       <span class="qbar"><i style="width:${Math.round(p.riskScore * 100)}%"></i></span>
       <span class="qopen">→</span>
     </button>`).join('');
@@ -222,8 +226,8 @@ function renderDetail(entry) {
   $('#send-inspector').href = `/inspect/${encodeURIComponent(entry.id)}`;
   $('#detail-status').innerHTML = `<span class="status ${entry.stateInfo.cls}">${statusHTML(entry.stateInfo)}</span>`;
   for (const id of ['#detail-risk', '#verdict-risk']) {
-    $(id).className = `status ${riskCls(entry)}`;
-    $(id).innerHTML = `<i></i>RISK ${entry.risk}`;
+    $(id).className = `status ${entry.riskCls}`;
+    $(id).innerHTML = riskBadge(entry);
   }
 
   const [cls, color, title, copy] = VERDICT[entry.state] || VERDICT.none;
@@ -250,7 +254,7 @@ function renderDetail(entry) {
 
   // blank the previous case right away so B's header never sits over A's evidence
   for (const id of ['#m-plan', '#m-obs']) animateNumber($(id), null);
-  for (const id of ['#m-budget', '#m-paid', '#m-days', '#m-conf']) $(id).textContent = '—';
+  $('.metric-rows').innerHTML = '';
   $('#confidence-note').textContent = '';
   $('#chart').innerHTML = '<div class="chart-empty">LOADING</div>';
   frames = [];
@@ -266,15 +270,20 @@ function renderDetail(entry) {
 }
 
 function renderCase(p) {
+  $('#m-plan').closest('.metric-big').hidden = p.planPct == null;
   animateNumber($('#m-plan'), p.planPct, '%');
   const mObs = $('#m-obs');
   mObs.className = `v ${obsCls(p.observedPct)}`;
   animateNumber(mObs, p.observedPct, '%');
-  $('#m-budget').textContent = fmtMoney(p.budget, p.currency);
-  $('#m-paid').textContent = p.paid ? `${fmtMoney(p.paid, p.currency)} / ${orDash(p.paidPct, '%')}` : '—';
-  $('#m-days').textContent = orDash(p.daysNoActivity);
-  $('#m-conf').textContent = String(p.confidence || '—').toUpperCase();
-  $('#confidence-note').textContent = p.confidenceReason || '';
+  $('.metric-rows').innerHTML = cells([
+    ['REGISTER', p.registered ? null : NOT_REG, 'na'],
+    ['CONTRACT', p.budget ? fmtMoney(p.budget, p.currency) : null],
+    ['PAID', p.registered ? paidText(p) : null],
+    ['DAYS NO ACTIVITY', p.daysNoActivity],
+    ['FOOTPRINT LOST', p.lostPct == null ? null : `${p.lostPct}%`],
+    ['RADAR SIGNAL QUALITY', p.signal]
+  ]);
+  $('#confidence-note').textContent = p.confidenceReason ? `Signal quality: ${p.confidenceReason}` : '';
 
   let chart = '';
   try { chart = buildChart(p.series, 1800, 190, p.keyStages); } catch (err) { console.warn(err); }
@@ -294,7 +303,6 @@ function renderCase(p) {
   renderFilmstrip();
   const range = $('#stage-range');
   range.max = String(Math.max(0, frames.length - 1));
-  range.value = String(stageIndex);
   setStage(stageIndex, false);
   if (stageMode === '3d') openBuilding();
   frames.forEach(f => { if (!preloaded.has(f.src)) { preloaded.add(f.src); new Image().src = f.src; } });
@@ -326,6 +334,10 @@ function setStage(i, animate = true) {
   if (!frame) return;
   $('#stage-date').textContent = `${frame.date || frame.month}${frame.stage ? ' / ' + frame.stage.toUpperCase() : ''}`;
   $('#filmstrip').querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === stageIndex));
+  $('#stage-range').value = String(stageIndex);
+  setChartCursor($('#chart svg'), frame.month);
+  const lost = $('#stage-card .lost');
+  if (lost) lost.hidden = !(caseData?.keyStages?.destroyed && frame.month >= caseData.keyStages.destroyed);
   building?.setFrame(frame);
 
   const a = $('#stage-a');
@@ -355,7 +367,8 @@ function setStage(i, animate = true) {
 function renderStageCard(p) {
   const list = Object.entries(p.keyStages || {}).filter(([, m]) => m).sort((a, b) => a[1].localeCompare(b[1]));
   $('#stage-card').innerHTML = list.map(([k, m]) =>
-    `<button type="button" data-month="${m}" style="--stage:${STAGE_COLOR[k]}"><i></i>${k.toUpperCase()} <b>${m}</b></button>`).join('');
+    `<button type="button" data-month="${m}" style="--stage:${STAGE_COLOR[k]}"><i></i>${k.toUpperCase()} <b>${m}</b></button>`).join('') +
+    (p.lostPct != null && p.keyStages?.destroyed ? `<span class="lost" hidden><b>${p.lostPct}%</b> OF THE FOOTPRINT LOST</span>` : '');
 }
 
 /* ---------------- 3D stage view ---------------- */
@@ -490,9 +503,7 @@ function bindEvents() {
     const b = e.target.closest('button[data-month]');
     if (!b) return;
     const i = frames.findIndex(f => f.month >= b.dataset.month);
-    if (i < 0) return;
-    setStage(i);
-    $('#stage-range').value = String(i);
+    if (i >= 0) setStage(i);
   });
 
   $('#stage-range').addEventListener('input', e => setStage(Number(e.target.value)));
@@ -500,8 +511,17 @@ function bindEvents() {
     const btn = e.target.closest('button[data-i]');
     if (!btn) return;
     setStage(Number(btn.dataset.i));
-    $('#stage-range').value = btn.dataset.i;
   });
+  // radar chart: click or drag picks the nearest frame month (same state as slider and filmstrip)
+  const chartPick = e => {
+    const m = chartMonthAt($('#chart svg'), e.clientX);
+    if (!m || !frames.length) return;
+    const d = f => Math.abs(monthNo(f.month) - monthNo(m));
+    const i = frames.reduce((best, f, j) => (d(f) < d(frames[best]) ? j : best), 0);
+    if (i !== stageIndex) setStage(i);
+  };
+  $('#chart').addEventListener('pointerdown', e => { if (!$('#chart svg')) return; e.currentTarget.setPointerCapture(e.pointerId); chartPick(e); });
+  $('#chart').addEventListener('pointermove', e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) chartPick(e); });
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && currentView !== 'orbit') transitionTo('orbit');
