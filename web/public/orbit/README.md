@@ -6,7 +6,7 @@ Vanilla ES modules, Three.js r160 and IBM Plex fonts vendored in `vendor/`, so i
 - Data: the registry read contract (`docs/ARCHITECTURE.md`). Boot reads only `/data/registry/index.json`
   (globe markers grouped per city, queue). Opening a case file reads `/data/registry/projects/<id>.json`
   plus `/data/series|s2/<id>.json` only when `entry.assets` says they exist.
-- Links: "Full case file" → `/project/<id>`, "Queue inspection" → `/inspect/<id>`, "Enter app" → `/`.
+- "Queue inspection" switches to the in-page queue view. No links to other pages.
 - Deep links: `#orbit`, `#queue`, `#detail`, `#detail/<id>`. Keys: `1` `2` `3`, `Esc`.
 - `prefers-reduced-motion` pauses the globe auto-orbit, satellite and CSS motion.
 - Case file: `PHOTO | 3D` toggle on the Sentinel-2 panel (`js/building.js`): footprint extruded to `heightProfile.h × entry.heightM`

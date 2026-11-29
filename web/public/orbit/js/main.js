@@ -223,8 +223,6 @@ function renderDetail(entry) {
   $('#detail-name').textContent = entry.shortName;
   $('#detail-fullname').textContent = entry.name;
   $('#detail-why').textContent = entry.showcaseReason ? `SATELLITE SAW: ${entry.showcaseReason}` : '';
-  $('#detail-link').href = `/project/${encodeURIComponent(entry.id)}`;
-  $('#send-inspector').href = `/inspect/${encodeURIComponent(entry.id)}`;
   $('#detail-status').innerHTML = `<span class="status ${entry.stateInfo.cls}">${statusHTML(entry.stateInfo)}</span>`;
   for (const id of ['#detail-risk', '#verdict-risk']) {
     $(id).className = `status ${entry.riskCls}`;
@@ -494,6 +492,8 @@ function bindEvents() {
       y: e.currentTarget.getBoundingClientRect().top + 15
     });
   });
+
+  $('#send-inspector').addEventListener('click', e => { e.preventDefault(); queueCity = null; transitionTo('queue'); });
 
   navBtns.forEach(btn => btn.addEventListener('click', () => {
     if (btn.dataset.nav === 'queue') queueCity = null;

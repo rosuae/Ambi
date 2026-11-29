@@ -16,7 +16,7 @@ pipeline/ (Python 3.12, openEO on CDSE)
 web/public/data/  (projects.geojson, series/*.json, grid/*.json, img/*.png, meta.json)
         │  fetch (same origin, offline)
         ▼
-web/ (Next.js): Map (2D → 3D) · Inspector Queue · Project page (pixel heatmap + stage slider)
+web/ (Next.js serving the static /orbit page): globe → city map → case file (stage slider, PHOTO | 3D)
 ```
 
 ## Key decisions
@@ -27,7 +27,7 @@ web/ (Next.js): Map (2D → 3D) · Inspector Queue · Project page (pixel heatma
 - **Network is separated from logic:** steps 1–4 fetch and cache to disk; steps 5–7 never touch the network and can run on mock data.
 
 ## Components
-- Frontend: `web/` — Next.js App Router, Tailwind, MapLibre GL (incl. `fill-extrusion` for 3D), simple SVG/Recharts for charts. Routes: `/` → `/orbit` (intro), `/map`, `/queue`, `/project/[id]`, `/inspect/[id]` (P1).
+- Frontend: `web/` — Next.js serving the static `/orbit` page (`web/public/orbit`, vanilla JS + Three.js, MapLibre GL). The app is `/orbit` only: `/` and the old routes (`/map`, `/queue`, `/district`, `/project/*`, `/inspect/*`) redirect there.
 - Backend: none at runtime. The pipeline is the backend.
 - Database: none — static files in `web/public/data/`.
 - ML model: none. Rule-based classification on Sentinel-1 time series.
@@ -146,9 +146,9 @@ Readers (the Next app and the `/orbit` intro) never read `projects.geojson` or p
 
 | File | Size | Read by | Content |
 |---|---|---|---|
-| `/data/registry/index.json` | small (one entry per project, no geometry) | lists, queue, maps, globe | `RegistryIndex` (`web/lib/types.ts`): `version`, `snapshotDate`, `count`, `projects[]` of `RegistryEntry` incl. `assets` and `registered` (false: a reference row, not in a funding register; readers show "not in a register" instead of plan, paid, risk) |
+| `/data/registry/index.json` | small (one entry per project, no geometry) | lists, queue, maps, globe | `RegistryIndex` (read by `web/public/orbit/js/data.js`): `version`, `snapshotDate`, `count`, `projects[]` of `RegistryEntry` incl. `assets` and `registered` (false: a reference row, not in a funding register; readers show "not in a register" instead of plan, paid, risk) |
 | `/data/registry/footprints.geojson` | one file, geometry only | 2D fill, 3D extrusion | FeatureCollection, properties `{id}` |
-| `/data/registry/projects/<id>.json` | one per project | case file, PDF, inspect | `RegistryProject`: `entry` + full `Project` + `footprint` + `heightProfile` (monthly 0..1 height + stage for the 3D view, computed once in the pipeline) |
+| `/data/registry/projects/<id>.json` | one per project | case file | `RegistryProject`: `entry` + full `Project` + `footprint` + `heightProfile` (monthly 0..1 height + stage for the 3D view, computed once in the pipeline) |
 | `/data/series|grid|s2|radar/<id>…` | heavy, optional | case file, 3D | unchanged; fetched **only** when `entry.assets.<kind>` is true |
 | `/data/cells/<id>.json` | optional, ~5–30 KB | 3D stage view | `CellHeights`: one column per 10 m Sentinel-1 cell on the footprint (same squares/ids as `Grid`; `parts` = the cell clipped to the footprint, holes kept; `share` inside, cells under 2 % left out), `h[month][cell]` 0..1, `stages[month]` (the building's). A column with its own clear loss (`own`: ≥ 3 months below z −2 on a smoothed signal, 3×3 spatial mean + trailing 4-month median) has its own curve and rises monotonically from construction; every other column follows `heightProfile` (same h, same stage). Missing without a 'destroyed' stage: the view keeps the block. `assets.cells` |
 
