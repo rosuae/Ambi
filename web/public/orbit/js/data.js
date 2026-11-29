@@ -11,6 +11,7 @@ const BASE = '/data/registry';
 let version = '';
 const cases = new Map();
 
+export const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const pct = v => (v == null ? null : Math.round(v * 100));
 export const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r.json(); });
 

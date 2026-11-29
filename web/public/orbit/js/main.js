@@ -1,7 +1,8 @@
-import { loadIndex, loadCase, loadFootprints, fmtMoney, needsVisit, STAGE_COLOR } from './data.js';
+import { loadIndex, loadCase, loadFootprints, fmtMoney, needsVisit, esc, STAGE_COLOR } from './data.js';
 import { createBuildingView, releaseRenderer, centroid, projector } from './building.js';
 import { createGlobe } from './globe.js';
 import { createCityMap } from './citymap.js';
+import { createMarkers } from './markers.js';
 import { buildChart, buildStages, chartMonthAt, setChartCursor } from './chart.js';
 
 const $ = s => document.querySelector(s);
@@ -27,7 +28,7 @@ let globe = null;
 let cityMap = null;
 let mapTimer = 0;
 let mapWanted = false; // orbit shows the city map at `selected` (else the globe overview); syncMap() applies it
-let markers = [];
+let markers = null;
 let currentView = 'orbit';
 let busy = false;
 let caseToken = 0;
@@ -43,7 +44,7 @@ let caseData = null;
 /* ---------------- helpers ---------------- */
 const pad = n => String(n).padStart(2, '0');
 const statusHTML = s => `<i></i>${s.label}`;
-const NOT_REG = 'NOT IN A REGISTER';
+const NOT_REG = 'REFERENCE · NOT IN A REGISTER';
 const riskText = p => (p.registered ? `RISK ${p.risk}` : NOT_REG);
 // key/value cells that apply to this project (data.js display rules); null values are left out
 const cells = (list, cls = '') => list.filter(([, v]) => v != null)
@@ -54,7 +55,14 @@ const frameAt = m => { const i = frames.findIndex(f => f.month >= m); return i <
 const obsCls = v => v == null ? '' : v >= 80 ? 'green' : v >= 30 ? 'amber' : 'red';
 const latLon = c => `${Math.abs(c.lat).toFixed(4)}${c.lat < 0 ? 'S' : 'N'} ${Math.abs(c.lon).toFixed(4)}${c.lon < 0 ? 'W' : 'E'}`;
 const coords = c => latLon(c).replace(' ', ' / ');
-const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+// display only, the data keeps the full text: source without its note, long name without the short name or a trailing note
+const srcName = p => p.source.split(' (')[0];
+const fullName = p => {
+  const n = p.name.replace(/\s*\([^)]*\)$/, '');
+  const rest = n.slice(p.shortName.length);
+  const strip = n.toUpperCase().startsWith(p.shortName.toUpperCase()) && /^($|[\s,—-])/.test(rest);
+  return (strip ? rest.replace(/^[\s,—-]+/, '') : n) || p.name;
+};
 
 function animateNumber(el, to, suffix = '', decimals = 0, duration = 800) {
   cancelAnimationFrame(el._raf);
@@ -80,7 +88,7 @@ async function init() {
     $$('.snapshot').forEach(el => { el.textContent = data.snapshotDate; });
   } catch (err) {
     console.error(err);
-    bootStatus.textContent = 'LINK FAILED — REGISTRY NOT FOUND';
+    bootStatus.textContent = 'REGISTRY NOT FOUND';
     return;
   }
   if (!projects.length) { bootStatus.textContent = 'REGISTRY IS EMPTY'; return; }
@@ -98,7 +106,7 @@ async function init() {
   bindEvents();
 
   try { await document.fonts.ready; } catch { /* fonts optional */ }
-  bootStatus.textContent = 'SATELLITE LINK ESTABLISHED';
+  bootStatus.textContent = 'READY';
 
   if (hash === 'queue' || hash === 'detail') setView(hash);
 
@@ -108,46 +116,23 @@ async function init() {
   }, 520);
 }
 
-function onFrame(points) {
-  points.forEach(({ visible, x, y }, i) => {
-    markers[i].style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    markers[i].classList.toggle('is-hidden', !visible);
-  });
-}
+const onFrame = (points, radius) => markers.update(points, radius);
 
-/* ---------------- globe markers: one per city ---------------- */
+/* ---------------- globe markers: one per city (js/markers.js) ---------------- */
 function renderMarkers() {
-  // cities sit a few degrees apart: label the southmost below, western ones to the left
-  const south = Math.min(...cities.map(c => c.lat));
-  const midLon = cities.reduce((s, c) => s + c.lon, 0) / cities.length;
-  const side = c => cities.length < 2 ? '' : cities.length > 2 && c.lat === south ? ' below' : c.lon < midLon ? ' flip' : '';
-  markerLayer.innerHTML = cities.map(c => {
-    const n = s => c.projects.filter(p => p.state === s).length;
-    const mix = [['none', 'bad'], ['construction', 'warn'], ['stabilised', 'ok']]
-      .filter(([s]) => n(s))
-      .map(([s]) => `<span><i style="background:${c.projects.find(p => p.state === s).stateInfo.color}"></i>${n(s)}</span>`).join('');
-    return `<button class="city-marker${side(c)}" type="button" data-city="${esc(c.name)}" aria-label="Open the city map of ${esc(c.name)}">
-      <span class="ring r1"></span><span class="ring r2"></span><span class="dot"></span>
-      <span class="city-label"><b>${esc(c.name.toUpperCase())}</b><small>${pad(c.projects.length)} PROJECTS</small><small class="mix">${mix}</small></span>
-    </button>`;
-  }).join('');
-  markers = [...markerLayer.children];
+  markers = createMarkers(markerLayer, cities, { surface: canvas, onPick: c => selectProject(c === city ? selected : c.projects[0]) });
+  markers.setSelected(city.name);
 }
 
 /* ---------------- left panel: projects of one city ---------------- */
 function renderCity() {
-  $('#city-head').textContent = city.name.toUpperCase();
   $('#project-count').textContent = pad(city.projects.length);
   $('#city-name').textContent = `${city.name.toUpperCase()}, ${city.projects[0].country}`;
   $('#city-meta').textContent = coords(city);
-  $('#city-sources').textContent = [...new Set(city.projects.map(p => p.source.split(' (')[0]))].join(' / ').toUpperCase();
   projectList.innerHTML = city.projects.map((p, i) => `
     <button class="project-row${p.id === selected.id ? ' is-active' : ''}" data-id="${p.id}">
       <span class="rank">${pad(i + 1)}</span>
-      <span>
-        <span class="name">${esc(p.shortName)}</span>
-        <span class="sub">${esc(p.source)}</span>
-      </span>
+      <span class="name">${esc(p.shortName)}</span>
       <span class="side">
         <span class="status ${p.stateInfo.cls}">${statusHTML(p.stateInfo)}</span>
         <span class="risk${p.registered ? '' : ' na'}">${riskText(p)}</span>
@@ -157,14 +142,14 @@ function renderCity() {
 
 function selectProject(p, focus = true) {
   selected = p;
-  if (city.name !== p.city) { city = cities.find(c => c.name === p.city); renderCity(); }
+  if (city.name !== p.city) { city = cities.find(c => c.name === p.city); renderCity(); markers.setSelected(city.name); }
   projectList.querySelectorAll('.project-row').forEach(row => {
     row.classList.toggle('is-active', row.dataset.id === p.id);
   });
   updateTelemetry(p);
   if (focus) mapWanted = true;
   if (globe) syncMap();
-  document.title = `Ambi — ${p.shortName}`;
+  document.title = `${p.shortName} · Ambi`;
 }
 
 /* ---------------- city map: the globe dive ends on the map ---------------- */
@@ -200,7 +185,7 @@ function showMap() {
 function updateTelemetry(p) {
   $('#hud-coords').textContent = `${p.city.toUpperCase()} ${latLon(p)}`;
   $('#tele-name').textContent = p.shortName;
-  $('#tele-address').textContent = `${p.city}, ${p.country} / ${p.source}`;
+  $('#tele-address').textContent = `${p.city}, ${p.country}`;
   const st = $('#tele-state');
   st.className = `status ${p.stateInfo.cls}`;
   st.innerHTML = statusHTML(p.stateInfo);
@@ -209,14 +194,14 @@ function updateTelemetry(p) {
     ['RISK', p.risk], ['PAID', p.registered ? (p.paidPct != null ? `${p.paidPct}%` : null) : null],
     ['REGISTER', p.registered ? pc(p.planPct) : NOT_REG, p.registered ? '' : 'na'],
     ['SATELLITE', pc(p.observedPct), obsCls(p.observedPct)],
-    ['NO ACTIVITY', p.daysNoActivity == null ? null : `${p.daysNoActivity} D`],
+    ['DAYS NO ACTIVITY', p.daysNoActivity],
     ['FOOTPRINT LOST', pc(p.lostPct)],
     ['SIGNAL QUALITY', p.signal]
   ]);
   $('#risk-fill').style.width = `${p.registered ? Math.round(p.riskScore * 100) : 0}%`;
   $('#tele-spark').innerHTML = buildStages(p.keyStages, snapshotMonth);
   const a = p.assets || {};
-  $('#tele-source').textContent = [p.source.split(' (')[0], (a.series || a.radar) && 'S1', a.s2 && 'S2'].filter(Boolean).join(' / ').toUpperCase();
+  $('#tele-source').textContent = [srcName(p), (a.series || a.radar) && 'S1', a.s2 && 'S2'].filter(Boolean).join(' / ').toUpperCase();
 }
 
 /* ---------------- queue ---------------- */
@@ -226,7 +211,7 @@ function renderQueue() {
       <span class="qrank">#${pad(i + 1)}</span>
       <span>
         <span class="qname">${esc(p.shortName)}</span>
-        <span class="qaddr">${esc(p.city)} / ${esc(p.source)}</span>
+        <span class="qaddr">${esc(p.city)} / ${esc(srcName(p))}</span>
       </span>
       <span class="status ${p.stateInfo.cls}">${statusHTML(p.stateInfo)}</span>
       <span class="qmetric">${p.daysNoActivity == null ? '' : `<b>${p.daysNoActivity}</b><small>DAYS</small>`}</span>
@@ -240,27 +225,25 @@ function renderQueue() {
   $('#sum-priority').textContent = pad(priority);
   $('#sum-watch').textContent = pad(projects.filter(p => p.state === 'construction').length);
   $('#sum-risk').textContent = Math.max(0, ...projects.map(p => (p.registered ? p.riskScore : 0))).toFixed(2);
-  $('#sum-visit').textContent = pad(priority);
 }
 
 /* ---------------- detail ---------------- */
 const VERDICT = {
-  none: ['', 'var(--red)', 'NO REBUILD SIGNAL', 'The satellite record shows no rebuilding activity. This is a reason for a visit, not a finding of guilt.'],
-  construction: ['is-amber', 'var(--amber)', 'WATCH THE NEXT PASS', 'The satellite record shows work underway. Keep this project in the monthly cycle and revisit the evidence.'],
-  stabilised: ['is-green', 'var(--green)', 'REBUILT', 'Physical recovery is visible in the satellite record. Keep monitoring for new damage.']
+  none: ['', 'var(--red)', 'NO REBUILDING SEEN', 'The satellite sees no rebuilding.'],
+  construction: ['is-amber', 'var(--amber)', 'KEEP WATCHING', 'The satellite sees work underway. Check again after the next monthly pass.'],
+  stabilised: ['is-green', 'var(--green)', 'REBUILT', 'The satellite sees the site rebuilt. No visit needed.']
 };
 
 function renderDetail(entry) {
   // header + verdict from the index entry right away; numbers and imagery once the case file loads
-  $('#detail-id').textContent = entry.id.toUpperCase();
+  $('#detail-id').textContent = entry.id.toUpperCase() + (entry.registered ? '' : ` · ${NOT_REG}`);
   $('#detail-name').textContent = entry.shortName;
-  $('#detail-fullname').textContent = entry.name;
-  $('#detail-why').textContent = entry.showcaseReason ? `SATELLITE SAW: ${entry.showcaseReason}` : '';
+  $('#detail-fullname').textContent = fullName(entry);
+  $('#detail-fullname').title = entry.name;
+  $('#detail-why').textContent = entry.showcaseReason ? `RADAR: ${entry.showcaseReason.replace(/\s*\(radar\)$/, '')}` : '';
   $('#detail-status').innerHTML = `<span class="status ${entry.stateInfo.cls}">${statusHTML(entry.stateInfo)}</span>`;
-  for (const id of ['#detail-risk', '#verdict-risk']) {
-    $(id).className = `status ${entry.riskCls}`;
-    $(id).innerHTML = `<i></i>${riskText(entry)}`;
-  }
+  $('#detail-risk').className = `status ${entry.riskCls}`;
+  $('#detail-risk').innerHTML = `<i></i>${riskText(entry)}`;
 
   const [cls, color, title, copy] = VERDICT[entry.state] || VERDICT.none;
   const verdict = $('.verdict-panel');
@@ -271,7 +254,9 @@ function renderDetail(entry) {
   const h3 = verdict.querySelector('h3');
   h3.textContent = needsVisit(entry) ? 'SEND AN INSPECTOR' : title;
   h3.style.color = color;
-  verdict.querySelector('.verdict-copy p').textContent = copy;
+  // the inspector line only where the risk rule asks for a visit (needsVisit), the reference note only off-register
+  verdict.querySelector('.verdict-copy p').textContent = needsVisit(entry) ? `${copy} An inspector should check the site.`
+    : !entry.registered && entry.state === 'none' ? `${copy} This is a reference case, not a register project.` : copy;
 
   const n = registry.indexOf(entry);
   $('#case-pos').textContent = `${pad(n + 1)} / ${pad(registry.length)}`;
@@ -322,7 +307,7 @@ function renderCase(p) {
     ['PAID', p.registered ? paidText(p) : null],
     ['DAYS NO ACTIVITY', p.daysNoActivity],
     ['FOOTPRINT LOST', p.lostPct == null ? null : `${p.lostPct}%`],
-    ['RADAR SIGNAL QUALITY', p.signal]
+    ['SIGNAL QUALITY', p.signal]
   ]);
   $('#confidence-note').textContent = p.confidenceReason ? `Signal quality: ${p.confidenceReason}` : '';
 
@@ -503,13 +488,6 @@ function bindEvents() {
 
   $('#open-file').addEventListener('click', e => {
     openDetail(selected, e.currentTarget);
-  });
-
-  markerLayer.addEventListener('click', e => {
-    const m = e.target.closest('.city-marker');
-    if (!m) return;
-    const c = cities.find(x => x.name === m.dataset.city);
-    selectProject(c === city ? selected : c.projects[0]);
   });
 
   queueList.addEventListener('click', e => {

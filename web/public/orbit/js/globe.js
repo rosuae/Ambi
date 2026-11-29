@@ -250,28 +250,8 @@ export function createGlobe(canvas, cities, onFrame) {
   satGlow.scale.set(0.16, 0.16, 1);
   scene.add(sat, satGlow);
 
-  /* ---------- city markers ---------- */
+  /* ---------- city positions (the dots themselves are HTML, js/markers.js) ---------- */
   const cityPos = cities.map(c => latLonToVec3(c.lat, c.lon, 1.012));
-  const cityRings = cityPos.map(pos => {
-    const dot = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: tex, color: 0xBFE0FF, transparent: true, opacity: 0.95,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    }));
-    dot.scale.set(0.11, 0.11, 1);
-    dot.position.copy(pos);
-    globe.add(dot);
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.030, 0.035, 48),
-      new THREE.MeshBasicMaterial({
-        color: 0x8CC2FF, transparent: true, opacity: 0.75,
-        side: THREE.DoubleSide, depthWrite: false
-      })
-    );
-    ring.position.copy(pos);
-    ring.lookAt(0, 0, 0);
-    globe.add(ring);
-    return ring;
-  });
   const city = cities[0];
 
   /* ---------- camera orbit ---------- */
@@ -408,11 +388,6 @@ export function createGlobe(canvas, cities, onFrame) {
     sat.position.set(ex, ez * Math.sin(-0.36), ez * Math.cos(-0.36));
     satGlow.position.copy(sat.position);
 
-    const pulse = 1 + Math.sin(t * 2.2) * 0.16;
-    for (const ring of cityRings) {
-      ring.scale.setScalar(pulse);
-      ring.material.opacity = 0.45 + (1 - Math.sin(t * 2.2)) * 0.18;
-    }
     halo.material.opacity = 0.30 + Math.sin(t * 0.7) * 0.03;
 
     renderer.render(scene, camera);
@@ -426,9 +401,10 @@ export function createGlobe(canvas, cities, onFrame) {
         return {
           visible: pos.clone().normalize().dot(camDir) > 0.12,
           x: (p.x * 0.5 + 0.5) * w,
-          y: (-p.y * 0.5 + 0.5) * h
+          y: (-p.y * 0.5 + 0.5) * h,
+          depth: pos.distanceTo(camera.position)
         };
-      }));
+      }), view.radius);
     }
   }
 

@@ -159,7 +159,6 @@ body.map-on:not(.mode-queue):not(.mode-detail) .map-back{display:block}
 .project-row.is-active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--blue);box-shadow:0 0 10px var(--blue)}
 .project-row .rank{font-family:var(--mono);font-size:10px;color:var(--blue)}
 .project-row .name{display:block;font-weight:600;font-size:13px;letter-spacing:.02em;text-transform:uppercase}
-.project-row .sub{display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;color:var(--text-3);margin-top:3px;text-transform:uppercase}
 .project-row .side{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 .project-row .risk{font-family:var(--mono);font-size:12px;color:var(--text-2)}
 
@@ -184,31 +183,40 @@ body.map-on:not(.mode-queue):not(.mode-detail) .map-back{display:block}
 .btn-primary:hover{box-shadow:0 0 34px rgba(47,139,255,.6);transform:translateY(-1px)}
 .btn-primary span{font-size:14px}
 
-/* globe marker */
+/* globe markers (js/markers.js): dots fixed at their true spot; picking runs on the canvas, so markers take no pointer events */
 .marker-layer{position:fixed;inset:0;pointer-events:none;z-index:4}
 .city-marker{
-  position:absolute;left:0;top:0;width:1px;height:1px;padding:0;border:0;background:none;
-  cursor:pointer;pointer-events:auto;color:inherit;
-  transition:opacity .3s ease;
+  position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;
+  pointer-events:none;color:inherit;transition:opacity .3s ease,visibility .3s;
 }
-.city-marker.is-hidden{opacity:0;pointer-events:none}
+.city-marker.is-hidden{opacity:0;visibility:hidden}
+.city-marker:focus-visible{outline:0;z-index:2}
 .city-marker .dot{
-  position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;
-  background:#DFEAFF;box-shadow:0 0 14px 3px rgba(140,194,255,.85);
+  position:absolute;left:-4.5px;top:-4.5px;width:9px;height:9px;border-radius:50%;
+  background:var(--c);box-shadow:0 0 0 1.5px rgba(2,6,15,.9),0 0 10px 1px var(--c);transition:transform .2s var(--ease);
 }
-.city-marker .ring{
-  position:absolute;left:-16px;top:-16px;width:32px;height:32px;border-radius:50%;
-  border:1px solid rgba(140,194,255,.65);
-  animation:ping 2.6s var(--ease) infinite;
+.city-marker:focus-visible .dot{outline:2px solid var(--blue-2);outline-offset:3px}
+.city-marker .ring{display:none;position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;border:1px solid var(--c);animation:ping 2.6s var(--ease) infinite}
+.city-marker.is-selected .ring{display:block}
+.city-label,.cluster-label{
+  position:absolute;white-space:nowrap;pointer-events:none;
+  font-family:var(--mono);font-size:10px;line-height:18px;letter-spacing:.16em;color:var(--text);
+  padding:0 6px;background:rgba(3,9,20,.82);border:1px solid var(--line-2);
 }
-.city-marker .ring.r2{animation-delay:1.3s}
-.city-label{
-  position:absolute;left:22px;top:-19px;display:flex;flex-direction:column;gap:3px;
-  padding:6px 9px;border:1px solid var(--line-2);background:rgba(3,9,20,.72);
-  text-align:left;white-space:nowrap; /* no backdrop blur: the Ukraine outline shows through */
+/* offsets match GAP in markers.js */
+.city-label{display:none;left:12px;top:0;transform:translateY(-50%)}
+.city-marker[data-side="l"] .city-label{left:auto;right:12px}
+.city-marker[data-side="b"] .city-label{left:0;top:10px;transform:translateX(-50%)}
+.city-marker[data-side="t"] .city-label{left:0;top:auto;bottom:10px;transform:translateX(-50%)}
+.city-marker:not([data-side=""]) .city-label,.city-marker:focus-visible .city-label{display:block}
+.marker-layer.is-measuring .city-label{display:block;visibility:hidden}
+@media (hover:hover){
+  .city-marker.is-hover{z-index:2}
+  .city-marker.is-hover .city-label{display:block}
+  .city-marker.is-hover .dot{transform:scale(1.4)}
 }
-.city-label b{font-family:var(--mono);font-size:10px;letter-spacing:.16em;font-weight:500;color:var(--text)}
-.city-label small{font-family:var(--mono);font-size:8px;letter-spacing:.12em;color:var(--text-3)}
+.cluster-label{left:0;top:0;color:var(--text-2);border-color:var(--line);transition:opacity .3s}
+.cluster-label.is-hidden{opacity:0}
 @keyframes ping{
   0%{transform:scale(.4);opacity:.9}
   80%,100%{transform:scale(1.9);opacity:0}
@@ -447,13 +455,8 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
 .imagery-panel.is-empty .imagery-empty{display:flex}
 .imagery-panel.is-empty :is(.filmstrip,#stage-range,.stage-card,.reticle,.imagery-tag){display:none}
 .chart-empty{padding:28px 6px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--text-3)}
-.city-label .mix{display:flex;gap:8px}
-.city-label .mix i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px}
-.city-marker.flip .city-label{left:auto;right:22px;text-align:right}
 .filmstrip button[data-stage]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--stage)}
 .queue-row > span{min-width:0}
-.city-marker.below .city-label{left:-50px;top:20px;min-width:100px}
-.city-marker.flip .city-label .mix{justify-content:flex-end}
 
 /* ---------------- case file: PHOTO | 3D stage view, prev / next, stage card ---------------- */
 .mode-toggle{display:inline-flex;border:1px solid var(--line);margin-left:auto;margin-right:12px}
@@ -521,10 +524,9 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
   .right-panel{order:-1}
   .project-list{overflow:visible}
   .tele-body h3{font-size:22px}
-  .tele-address,.city-meta,.project-row .sub{font-size:10px}
+  .tele-address,.city-meta{font-size:10px}
   .project-row .name{font-size:14px}
   .panel-head,.panel-foot,.k,.status{font-size:10px}
-  .city-label{display:none}
 
   /* queue */
   .view-title h2{font-size:28px}
@@ -540,7 +542,7 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
   .detail-head,.detail-grid{flex:none}
   .detail-head{gap:8px}
   .detail-title h2{font-size:24px}
-  .detail-title p{white-space:normal;font-size:10px}
+  .detail-title p{white-space:normal;font-size:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .detail-status{flex-wrap:wrap;gap:8px}
   .imagery-panel{min-height:0}
   .imagery{flex:none;aspect-ratio:1;min-height:0}

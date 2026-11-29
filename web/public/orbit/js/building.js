@@ -267,7 +267,7 @@ export function createBuildingView(host, { entry, footprint, profile, cells = nu
   hud.className = 'b3d-hud';
   hud.innerHTML = `
     <ul class="b3d-legend">${STAGES.map(s => `<li data-stage="${s}"><i style="background:${STAGE_COLOR[s]};color:${STAGE_COLOR[s]}"></i>${s.toUpperCase()}<em></em></li>`).join('')}</ul>
-    <div class="b3d-readout"><b>—</b><small>${cols ? 'MEAN OVER THE FOOTPRINT, ' : ''}${entry.heightM != null ? `OF ${heightM} M ON RECORD` : `${FALLBACK_HEIGHT_M} M ASSUMED (NO HEIGHT ON RECORD)`}</small></div>
+    <div class="b3d-readout"><b>—</b><small>${cols ? 'FOOTPRINT MEAN, ' : ''}${entry.heightM != null ? `OF ${heightM} M ON RECORD` : `${FALLBACK_HEIGHT_M} M ASSUMED, NO HEIGHT ON RECORD`}</small></div>
     <div class="b3d-event" aria-live="polite"></div>`;
   host.append(hud);
   const readout = hud.querySelector('.b3d-readout b');
