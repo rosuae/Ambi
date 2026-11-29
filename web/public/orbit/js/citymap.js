@@ -1,6 +1,6 @@
 // City map under the orbit panels: MapLibre (vendored, loaded on first use), satellite basemap, every registry
 // footprint extruded and coloured by its latest stage. The map owns its camera; main.js only says show / hide.
-import { getJSON, STAGE_COLOR } from './data.js';
+import { loadCase, loadFootprints, STAGE_COLOR } from './data.js';
 import { FALLBACK_HEIGHT_M } from './building.js';
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
@@ -34,24 +34,23 @@ export function createCityMap(el, projects, { onSelect }) {
   let loading = null;
   let active = false;   // wanted on screen (set before the library has loaded)
   let target = null;    // project the camera is heading to
+  let failed = false;   // no WebGL or no vendor file: not retried
 
+  // one attempt per page: the promise (and a failure) is kept
   const load = () => (loading ||= (async () => {
-    const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/orbit/vendor/maplibre-gl.css' });
-    document.head.append(css);
-    const [ml, fp, details] = await Promise.all([
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/orbit/vendor/maplibre-gl.css' }));
+    const [ml, fp, cases] = await Promise.all([
       import('/orbit/vendor/maplibre-gl.mjs'),
-      getJSON('/data/registry/footprints.geojson').catch(err => { console.warn(err); return { features: [] }; }),
-      Promise.all(projects.map(p => getJSON(`/data/registry/projects/${p.id}.json`).catch(() => null)))
+      loadFootprints().catch(err => { console.warn(err); return { features: [] }; }),
+      Promise.all(projects.map(p => loadCase(p).catch(() => null)))
     ]);
     ml.setWorkerUrl('/maplibre-gl-worker.mjs'); // v6 does not inline its worker (copied by npm postinstall)
-    const byId = new Map(projects.map((p, i) => [p.id, { p, profile: details[i]?.heightProfile }]));
-    const features = fp.features.filter(f => byId.has(f.properties.id)).map(f => {
-      const { p, profile } = byId.get(f.properties.id);
-      const q = latest(p, profile);
-      return { ...f, properties: { id: p.id, color: STAGE_COLOR[q.stage] || STAGE_COLOR.before, h: q.h * (p.heightM || FALLBACK_HEIGHT_M) } };
-    });
-    const dots = projects.map(p => ({ type: 'Feature', properties: { id: p.id, color: STAGE_COLOR[latest(p, byId.get(p.id).profile).stage] },
-      geometry: { type: 'Point', coordinates: [p.lon, p.lat] } }));
+    const props = new Map(projects.map((p, i) => {
+      const q = latest(p, cases[i]?.heightProfile);
+      return [p.id, { id: p.id, color: STAGE_COLOR[q.stage] || STAGE_COLOR.before, h: q.h * (p.heightM ?? FALLBACK_HEIGHT_M) }];
+    }));
+    const features = fp.features.filter(f => props.has(f.properties.id)).map(f => ({ ...f, properties: props.get(f.properties.id) }));
+    const dots = projects.map(p => ({ type: 'Feature', properties: props.get(p.id), geometry: { type: 'Point', coordinates: [p.lon, p.lat] } }));
 
     const m = new ml.Map({ container: el, style: STYLE, center: [projects[0].lon, projects[0].lat], zoom: 9, attributionControl: { compact: true } });
     // tile failures (offline) are expected: the dark background carries the footprints. If tiles fail before any
@@ -74,13 +73,12 @@ export function createCityMap(el, projects, { onSelect }) {
     // footprints are specks at city zoom: a dot per project keeps them findable
     m.addLayer({ id: 'dots', type: 'circle', source: 'dots', maxzoom: 15,
       paint: { 'circle-color': ['get', 'color'], 'circle-radius': 6, 'circle-stroke-color': '#E8F0FF', 'circle-stroke-width': 1.5 } });
-    for (const layer of ['extrude', 'dots']) {
-      m.on('click', layer, e => { const p = projects.find(q => q.id === e.features[0]?.properties.id); if (p) onSelect(p); });
-      m.on('mouseenter', layer, () => { m.getCanvas().style.cursor = 'pointer'; });
-      m.on('mouseleave', layer, () => { m.getCanvas().style.cursor = ''; });
-    }
+    const hit = ['extrude', 'dots']; // one listener on both layers: overlapping hits select once
+    m.on('click', hit, e => { const p = projects.find(q => q.id === e.features[0]?.properties.id); if (p) onSelect(p); });
+    m.on('mouseenter', hit, () => { m.getCanvas().style.cursor = 'pointer'; });
+    m.on('mouseleave', hit, () => { m.getCanvas().style.cursor = ''; });
     map = m;
-  })().catch(err => { loading = null; throw err; }));
+  })().catch(err => { failed = true; throw err; }));
 
   const flyTo = p => {
     map.setFilter('halo', ['==', ['get', 'id'], p.id]);
@@ -89,13 +87,15 @@ export function createCityMap(el, projects, { onSelect }) {
   };
 
   return {
-    get active() { return active; },
+    get active() { return active; },              // wanted: on screen or loading
+    get shown() { return el.classList.contains('on'); },
+    get failed() { return failed; },
     preload() { load().catch(() => {}); }, // start fetching during the globe dive
     // resolves true once the map is on screen (false if hide() came first or loading failed)
     async show(p) {
       target = p;
       active = true;
-      try { await load(); } catch (err) { console.error('city map unavailable:', err); active = false; return false; }
+      try { await load(); } catch (err) { console.warn('city map unavailable, staying on the globe:', err); active = false; return false; }
       if (!active || target !== p) return false;
       if (!el.classList.contains('on')) { // coming from the globe: start at city scale, then dive
         map.jumpTo({ center: [p.lon, p.lat], zoom: 12.5, pitch: 0, bearing: 0 });

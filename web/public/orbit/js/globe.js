@@ -303,6 +303,8 @@ export function createGlobe(canvas, cities, onFrame) {
       tween = null;
       return 0;
     }
+    // the same move asked again (e.g. once per view sync) keeps playing instead of restarting
+    if (tween && ['theta', 'phi', 'radius'].every(k => Math.abs(tween.to[k] - to[k]) < 1e-6)) return Math.max(0, tween.t0 + tween.ms - performance.now());
     tween = { from: { theta: view.theta, phi: view.phi, radius: view.radius }, to, t0: performance.now(), ms };
     return ms;
   }
