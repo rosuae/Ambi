@@ -502,6 +502,7 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
 .stage-card .lost[hidden]{display:none}
 .stage-card .lost b{font-weight:500;font-size:11px;color:var(--red)}
 /* ---------------- phone (portrait) ---------------- */
+@media (hover:none){.key-hint{display:none}}
 @media (max-width:600px){
   html,body{overflow:hidden;overscroll-behavior:none}
   .hud-top{height:52px;padding:0 16px;gap:10px;grid-template-columns:auto 1fr}
