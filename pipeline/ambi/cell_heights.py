@@ -13,6 +13,9 @@ rest stands. Per-pixel radar is noisy, so each column follows the same stage-lik
 - columns with their own loss rise monotonically from 'construction' (running max of the recovery towards the
   pre-event level z = 0, capped below full height until 'rebuilt').
 Each cell carries `own` (true: its own curve); the frontend labels the other columns with the building's stage.
+Bridges and dams (follow_block=False, cells file `followBlock: false`): a loss is |z| beyond |Z_LOSS| starting within
+SYNC months of 'destroyed' (wreckage in water turns brighter; later changes such as water level are ignored), and
+columns without their own loss stay standing as 'before'.
 """
 from __future__ import annotations
 
@@ -66,12 +69,16 @@ def smooth(z: np.ndarray, on: np.ndarray) -> np.ndarray:
 
 
 def cell_curves(zs: np.ndarray, months: list[str], stages: dict,
-                block: list[float] | None = None) -> tuple[np.ndarray, np.ndarray]:
+                block: list[float] | None = None, follow_block: bool = True) -> tuple[np.ndarray, np.ndarray]:
     """zs [T, C] smoothed z per month and cell -> (h [T, C] in 0..1, own [C]: the column has its own loss).
-    block: the building's height at each of `months` (height.height_curve; default: without a radar index)."""
+    block: the building's height at each of `months` (height.height_curve; default: without a radar index).
+    follow_block=False (bridges, dams): a loss is |z| beyond |Z_LOSS| (wreckage in water turns brighter) and
+    columns without their own loss stay standing instead of following the block."""
     T, C = zs.shape
     h = np.ones((T, C))
     zs = pd.DataFrame(zs).ffill().fillna(0).to_numpy()  # missing months: last value; none yet: baseline
+    if not follow_block:
+        zs = -np.abs(zs)  # over water: distance from the baseline either way is the loss, and recovery back to 0
     destroyed, construction, rebuilt = stages.get("destroyed"), stages.get("construction"), stages.get("rebuilt")
     if not destroyed:
         return h, np.zeros(C, bool)  # never collapses without a detected destruction (same as the block)
@@ -88,7 +95,7 @@ def cell_curves(zs: np.ndarray, months: list[str], stages: dict,
         for t in range(T):
             run = run + 1 if n[t] >= d and zs[t, c] < Z_LOSS else 0
             first = n[t] - RUN + 1
-            if run == RUN and first < end:
+            if run == RUN and first < end and (follow_block or first <= d + SYNC):  # over water: only the event
                 low[c] = d if first <= d + SYNC else first
                 break
     s0 = int(np.searchsorted(n, _n(start))) if start else T
@@ -110,12 +117,14 @@ def cell_curves(zs: np.ndarray, months: list[str], stages: dict,
         else:
             h[t] = np.where(dropped, level, 1)
     own = np.isfinite(low)
-    h[:, ~own] = blk  # no loss of its own: the column is the building
+    if follow_block:
+        h[:, ~own] = blk  # no loss of its own: the column is the building
     return h, own
 
 
 def cells_json(pid: str, z: xr.DataArray, footprint_lonlat: Polygon, crs: CRS, stages: dict,
-               index: list[dict] | None = None, extent_share: float | None = None) -> dict | None:
+               index: list[dict] | None = None, extent_share: float | None = None,
+               follow_block: bool = True) -> dict | None:
     """z: per-pixel monthly z-scores (time, y, x) of the main orbit, the same as the heatmap grid.
     index, extent_share: as for the building's heightProfile (registry), which columns without their own loss
     follow. None without a 'destroyed' stage: the 3D view then keeps the single block."""
@@ -127,10 +136,11 @@ def cells_json(pid: str, z: xr.DataArray, footprint_lonlat: Polygon, crs: CRS, s
     on.ravel()[idx] = True
     months = [str(pd.Timestamp(t).to_period("M")) for t in z["time"].values]
     zs = smooth(z.values, on).reshape(len(months), -1)[:, idx]
-    h, own = cell_curves(zs, months, stages, height_curve(stages, index or [], months, extent_share))
+    h, own = cell_curves(zs, months, stages, height_curve(stages, index or [], months, extent_share), follow_block)
     assert np.isfinite(h).all(), pid
     return {
         "id": pid, "cellSizeM": round(size),
+        **({} if follow_block else {"followBlock": False}),  # columns without own loss stand ('before')
         "months": months,
         "stages": [stage_at(stages, m) for m in months],  # the building's stage, for columns without own loss
         "cells": [{"id": f"c{i}", "parts": parts, "share": share, "own": bool(o)}

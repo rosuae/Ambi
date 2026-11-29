@@ -8,11 +8,14 @@ import json
 from pathlib import Path
 
 import requests
-from shapely.geometry import Point, Polygon, mapping, shape
+from pyproj import CRS, Transformer
+from shapely.geometry import LineString, Point, Polygon, mapping, shape
+from shapely.ops import transform, unary_union
 
 from .config import PIPELINE_DIR
 
 FOOTPRINTS_DIR = PIPELINE_DIR / "data" / "footprints"
+OSM_API = "https://api.openstreetmap.org/api/0.6"
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 USER_AGENT = "ambi-pipeline/0.1 (hackathon prototype)"
 
@@ -55,3 +58,45 @@ def osm_building_at(lat: float, lon: float, radius_m: int = 40) -> tuple[Polygon
     _, poly, tags, osm_id = best
     props = {"osm_id": osm_id, "name": tags.get("name"), "levels": tags.get("building:levels"), "height": tags.get("height")}
     return poly, {k: v for k, v in props.items() if v is not None}
+
+
+def osm_ways_footprint(way_ids: list[int], width_m: float, gap_m: float = 0) -> tuple[Polygon, dict]:
+    """One polygon from OSM ways (bridges, dams): closed ways are taken as outlines, open ways (carriageway
+    centre lines) are buffered to width_m. Parts are merged; gaps up to gap_m are closed (a collapsed span
+    is often deleted from OSM, but it belongs to the structure we watch)."""
+    import time
+
+    parts = []
+    for wid in way_ids:
+        resp = requests.get(f"{OSM_API}/way/{wid}/full.json", headers={"User-Agent": USER_AGENT}, timeout=60)
+        resp.raise_for_status()
+        els = resp.json()["elements"]
+        nodes = {e["id"]: (e["lon"], e["lat"]) for e in els if e["type"] == "node"}
+        way = next(e for e in els if e["type"] == "way")
+        coords = [nodes[n] for n in way["nodes"]]
+        parts.append(Polygon(coords) if coords[0] == coords[-1] else LineString(coords))
+        time.sleep(1)  # OSM API usage policy
+    props = {"source": "osm", "osm_ways": way_ids, "gap_closed_m": gap_m or None}
+    if gap_m or any(isinstance(p, LineString) for p in parts):  # lines and gap spans use width_m
+        props["width_m"] = width_m
+    return merge_parts(parts, width_m, gap_m), {k: v for k, v in props.items() if v is not None}
+
+
+def merge_parts(parts_ll: list, width_m: float, gap_m: float = 0) -> Polygon:
+    c = unary_union(parts_ll).centroid
+    local = CRS.from_proj4(f"+proj=aeqd +lat_0={c.y} +lon_0={c.x} +units=m")
+    fwd = Transformer.from_crs("EPSG:4326", local, always_xy=True).transform
+    back = Transformer.from_crs(local, "EPSG:4326", always_xy=True).transform
+    shapes = [transform(fwd, g) for g in parts_ll]
+    merged = unary_union([g if isinstance(g, Polygon) else g.buffer(width_m / 2, cap_style="flat") for g in shapes])
+    while gap_m and not isinstance(merged, Polygon):  # span the gap between the two closest parts
+        geoms = list(merged.geoms)
+        d, a, b = min((geoms[i].distance(geoms[j]), i, j) for i in range(len(geoms)) for j in range(i + 1, len(geoms)))
+        if d > gap_m:
+            break
+        reach = d + width_m  # the facing ends of both parts, about one deck width deep
+        ends = geoms[a].intersection(geoms[b].buffer(reach)), geoms[b].intersection(geoms[a].buffer(reach))
+        merged = unary_union([merged, unary_union(ends).convex_hull])
+    if not isinstance(merged, Polygon):
+        raise ValueError(f"parts do not touch ({merged.geom_type}); raise --gap")
+    return transform(back, Polygon(merged.exterior))  # holes between carriageways are deck, not ground

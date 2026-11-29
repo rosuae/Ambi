@@ -1,7 +1,7 @@
 {
- "version": "2026-11-29-7ab9f321",
+ "version": "2026-11-29-2ce62a0d",
  "snapshotDate": "2026-11-29",
- "count": 11,
+ "count": 14,
  "projects": [
   {
    "id": "dream-080424-4E6DC47A",
@@ -281,6 +281,129 @@
     "month": "2025-10"
    },
    "showcaseReason": "destroyed 2022-03, construction 2025-10 (radar)",
+   "assets": {
+    "series": true,
+    "grid": true,
+    "s2": true,
+    "radar": true,
+    "cells": true
+   }
+  },
+  {
+   "id": "known-antonivskyi-bridge",
+   "name": "ANTONIVSKYI BRIDGE — Antonivka road bridge over the Dnipro, Kherson: struck Jul–Aug 2022, spans collapsed 11 Nov 2022 (reference, not a register project)",
+   "shortName": "ANTONIVSKYI BRIDGE",
+   "source": "Public reporting (not in a register)",
+   "country": "UA",
+   "city": "Kherson",
+   "lon": 32.720176,
+   "lat": 46.670363,
+   "state": "none",
+   "riskScore": 0.0,
+   "confidence": "high",
+   "keyStages": {
+    "before": "2022-01",
+    "destroyed": "2022-08"
+   },
+   "budget": 0,
+   "currency": "UAH",
+   "paidShare": null,
+   "extentShare": 0.598,
+   "heightM": 15.0,
+   "paid": 0,
+   "expectedProgress": null,
+   "observedProgress": 0.0,
+   "daysNoActivity": 1581,
+   "confidenceReason": null,
+   "clarity": {
+    "radar": 0.366,
+    "optical": 0.333,
+    "overall": 0.353,
+    "month": "2022-08"
+   },
+   "showcaseReason": "destroyed 2022-08 (radar)",
+   "assets": {
+    "series": true,
+    "grid": true,
+    "s2": true,
+    "radar": true,
+    "cells": true
+   }
+  },
+  {
+   "id": "known-desna-bridge-chernihiv",
+   "name": "DESNA BRIDGE CHERNIHIV — Kyiv highway bridge over the Desna: destroyed 22–23 Mar 2022, temporary crossing Jul 2023, new bridge completed Oct 2024 (reference, not a register project)",
+   "shortName": "DESNA BRIDGE CHERNIHIV",
+   "source": "Public reporting (not in a register)",
+   "country": "UA",
+   "city": "Chernihiv",
+   "lon": 31.301806,
+   "lat": 51.456582,
+   "state": "none",
+   "riskScore": 0.0,
+   "confidence": "high",
+   "keyStages": {
+    "before": "2022-01",
+    "destroyed": "2022-04"
+   },
+   "budget": 0,
+   "currency": "UAH",
+   "paidShare": null,
+   "extentShare": 0.305,
+   "heightM": 10.0,
+   "paid": 0,
+   "expectedProgress": null,
+   "observedProgress": 0.0,
+   "daysNoActivity": 1703,
+   "confidenceReason": null,
+   "clarity": {
+    "radar": 0.423,
+    "optical": 0.192,
+    "overall": 0.331,
+    "month": "2022-04"
+   },
+   "showcaseReason": "destroyed 2022-04 (radar)",
+   "assets": {
+    "series": true,
+    "grid": true,
+    "s2": true,
+    "radar": true,
+    "cells": true
+   }
+  },
+  {
+   "id": "known-kakhovka-dam",
+   "name": "KAKHOVKA DAM — Kakhovka hydroelectric dam on the Dnipro, Nova Kakhovka: road sections blown up Nov 2022, dam destroyed 6 Jun 2023 (reference, not a register project)",
+   "shortName": "KAKHOVKA DAM",
+   "source": "Public reporting (not in a register)",
+   "country": "UA",
+   "city": "Nova Kakhovka",
+   "lon": 33.370093,
+   "lat": 46.777883,
+   "state": "none",
+   "riskScore": 0.0,
+   "confidence": "high",
+   "keyStages": {
+    "before": "2022-01",
+    "destroyed": "2023-05"
+   },
+   "budget": 0,
+   "currency": "UAH",
+   "paidShare": null,
+   "extentShare": 0.739,
+   "heightM": 30.0,
+   "paid": 0,
+   "expectedProgress": null,
+   "observedProgress": 0.0,
+   "daysNoActivity": 1308,
+   "confidenceReason": null,
+   "clarity": {
+    "radar": 0.376,
+    "optical": 0.464,
+    "overall": 0.411,
+    "month": "2023-05"
+   },
+   "showcaseReason": "destroyed 2023-05 (radar)",
    "assets": {
     "series": true,
     "grid": true,

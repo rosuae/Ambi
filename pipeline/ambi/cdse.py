@@ -34,14 +34,14 @@ def describe_s1(con) -> dict:
     }
 
 
-def chip_bbox(footprint: Polygon, cfg: Config) -> dict:
-    """Square lon/lat box centred on the building, big enough for footprint + ring + margin."""
+def chip_bbox(footprint: Polygon, cfg: Config, pad: float = 1.0) -> dict:
+    """Square lon/lat box centred on the building, big enough for footprint + ring + margin (x pad)."""
     minx, miny, maxx, maxy = footprint.bounds
     lat = (miny + maxy) / 2
     m_per_deg_lat = 111_320.0
     m_per_deg_lon = 111_320.0 * math.cos(math.radians(lat))
     extent_m = max((maxx - minx) * m_per_deg_lon, (maxy - miny) * m_per_deg_lat)
-    half = max(cfg.chip_size_m, extent_m + 2 * cfg.ring_m + 40) / 2
+    half = max(cfg.chip_size_m, (extent_m + 2 * cfg.ring_m + 40) * pad) / 2
     cx, cy = footprint.centroid.x, footprint.centroid.y
     return {
         "west": cx - half / m_per_deg_lon,
@@ -67,6 +67,7 @@ def s1_monthly_cube(con, bbox: dict, start: date, end: date, orbit: str):
 
 CACHE_S2 = PIPELINE_DIR / "cache" / "s2"
 S2_SIZE_M = 300  # wider than the radar chip: people need context to recognise a building
+S2_PAD = 1.3  # long structures (bridges, dams): ~15 % context on each side; buildings < ~190 m keep 300 m
 
 
 def s2_path(project_id: str) -> Path:
@@ -75,7 +76,7 @@ def s2_path(project_id: str) -> Path:
 
 def download_s2(con, project_id: str, footprint: Polygon, cfg: Config, force: bool = False,
                 max_cloud: int = 60) -> Path:
-    """All Sentinel-2 L2A scenes (B02/B03/B04 + scene classification) over a 300 m box. Clear scenes are
+    """All Sentinel-2 L2A scenes (B02/B03/B04 + scene classification) over a 300 m box (larger for long structures). Clear scenes are
     selected locally from SCL, so cloudy months cost nothing extra to re-filter."""
     path = s2_path(project_id)
     if path.exists() and not force:
@@ -84,7 +85,7 @@ def download_s2(con, project_id: str, footprint: Polygon, cfg: Config, force: bo
     end = cfg.date_end or date.today()
     from dataclasses import replace
 
-    bbox = chip_bbox(footprint, replace(cfg, chip_size_m=S2_SIZE_M, ring_m=0))
+    bbox = chip_bbox(footprint, replace(cfg, chip_size_m=S2_SIZE_M, ring_m=0), S2_PAD)
     cube = con.load_collection(
         "SENTINEL2_L2A",
         spatial_extent=bbox,

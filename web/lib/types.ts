@@ -15,7 +15,7 @@ export type Project = {
   name: string;
   country: string;
   city: string;
-  category: "school" | "hospital" | "housing" | "admin" | "other";
+  category: "school" | "hospital" | "housing" | "admin" | "bridge" | "dam" | "other";
   budgetEur: number;
   paidEur: number;
   paidDate?: string;
@@ -143,6 +143,7 @@ export type CellHeights = {
   cellSizeM: number;
   months: string[];
   stages: Stage[]; // [monthIndex] the building's stage, taken by columns with own = false
+  followBlock?: false; // bridges/dams: columns with own = false stay standing ('before') instead
   // same squares and ids as Grid; parts = the cell clipped to the footprint (GeoJSON MultiPolygon coordinates,
   // holes kept); share = part of the cell inside it (cells under 2 % are left out)
   cells: { id: string; parts: [number, number][][][]; share: number; own: boolean }[];

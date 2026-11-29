@@ -133,3 +133,31 @@ def test_nan_months_do_not_poison_heights():
     h = heights(z)
     assert np.isfinite(h).all()
     assert h[-1, :, 6:].min() > 0.5  # the wing still rises
+
+
+def test_over_water_only_the_bright_span_drops_the_rest_stands():
+    # bridge destroyed 2022-11: one span (x 0..1) turns +6σ brighter (wreckage in the water); the block says
+    # destroyed, but with follow_block=False the other columns stay at full height
+    stages = {"before": "2022-01", "destroyed": "2022-11"}
+    z = noisy(seed=3) * 0.3
+    z[M("2022-11"):, :, :2] += 6
+    on = np.ones(z.shape[1:], bool)
+    zs = smooth(z, on).reshape(T, -1)
+    block = height_curve(stages, [], MONTHS)
+    h, own = cell_curves(zs, MONTHS, stages, block, follow_block=False)
+    span = np.zeros(z.shape[1:], bool)
+    span[:, 0] = True  # x=0 stays bright through the 3x3 smoothing; x=1 mixes with x=2
+    assert own.reshape(z.shape[1:])[span].all() and not own.reshape(z.shape[1:])[:, 3:].any()
+    assert h[-1].reshape(z.shape[1:])[span].max() == RUBBLE
+    assert (h.reshape(z.shape)[:, :, 3:] == 1).all()  # standing, not following the block
+    assert cell_curves(zs, MONTHS, stages, block)[0][:, ~own].min() < 1  # buildings: the same columns follow the block
+
+
+def test_over_water_bright_span_rises_when_it_returns_to_the_baseline():
+    # the bright wreckage is cleared and a new span built from 2025-01: |z| back to ~0 -> the column rises
+    stages = {"before": "2022-01", "destroyed": "2022-11", "construction": "2025-01"}
+    z = noisy(seed=3) * 0.3
+    z[M("2022-11"):M("2025-01"), :, :2] += 6
+    zs = smooth(z, np.ones(z.shape[1:], bool)).reshape(T, -1)
+    h = cell_curves(zs, MONTHS, stages, height_curve(stages, [], MONTHS), follow_block=False)[0].reshape(z.shape)
+    assert h[M("2024-06"), :, 0].max() == RUBBLE and h[-1, :, 0].min() > 0.8
