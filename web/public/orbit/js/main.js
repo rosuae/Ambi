@@ -315,7 +315,7 @@ function renderCase(p) {
 
   renderChart(p);
 
-  frames = pickFrames(p.frames, p.keyStages, 12);
+  frames = pickFrames(p.frames, p.photoRebuilt ? { ...p.keyStages, photo: p.photoRebuilt } : p.keyStages, 12);
   $('.imagery-panel').classList.toggle('is-empty', !frames.length);
   $('#imagery-tag').textContent = `10 M / ${p.boxM} M BOX`;
   // open on the first frame after the destruction when there is one, else the latest
@@ -358,7 +358,10 @@ function setStage(i, animate = true) {
   stageIndex = Math.max(0, Math.min(frames.length - 1, i));
   const frame = frames[stageIndex];
   if (!frame) return;
-  $('#stage-date').textContent = `${frame.date || frame.month}${frame.stage ? ' / ' + frame.stage.toUpperCase() : ''}`;
+  const photo = caseData?.photoRebuilt && frame.month >= caseData.photoRebuilt; // from the photo-rebuild frame on
+  const tag = photo ? 'REBUILT (PHOTOS)' : frame.stage && frame.stage !== 'photo' ? frame.stage.toUpperCase() : '';
+  $('#stage-date').textContent = `${frame.date || frame.month}${tag ? ' / ' + tag : ''}`;
+  $('#stage-date').classList.toggle('photo', !!photo);
   $('#filmstrip').querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === stageIndex));
   $('#stage-range').value = String(stageIndex);
   setChartCursor($('#chart svg'), frame.month);

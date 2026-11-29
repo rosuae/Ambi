@@ -7,7 +7,7 @@ const STATE = {
   none:         { label: 'NO ACTIVITY',        color: '#FF5C7A', cls: 'bad'  },
   disagree:     { label: 'SENSORS DISAGREE',   color: '#FFC46B', cls: 'warn' }
 };
-export const STAGE_COLOR = { before: '#8FA3C4', destroyed: '#FF5C7A', construction: '#FFC46B', rebuilt: '#7DFFB2' };
+export const STAGE_COLOR = { before: '#8FA3C4', destroyed: '#FF5C7A', construction: '#FFC46B', rebuilt: '#7DFFB2', photo: '#FFC46B' }; // photo: the photo-rebuild frame, not a radar stage
 const BASE = '/data/registry';
 let version = '';
 const cases = new Map();

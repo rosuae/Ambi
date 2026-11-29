@@ -500,6 +500,7 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
 .project-row .risk.na{font-size:8px;letter-spacing:.1em;text-align:right}
 .stage-card .lost{display:inline-flex;align-items:baseline;gap:5px;padding-left:10px;border-left:1px solid var(--line);color:var(--text-2)}
 .stage-card .lost[hidden]{display:none}
+#stage-date.photo{color:var(--amber)}
 .stage-card button.photo{padding-left:10px;border-left:1px solid var(--line)}
 .stage-card button.photo i{background:none;border:1px solid var(--amber)}
 .stage-card .lost b{font-weight:500;font-size:11px;color:var(--red)}
