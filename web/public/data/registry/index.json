@@ -1,7 +1,7 @@
 {
- "version": "2026-11-29-09d68ccd",
+ "version": "2026-11-29-ea74deb3",
  "snapshotDate": "2026-11-29",
- "count": 10,
+ "count": 9,
  "projects": [
   {
    "id": "dream-080424-4E6DC47A",
@@ -291,48 +291,6 @@
     "month": "2023-05"
    },
    "showcaseReason": "destroyed 2023-05 (radar)",
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": true
-   }
-  },
-  {
-   "id": "known-dnipro-peremohy-118",
-   "name": "Dnipro, Naberezhna Peremohy 118 — two sections collapsed 14 Jan 2023, rubble cleared within days (reference, not a register project)",
-   "shortName": "DNIPRO PEREMOHY 118",
-   "source": "Public reporting (not in a register)",
-   "registered": false,
-   "country": "UA",
-   "city": "Dnipro",
-   "lon": 35.068054,
-   "lat": 48.4189,
-   "state": "none",
-   "riskScore": 0.0,
-   "confidence": "low",
-   "keyStages": {
-    "before": "2022-01",
-    "destroyed": "2023-02"
-   },
-   "budget": 0,
-   "currency": "UAH",
-   "paidShare": null,
-   "extentShare": 0.667,
-   "heightM": 27.0,
-   "paid": 0,
-   "expectedProgress": null,
-   "observedProgress": 0.0,
-   "daysNoActivity": 1397,
-   "confidenceReason": "footprint has 6 px (< 20)",
-   "clarity": {
-    "radar": 0.427,
-    "optical": 0.13,
-    "overall": 0.308,
-    "month": "2023-02"
-   },
-   "showcaseReason": "destroyed 2023-02 (radar)",
    "assets": {
     "series": true,
     "grid": true,
