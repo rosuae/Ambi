@@ -1,0 +1,42 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              30.2173582,
+              48.7670512
+            ],
+            [
+              30.217604,
+              48.7665606
+            ],
+            [
+              30.2174233,
+              48.7665213
+            ],
+            [
+              30.2171774,
+              48.7670118
+            ],
+            [
+              30.2173582,
+              48.7670512
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "known-uman-zakhysnykiv-25",
+        "osm_id": 172488131,
+        "name": "Uman, Zakhysnykiv Ukrainy 25",
+        "levels": "9",
+        "source": "osm-api (way v8)"
+      }
+    }
+  ]
+}

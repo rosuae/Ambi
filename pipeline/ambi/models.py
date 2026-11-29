@@ -61,6 +61,7 @@ class Project:
     confidence_reason: str | None = None
     damage: Damage | None = None
     images: dict[str, str] = field(default_factory=dict)
+    orbit: str | None = None  # orbit the verdict came from; None when the orbits were averaged
 
     def to_dict(self) -> dict:
         m = self.meta
@@ -98,5 +99,6 @@ class Project:
                 "bothOrbits": self.damage.both_orbits,
             },
             "images": self.images or None,
+            "orbit": self.orbit,
         }
         return {k: v for k, v in out.items() if v is not None}

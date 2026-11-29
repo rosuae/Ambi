@@ -95,13 +95,16 @@ function columnBuffers(cells, proj) {
   };
 }
 
-// Stage of every column at every cell month, once: never dropped 'before', at its low 'destroyed', above it
-// 'construction'; back at full height after a drop 'rebuilt'.
+// Stage of every column at every cell month, once. Columns without their own loss follow the building, so they
+// take its stage (cells.stages); own-loss columns: not dropped yet the building's stage, at their low
+// 'destroyed', above it 'construction'; back at full height after a drop 'rebuilt'.
 function columnStages(cells) {
   const low = cells.cells.map(() => 1);
-  return cells.h.map(row => row.map((h, c) => {
+  return cells.h.map((row, t) => row.map((h, c) => {
+    const building = cells.stages?.[t] ?? 'before';
+    if (cells.cells[c].own === false) return building;
     low[c] = Math.min(low[c], h);
-    return low[c] >= 1 ? 'before' : h >= 1 ? 'rebuilt' : h > low[c] + 0.01 ? 'construction' : 'destroyed';
+    return low[c] >= 1 ? building : h >= 1 ? 'rebuilt' : h > low[c] + 0.01 ? 'construction' : 'destroyed';
   }));
 }
 

@@ -1,0 +1,58 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              35.0680603,
+              48.4187791
+            ],
+            [
+              35.0678636,
+              48.4190205
+            ],
+            [
+              35.06783933545276,
+              48.41905191235664
+            ],
+            [
+              35.067984669105954,
+              48.41909998478207
+            ],
+            [
+              35.068267,
+              48.4187518
+            ],
+            [
+              35.06808582417928,
+              48.41868680584721
+            ],
+            [
+              35.068086054040556,
+              48.41870715521309
+            ],
+            [
+              35.06803444321852,
+              48.41876980231632
+            ],
+            [
+              35.0680603,
+              48.4187791
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "known-dnipro-peremohy-118",
+        "osm_id": 92495388,
+        "name": "Dnipro, Naberezhna Peremohy 118 (collapsed sections)",
+        "levels": "9",
+        "source": "osm-history: way v9 (2022-02-02) minus current relation 21234833 outers = the collapsed corner sections"
+      }
+    }
+  ]
+}

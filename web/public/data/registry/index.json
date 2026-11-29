@@ -1,7 +1,7 @@
 {
- "version": "2026-11-29-cbe55582",
+ "version": "2026-11-29-7ab9f321",
  "snapshotDate": "2026-11-29",
- "count": 7,
+ "count": 11,
  "projects": [
   {
    "id": "dream-080424-4E6DC47A",
@@ -42,7 +42,7 @@
     "grid": true,
     "s2": true,
     "radar": true,
-    "cells": false
+    "cells": true
    }
   },
   {
@@ -203,7 +203,7 @@
     "grid": true,
     "s2": true,
     "radar": true,
-    "cells": false
+    "cells": true
    }
   },
   {
@@ -281,6 +281,171 @@
     "month": "2025-10"
    },
    "showcaseReason": "destroyed 2022-03, construction 2025-10 (radar)",
+   "assets": {
+    "series": true,
+    "grid": true,
+    "s2": true,
+    "radar": true,
+    "cells": true
+   }
+  },
+  {
+   "id": "known-dnipro-peremohy-118",
+   "name": "Dnipro, Naberezhna Peremohy 118 — two sections collapsed 14 Jan 2023, rubble cleared within days (reference, not a register project)",
+   "shortName": "DNIPRO PEREMOHY 118",
+   "source": "Public reporting (not in a register)",
+   "country": "UA",
+   "city": "Dnipro",
+   "lon": 35.068054,
+   "lat": 48.4189,
+   "state": "none",
+   "riskScore": 0.0,
+   "confidence": "low",
+   "keyStages": {
+    "before": "2022-01",
+    "destroyed": "2023-02"
+   },
+   "budget": 0,
+   "currency": "UAH",
+   "paidShare": null,
+   "extentShare": 0.667,
+   "heightM": 27.0,
+   "paid": 0,
+   "expectedProgress": null,
+   "observedProgress": 0.0,
+   "daysNoActivity": 1397,
+   "confidenceReason": "footprint has 6 px (< 20)",
+   "clarity": {
+    "radar": 0.427,
+    "optical": 0.13,
+    "overall": 0.308,
+    "month": "2023-02"
+   },
+   "showcaseReason": "destroyed 2023-02 (radar)",
+   "assets": {
+    "series": true,
+    "grid": true,
+    "s2": true,
+    "radar": true,
+    "cells": true
+   }
+  },
+  {
+   "id": "known-ternopil-stusa-8",
+   "name": "Ternopil, Vasylia Stusa 8 — 9-storey tower hit 19 Nov 2025, demolition from Dec 2025 (reference, not a register project)",
+   "shortName": "TERNOPIL STUSA 8",
+   "source": "Public reporting (not in a register)",
+   "country": "UA",
+   "city": "Ternopil",
+   "lon": 25.647561,
+   "lat": 49.55814,
+   "state": "none",
+   "riskScore": 0.0,
+   "confidence": "low",
+   "keyStages": {
+    "before": "2022-01",
+    "destroyed": "2026-01"
+   },
+   "budget": 0,
+   "currency": "UAH",
+   "paidShare": null,
+   "extentShare": 1.0,
+   "heightM": 27.0,
+   "paid": 0,
+   "expectedProgress": null,
+   "observedProgress": 0.0,
+   "daysNoActivity": 332,
+   "confidenceReason": "footprint has 4 px (< 20)",
+   "clarity": {
+    "radar": 0.167,
+    "optical": 0.99,
+    "overall": 0.496,
+    "month": "2026-01"
+   },
+   "showcaseReason": "destroyed 2026-01 (radar)",
+   "assets": {
+    "series": true,
+    "grid": true,
+    "s2": true,
+    "radar": true,
+    "cells": true
+   }
+  },
+  {
+   "id": "known-chernihiv-hotel-ukraine",
+   "name": "Chernihiv, Hotel Ukraine, Myru 33 — struck Mar 2022, dismantling approved Aug 2023 (reference, not a register project)",
+   "shortName": "HOTEL UKRAINE CHERNIHIV",
+   "source": "Public reporting (not in a register)",
+   "country": "UA",
+   "city": "Chernihiv",
+   "lon": 31.295046,
+   "lat": 51.494664,
+   "state": "none",
+   "riskScore": 0.0,
+   "confidence": "low",
+   "keyStages": {
+    "before": "2022-01",
+    "destroyed": "2022-04"
+   },
+   "budget": 0,
+   "currency": "UAH",
+   "paidShare": null,
+   "extentShare": 0.667,
+   "heightM": 15.0,
+   "paid": 0,
+   "expectedProgress": null,
+   "observedProgress": 0.0,
+   "daysNoActivity": 1703,
+   "confidenceReason": "footprint has 15 px (< 20)",
+   "clarity": {
+    "radar": 0.255,
+    "optical": 0.713,
+    "overall": 0.438,
+    "month": "2022-04"
+   },
+   "showcaseReason": "destroyed 2022-04 (radar)",
+   "assets": {
+    "series": true,
+    "grid": true,
+    "s2": true,
+    "radar": true,
+    "cells": true
+   }
+  },
+  {
+   "id": "known-uman-zakhysnykiv-25",
+   "name": "Uman, Zakhysnykiv Ukrainy 25 — one entrance collapsed 28 Apr 2023, reconstruction funded (reference, not a register project)",
+   "shortName": "UMAN ZAKHYSNYKIV 25",
+   "source": "Public reporting (not in a register)",
+   "country": "UA",
+   "city": "Uman",
+   "lon": 30.217391,
+   "lat": 48.766786,
+   "state": "construction",
+   "riskScore": 0.0,
+   "confidence": "low",
+   "keyStages": {
+    "before": "2022-01",
+    "destroyed": "2023-05",
+    "construction": "2025-10"
+   },
+   "budget": 0,
+   "currency": "UAH",
+   "paidShare": null,
+   "extentShare": 0.375,
+   "heightM": 27.0,
+   "paid": 0,
+   "expectedProgress": null,
+   "observedProgress": 0.5,
+   "daysNoActivity": 273,
+   "confidenceReason": "footprint has 8 px (< 20); orbits disagree",
+   "clarity": {
+    "radar": 0.204,
+    "optical": 0.517,
+    "overall": 0.329,
+    "month": "2023-05"
+   },
+   "showcaseReason": "destroyed 2023-05, construction 2025-10 (radar)",
    "assets": {
     "series": true,
     "grid": true,
