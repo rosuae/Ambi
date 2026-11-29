@@ -27,7 +27,7 @@ web/ (Next.js): Map (2D → 3D) · Inspector Queue · Project page (pixel heatma
 - **Network is separated from logic:** steps 1–4 fetch and cache to disk; steps 5–7 never touch the network and can run on mock data.
 
 ## Components
-- Frontend: `web/` — Next.js App Router, Tailwind, MapLibre GL (incl. `fill-extrusion` for 3D), simple SVG/Recharts for charts. Routes: `/` → `/orbit` (intro), `/map`, `/queue`, `/project/[id]`, `/inspect/[id]` (P1).
+- Frontend: `web/` — Next.js serving the static `/orbit` page (`web/public/orbit`, vanilla JS + Three.js, MapLibre GL). The app is `/orbit` only: `/` and the old routes (`/map`, `/queue`, `/district`, `/project/*`, `/inspect/*`) redirect there.
 - Backend: none at runtime. The pipeline is the backend.
 - Database: none — static files in `web/public/data/`.
 - ML model: none. Rule-based classification on Sentinel-1 time series.

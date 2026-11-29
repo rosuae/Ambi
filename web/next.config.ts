@@ -1,11 +1,12 @@
 import type { NextConfig } from "next";
 
+// The app is the static /orbit page (public/orbit); old App Router routes land there too.
+const OLD_ROUTES = ["/map", "/queue", "/district", "/project/:path*", "/inspect/:path*"];
+
 const nextConfig: NextConfig = {
-  // The cinematic /orbit intro is the first page; the map lives at /map.
   async redirects() {
-    return [{ source: "/", destination: "/orbit", permanent: false }];
+    return ["/", ...OLD_ROUTES].map((source) => ({ source, destination: "/orbit", permanent: false }));
   },
-  // The /orbit intro is a static, no-build page in public/orbit/.
   async rewrites() {
     return [{ source: "/orbit", destination: "/orbit/index.html" }];
   },
