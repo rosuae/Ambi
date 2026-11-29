@@ -39,14 +39,15 @@ let caseData = null;
 
 /* ---------------- helpers ---------------- */
 const pad = n => String(n).padStart(2, '0');
-const monthNo = m => { const [y, mo] = m.split('-').map(Number); return y * 12 + mo; };
 const statusHTML = s => `<i></i>${s.label}`;
 const NOT_REG = 'NOT IN A REGISTER';
-const riskBadge = p => (p.registered ? `<i></i>RISK ${p.risk}` : `<i></i>${NOT_REG}`);
+const riskText = p => (p.registered ? `RISK ${p.risk}` : NOT_REG);
 // key/value cells that apply to this project (data.js display rules); null values are left out
 const cells = (list, cls = '') => list.filter(([, v]) => v != null)
   .map(([k, v, vc = '']) => `<div class="${cls}"><span class="k">${k}</span><span class="v ${vc}">${esc(v)}</span></div>`).join('');
-const paidText = p => (p.paid ? `${fmtMoney(p.paid, p.currency)}${p.paidPct != null ? ` / ${p.paidPct}%` : ''}` : 'NOTHING PAID');
+const paidText = p => (p.paid == null ? null : p.paid === 0 ? 'NOTHING PAID' : `${fmtMoney(p.paid, p.currency)}${p.paidPct != null ? ` / ${p.paidPct}%` : ''}`);
+// the first frame at or after month m (the last frame past the end): one rule for stage card and chart
+const frameAt = m => { const i = frames.findIndex(f => f.month >= m); return i < 0 ? frames.length - 1 : i; };
 const obsCls = v => v == null ? '' : v >= 80 ? 'green' : v >= 30 ? 'amber' : 'red';
 const latLon = c => `${Math.abs(c.lat).toFixed(4)}${c.lat < 0 ? 'S' : 'N'} ${Math.abs(c.lon).toFixed(4)}${c.lon < 0 ? 'W' : 'E'}`;
 const coords = c => latLon(c).replace(' ', ' / ');
@@ -145,7 +146,7 @@ function renderCity() {
       </span>
       <span class="side">
         <span class="status ${p.stateInfo.cls}">${statusHTML(p.stateInfo)}</span>
-        <span class="risk">${p.risk ?? ''}</span>
+        <span class="risk${p.registered ? '' : ' na'}">${riskText(p)}</span>
       </span>
     </button>`).join('');
 }
@@ -196,8 +197,8 @@ function renderQueue() {
       </span>
       <span class="status ${p.stateInfo.cls}">${statusHTML(p.stateInfo)}</span>
       <span class="qmetric">${p.daysNoActivity == null ? '' : `<b>${p.daysNoActivity}</b><small>DAYS</small>`}</span>
-      <span class="qmetric">${p.registered ? `<b>${p.risk}</b><small>RISK</small>` : `<small>${NOT_REG}</small>`}</span>
-      <span class="qbar"><i style="width:${Math.round(p.riskScore * 100)}%"></i></span>
+      <span class="qmetric">${p.registered ? `<b>${p.risk}</b><small>RISK</small>` : `<small>${riskText(p)}</small>`}</span>
+      <span class="qbar"><i style="width:${Math.round((p.registered ? p.riskScore : 0) * 100)}%"></i></span>
       <span class="qopen">→</span>
     </button>`).join('');
 
@@ -205,7 +206,7 @@ function renderQueue() {
   $('#sum-count').textContent = pad(list.length);
   $('#sum-priority').textContent = pad(priority);
   $('#sum-watch').textContent = pad(list.filter(p => p.state === 'construction').length);
-  $('#sum-risk').textContent = Math.max(0, ...list.map(p => p.riskScore)).toFixed(2);
+  $('#sum-risk').textContent = Math.max(0, ...list.map(p => (p.registered ? p.riskScore : 0))).toFixed(2);
   $('#sum-visit').textContent = pad(priority);
 }
 
@@ -227,7 +228,7 @@ function renderDetail(entry) {
   $('#detail-status').innerHTML = `<span class="status ${entry.stateInfo.cls}">${statusHTML(entry.stateInfo)}</span>`;
   for (const id of ['#detail-risk', '#verdict-risk']) {
     $(id).className = `status ${entry.riskCls}`;
-    $(id).innerHTML = riskBadge(entry);
+    $(id).innerHTML = `<i></i>${riskText(entry)}`;
   }
 
   const [cls, color, title, copy] = VERDICT[entry.state] || VERDICT.none;
@@ -254,6 +255,7 @@ function renderDetail(entry) {
 
   // blank the previous case right away so B's header never sits over A's evidence
   for (const id of ['#m-plan', '#m-obs']) animateNumber($(id), null);
+  $('#m-plan').closest('.metric-big').hidden = entry.planPct == null;
   $('.metric-rows').innerHTML = '';
   $('#confidence-note').textContent = '';
   $('#chart').innerHTML = '<div class="chart-empty">LOADING</div>';
@@ -270,7 +272,6 @@ function renderDetail(entry) {
 }
 
 function renderCase(p) {
-  $('#m-plan').closest('.metric-big').hidden = p.planPct == null;
   animateNumber($('#m-plan'), p.planPct, '%');
   const mObs = $('#m-obs');
   mObs.className = `v ${obsCls(p.observedPct)}`;
@@ -502,8 +503,7 @@ function bindEvents() {
   $('#stage-card').addEventListener('click', e => {
     const b = e.target.closest('button[data-month]');
     if (!b) return;
-    const i = frames.findIndex(f => f.month >= b.dataset.month);
-    if (i >= 0) setStage(i);
+    if (frames.length) setStage(frameAt(b.dataset.month));
   });
 
   $('#stage-range').addEventListener('input', e => setStage(Number(e.target.value)));
@@ -515,12 +515,9 @@ function bindEvents() {
   // radar chart: click or drag picks the nearest frame month (same state as slider and filmstrip)
   const chartPick = e => {
     const m = chartMonthAt($('#chart svg'), e.clientX);
-    if (!m || !frames.length) return;
-    const d = f => Math.abs(monthNo(f.month) - monthNo(m));
-    const i = frames.reduce((best, f, j) => (d(f) < d(frames[best]) ? j : best), 0);
-    if (i !== stageIndex) setStage(i);
+    if (m && frames.length && frameAt(m) !== stageIndex) setStage(frameAt(m));
   };
-  $('#chart').addEventListener('pointerdown', e => { if (!$('#chart svg')) return; e.currentTarget.setPointerCapture(e.pointerId); chartPick(e); });
+  $('#chart').addEventListener('pointerdown', e => { if (e.button !== 0 || !$('#chart svg')) return; e.currentTarget.setPointerCapture(e.pointerId); chartPick(e); });
   $('#chart').addEventListener('pointermove', e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) chartPick(e); });
 
   document.addEventListener('keydown', e => {

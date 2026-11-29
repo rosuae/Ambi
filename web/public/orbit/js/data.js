@@ -17,14 +17,15 @@ const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${r.st
 
 // Display rules, one place for the globe panel, queue and case file (the Next app: web/lib/format.ts).
 // A value that does not apply is null and its field is hidden, never shown as '—' or 0.
-// - registered: a budget or a plan. Reference rows (e.g. public reporting) say NOT IN A REGISTER instead of
+// - registered: from the pipeline (projects.csv `registered`). Reference rows (e.g. public reporting) say NOT IN A REGISTER instead of
 //   plan, paid, risk and days (risk is 0 by construction without payments).
 // - risk is red only when an inspector visit is due (same rule as the Next case page), else neutral.
 // - days without activity only while the satellite sees no activity (state none).
 // - lostPct: share of the footprint lost in the destruction, only when measured and > 0.
 export const needsVisit = p => p.state === 'none' && p.riskScore > 0.5;
 function fromEntry(e) {
-  const registered = e.budget > 0 || e.expectedProgress != null;
+  const registered = !!e.registered;
+  const lost = pct(e.extentShare);
   return {
     ...e,
     stateInfo: STATE[e.state] || { label: String(e.state).toUpperCase(), color: '#8FA3C4', cls: 'info' },
@@ -35,7 +36,7 @@ function fromEntry(e) {
     planPct: pct(e.expectedProgress),
     observedPct: pct(e.observedProgress),
     daysNoActivity: registered && e.state === 'none' ? e.daysNoActivity ?? null : null,
-    lostPct: e.extentShare > 0 ? pct(e.extentShare) : null,
+    lostPct: lost > 0 ? lost : null,
     signal: e.confidence ? e.confidence.toUpperCase() : null
   };
 }

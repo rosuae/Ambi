@@ -26,7 +26,7 @@ def write(data, features, snapshot="2026-11-28"):
 
 def test_registry_entries_assets_and_detail(tmp_path):
     write(tmp_path, [feature("a", heightM=27.0, damage={"extentShare": 0.7, "dropDb": 3, "bothOrbits": True}),
-                     feature("b", budget=0.0, paid=5.0, plannedStart=None, confidenceReason="one orbit")])
+                     feature("b", budget=0.0, paid=5.0, plannedStart=None, confidenceReason="one orbit", registered=False)])
     for sub, name in (("series", "a.json"), ("grid", "a.json"), ("radar", "a_composite.json"), ("cells", "a.json")):
         (tmp_path / sub).mkdir()
         (tmp_path / sub / name).write_text("{}")
@@ -42,6 +42,7 @@ def test_registry_entries_assets_and_detail(tmp_path):
     assert (a["heightM"], a["paid"], a["expectedProgress"], a["confidenceReason"]) == (27.0, 40.0, 1.0, None)
     assert (b["heightM"], b["paid"], b["expectedProgress"], b["confidenceReason"]) == (None, 5.0, None, "one orbit")
     assert (a["observedProgress"], a["daysNoActivity"]) == (0.0, 10)
+    assert a["registered"] is True and b["registered"] is False  # absent flag: a register row
     fp = json.loads((tmp_path / "registry" / "footprints.geojson").read_text())
     assert [f["properties"] for f in fp["features"]] == [{"id": e["id"]} for e in idx["projects"]]
     assert fp["features"][0]["geometry"]["coordinates"] == [L_SHAPE]

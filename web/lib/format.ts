@@ -34,7 +34,7 @@ export const pct = (v: number) => `${Math.round(v * 100)}%`;
 // Display rules shared by every view (the /orbit console has the same in public/orbit/js/data.js).
 // A value that does not apply is null and its field is hidden, never shown as "—" or 0.
 /** A budget or a plan; reference rows (e.g. public reporting) show "not in a register" instead of plan, paid, risk, days. */
-export const inRegister = (e: RegistryEntry) => e.budget > 0 || e.expectedProgress !== null;
+export const inRegister = (e: RegistryEntry) => e.registered;
 /** Same rule as the console: an inspector visit is due. Risk is shown neutral otherwise. */
 export const needsVisit = (e: RegistryEntry) => e.state === "none" && e.riskScore > 0.5;
 /** Days without activity only mean something for a registered project the satellite sees no activity on. */

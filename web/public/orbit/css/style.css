@@ -481,7 +481,8 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
 .tele-grid > div:last-child:nth-child(odd){grid-column:span 2}
 .tele-grid .v.na,.metric-rows .v.na{font-size:11px;letter-spacing:.12em;color:var(--text-2)}
 .metric-big[hidden]{display:none}
-.chart{cursor:crosshair;touch-action:none;user-select:none}
+.chart{cursor:crosshair;touch-action:pan-y;user-select:none}
+.project-row .risk.na{font-size:8px;letter-spacing:.1em;text-align:right}
 .stage-card .lost{display:inline-flex;align-items:baseline;gap:5px;padding-left:10px;border-left:1px solid var(--line);color:var(--text-2)}
 .stage-card .lost[hidden]{display:none}
 .stage-card .lost b{font-weight:500;font-size:11px;color:var(--red)}
