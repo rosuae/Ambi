@@ -444,6 +444,11 @@ export function createGlobe(canvas, cities, onFrame) {
 
   return {
     focusCity,
+    // the city map covers the globe: stop rendering instead of drawing frames nobody sees
+    pause(on) {
+      cancelAnimationFrame(raf);
+      if (!on) { clock.getDelta(); animate(); }
+    },
     resumeOrbit() {
       flyTo({ theta: view.theta, phi: view.phi, radius: 3.95 });
       resumeAuto(1400);

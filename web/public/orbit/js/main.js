@@ -1,6 +1,7 @@
 import { loadIndex, loadCase, loadFootprints, fmtMoney, needsVisit, STAGE_COLOR } from './data.js';
 import { createBuildingView, releaseRenderer, centroid, projector } from './building.js';
 import { createGlobe } from './globe.js';
+import { createCityMap } from './citymap.js';
 import { buildChart, buildStages, chartMonthAt, setChartCursor } from './chart.js';
 
 const $ = s => document.querySelector(s);
@@ -20,10 +21,11 @@ let projects = [];
 let registry = [];   // registry order: prev / next in the case file
 let cities = [];
 let city = null;        // city shown in the left panel
-let queueCity = null;   // null = whole portfolio
 let snapshotMonth = '';
 let selected = null;
 let globe = null;
+let cityMap = null;
+let mapTimer = 0;
 let markers = [];
 let currentView = 'orbit';
 let busy = false;
@@ -91,6 +93,7 @@ async function init() {
   updateTelemetry(selected);
 
   globe = createGlobe(canvas, cities, onFrame);
+  cityMap = createCityMap($('#citymap'), projects, { onSelect: p => selectProject(p) });
   bindEvents();
 
   try { await document.fonts.ready; } catch { /* fonts optional */ }
@@ -122,7 +125,7 @@ function renderMarkers() {
     const mix = [['none', 'bad'], ['construction', 'warn'], ['stabilised', 'ok']]
       .filter(([s]) => n(s))
       .map(([s]) => `<span><i style="background:${c.projects.find(p => p.state === s).stateInfo.color}"></i>${n(s)}</span>`).join('');
-    return `<button class="city-marker${side(c)}" type="button" data-city="${esc(c.name)}" aria-label="Open project queue for ${esc(c.name)}">
+    return `<button class="city-marker${side(c)}" type="button" data-city="${esc(c.name)}" aria-label="Open the city map of ${esc(c.name)}">
       <span class="ring r1"></span><span class="ring r2"></span><span class="dot"></span>
       <span class="city-label"><b>${esc(c.name.toUpperCase())}</b><small>${pad(c.projects.length)} PROJECTS</small><small class="mix">${mix}</small></span>
     </button>`;
@@ -158,8 +161,25 @@ function selectProject(p, focus = true) {
     row.classList.toggle('is-active', row.dataset.id === p.id);
   });
   updateTelemetry(p);
-  if (globe && focus) globe.focusCity(p);
+  if (globe && focus) enterMap(p);
   document.title = `Ambi — ${p.shortName}`;
+}
+
+/* ---------------- city map: the globe dive ends on the map ---------------- */
+function enterMap(p, dive = true) {
+  clearTimeout(mapTimer);
+  if (cityMap.active || !dive) { showMap(p); return; }
+  cityMap.preload();
+  mapTimer = setTimeout(() => showMap(p), globe.focusCity(p, 2.3) * 0.75); // cross-fade over the end of the dive
+}
+const showMap = p => cityMap.show(p).then(on => { if (on) globe.pause(true); });
+
+function leaveMap() {
+  clearTimeout(mapTimer);
+  if (!cityMap.active) return;
+  globe.pause(false);
+  cityMap.hide();
+  globe.resumeOrbit();
 }
 
 function updateTelemetry(p) {
@@ -186,8 +206,8 @@ function updateTelemetry(p) {
 
 /* ---------------- queue ---------------- */
 function renderQueue() {
-  const list = queueCity ? projects.filter(p => p.city === queueCity) : projects;
-  $('#queue-city').textContent = queueCity ? queueCity.toUpperCase() : `${cities.length} CITIES`;
+  const list = projects;
+  $('#queue-city').textContent = `${cities.length} CITIES`;
   queueList.innerHTML = list.map((p, i) => `
     <button class="queue-row" style="--i:${i}" data-id="${p.id}">
       <span class="qrank">#${pad(i + 1)}</span>
@@ -418,20 +438,21 @@ function goCase(step) {
 }
 
 /* ---------------- transitions ---------------- */
-function transitionTo(name, origin) {
+// toMap: back from the case file lands on the city map at the project; else orbit means the globe overview
+function transitionTo(name, origin, toMap = false) {
   if (busy) return;
-  if (name === currentView) return;
+  if (name === currentView) { if (name === 'orbit' && !toMap) leaveMap(); return; }
   busy = true;
   const x = origin?.x ?? window.innerWidth / 2;
   const y = origin?.y ?? window.innerHeight / 2;
   transition.style.setProperty('--x', `${x}px`);
   transition.style.setProperty('--y', `${y}px`);
   // into the case file: the globe dives at the project first, the iris follows
-  const lead = name === 'detail' && globe ? globe.focusCity(selected, 1.75) * (currentView === 'orbit' ? 0.45 : 0) : 0;
+  const lead = name === 'detail' && globe && !cityMap.active ? globe.focusCity(selected, 1.75) * (currentView === 'orbit' ? 0.45 : 0) : 0;
   setTimeout(() => transition.classList.add('on'), lead);
 
   setTimeout(() => {
-    setView(name);
+    setView(name, toMap);
     setTimeout(() => {
       transition.classList.remove('on');
       busy = false;
@@ -439,7 +460,7 @@ function transitionTo(name, origin) {
   }, 440 + lead);
 }
 
-function setView(name) {
+function setView(name, toMap = false) {
   currentView = name;
   views.forEach(v => v.classList.toggle('is-active', v.dataset.view === name));
   navBtns.forEach(b => b.classList.toggle('on', b.dataset.nav === name));
@@ -448,13 +469,13 @@ function setView(name) {
 
   if (name === 'queue') renderQueue();
   if (name === 'detail' && selected) renderDetail(selected);
-  if (name === 'orbit' && globe) globe.resumeOrbit();
+  if (name === 'orbit' && globe) { if (toMap) enterMap(selected, false); else if (cityMap.active) leaveMap(); else globe.resumeOrbit(); }
   if (name !== 'detail') { document.body.classList.remove('detail-open'); closeBuilding(); releaseRenderer(); }
   history.replaceState(null, '', '#' + name + (name === 'detail' ? '/' + selected.id : ''));
 }
 
 function openDetail(p, originEl) {
-  selectProject(p, true);
+  selectProject(p, false); // the case file opens over the globe or map as it is; back lands on the map
   const r = originEl?.getBoundingClientRect();
   transitionTo('detail', r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null);
 }
@@ -475,10 +496,8 @@ function bindEvents() {
   markerLayer.addEventListener('click', e => {
     const m = e.target.closest('.city-marker');
     if (!m) return;
-    queueCity = m.dataset.city;
-    const c = cities.find(x => x.name === queueCity);
-    if (c !== city) selectProject(c.projects[0]);
-    transitionTo('queue', { x: e.clientX, y: e.clientY });
+    const c = cities.find(x => x.name === m.dataset.city);
+    selectProject(c === city ? selected : c.projects[0]);
   });
 
   queueList.addEventListener('click', e => {
@@ -492,11 +511,11 @@ function bindEvents() {
     transitionTo('orbit', {
       x: e.currentTarget.getBoundingClientRect().left + 30,
       y: e.currentTarget.getBoundingClientRect().top + 15
-    });
+    }, true);
   });
+  $('#map-back').addEventListener('click', leaveMap);
 
   navBtns.forEach(btn => btn.addEventListener('click', () => {
-    if (btn.dataset.nav === 'queue') queueCity = null;
     transitionTo(btn.dataset.nav, {
       x: window.innerWidth / 2,
       y: window.innerHeight - 40
@@ -530,9 +549,9 @@ function bindEvents() {
   $('#chart').addEventListener('pointermove', e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) chartPick(e); });
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && currentView !== 'orbit') transitionTo('orbit');
+    if (e.key === 'Escape') transitionTo('orbit', null, currentView === 'detail');
     if (e.key === '1') transitionTo('orbit');
-    if (e.key === '2') { queueCity = null; transitionTo('queue'); }
+    if (e.key === '2') transitionTo('queue');
     if (e.key === '3') transitionTo('detail');
   });
 }
