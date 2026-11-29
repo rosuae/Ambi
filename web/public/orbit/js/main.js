@@ -563,6 +563,17 @@ function bindEvents() {
     if (e.key === '1') toGlobe();
     if (e.key === '2') transitionTo('queue');
     if (e.key === '3') transitionTo('detail');
+    const arrow = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[e.key];
+    if (!arrow || e.target.closest('input, textarea, select')) return;
+    // case file: ← → step the month, Shift+← → step the project; queue: ↑ ↓ move focus between rows (Enter opens)
+    if (currentView === 'detail' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      if (e.shiftKey) goCase(arrow); else if (frames.length) setStage(stageIndex + arrow);
+    } else if (currentView === 'queue' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      const rows = [...queueList.children];
+      rows[Math.max(0, Math.min(rows.length - 1, rows.indexOf(document.activeElement) + arrow))]?.focus();
+    }
   });
 }
 
