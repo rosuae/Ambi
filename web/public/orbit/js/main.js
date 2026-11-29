@@ -325,9 +325,10 @@ function renderCase(p) {
   frames = pickFrames(p.frames, p.photoRebuilt ? { ...p.keyStages, photo: p.photoRebuilt } : p.keyStages, 12);
   $('.imagery-panel').classList.toggle('is-empty', !frames.length);
   $('#imagery-tag').textContent = `10 M / ${p.boxM} M BOX`;
-  // open on the first frame after the destruction when there is one, else the latest
-  const after = p.keyStages?.destroyed ? frames.findIndex(f => f.month > p.keyStages.destroyed) : -1;
-  stageIndex = after >= 0 ? after : frames.length - 1;
+  // open on the last frame before the disaster (the story then runs forward with the slider), else the first one
+  const cut = p.keyStages?.destroyed;
+  const before = cut ? frames.reduce((k, f, i) => (f.month < cut ? i : k), -1) : -1;
+  stageIndex = Math.max(0, before);
   caseData = p;
   renderStageCard(p);
   const no3d = !p.footprint || !p.heightProfile?.length || !frames.length;
