@@ -12,7 +12,7 @@ from .cdse import chip_path, s2_path
 from .cell_heights import cells_json
 from .chips import load_chip, masks
 from .clarity import clarity, optical_clarity, radar_clarity
-from .classify import build_project, classify_orbits, expected_progress, monthly_index
+from .classify import build_project, expected_progress, monthly_index
 from .config import PIPELINE_DIR, Config
 from .export import grid_json, project_feature, series_json, write_all
 from .features import change_onset, contrast_series, damage_extent, pixel_zscores
@@ -146,10 +146,11 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
                            "reason": "no radar chips"})
             continue
         meta = metas[pid]
+        # same box and grid for both orbits, so the footprint pixel count does not depend on the orbit
+        project, c, overall = build_project(meta, contrasts, int(next(iter(chips.values()))[2].sum()), cfg, snapshot)
         # pixels, heatmap and damage extent from the orbit the verdict came from (asc when orbits were averaged)
-        main = classify_orbits(contrasts, cfg)[3] or ("asc" if "asc" in chips else "desc")
+        main = project.orbit or ("asc" if "asc" in chips else "desc")
         chip, crs, inside, ring = chips[main]
-        project, c, overall = build_project(meta, contrasts, int(inside.sum()), cfg, snapshot)
         z = pixel_zscores(chip, c.baseline, cfg.thresholds.min_std_db)
         if meta.category in OVER_WATER and "destroyed" not in project.key_stages:
             if m := change_onset(z, inside, c.baseline[1] + 1, persist=cfg.thresholds.step_window_months):
@@ -181,9 +182,11 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
             continue
         feature["properties"]["showcaseReason"] = reason
         features.append(feature)
-        series.append(series_json(meta.id, c, contrasts, None, monthly_index(overall, c, cfg.thresholds)))
+        index = monthly_index(overall, c, cfg.thresholds)
+        series.append(series_json(meta.id, c, contrasts, None, index))
         grids.append(grid_json(meta.id, main, z, crs, inside, ring))
-        if cj := cells_json(meta.id, z, poly, crs, project.key_stages):
+        extent = project.damage.extent_share if project.damage else None  # same inputs as the heightProfile
+        if cj := cells_json(meta.id, z, poly, crs, project.key_stages, index, extent):
             cells.append(cj)
         done.append((pid, meta.id, poly, s2))
         print(f"{meta.id:24} {project.state:12} clarity {feature['properties']['clarity']} stages {project.key_stages}")
@@ -253,11 +256,11 @@ def validation_note(states: dict) -> str:
               "status is an approval stage, not construction progress).")
     if "knownDestroyed" in v:
         s += (f" Destruction check: Sentinel-1 dates a destruction for {v['knownDestroyedConfirmed']} of "
-              f"{v['knownDestroyed']} buildings known (public reporting) to have been destroyed.")
+              f"{v['knownDestroyed']} structures known (public reporting) to have been destroyed.")
     if "knownRebuilt" not in v:
-        s += (" No large reconstruction in this set is complete yet (completions of big buildings are only starting"
-              " now), so 'rebuilt' detection is not yet validated on a real completed building.")
+        s += (" No large reconstruction in this set is complete yet (completions of big structures are only starting"
+              " now), so 'rebuilt' detection is not yet validated on a real completed structure.")
     else:
-        s += (f" Independent check: {v['knownRebuiltConfirmed']} of {v['knownRebuilt']} buildings known to be "
+        s += (f" Independent check: {v['knownRebuiltConfirmed']} of {v['knownRebuilt']} structures known to be "
               "rebuilt (from public reporting) are seen as stabilised by Sentinel-1.")
     return s

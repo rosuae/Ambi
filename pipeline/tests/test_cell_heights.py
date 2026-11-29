@@ -8,6 +8,7 @@ from shapely.ops import transform
 from pyproj import Transformer
 
 from ambi.cell_heights import cell_curves, cells_json, footprint_cells, smooth
+from ambi.height import RUBBLE, height_curve
 
 MONTHS = [str(p) for p in pd.period_range("2021-01", "2026-06", freq="M")]
 T = len(MONTHS)
@@ -20,15 +21,27 @@ def noisy(Y=6, X=8, seed=1):
     return np.random.default_rng(seed).normal(0, 1, (T, Y, X))
 
 
-def heights(z, stages=S, on=None):
+def heights(z, stages=S, on=None, block=None):
     on = np.ones(z.shape[1:], bool) if on is None else on
     zs = smooth(z, on).reshape(T, -1)
-    return cell_curves(zs, MONTHS, stages).reshape(z.shape)
+    return cell_curves(zs, MONTHS, stages, block)[0].reshape(z.shape)
 
 
-def test_noisy_flat_cells_never_drop():
+def test_column_without_own_loss_follows_the_block():
+    # block destroyed 2022-03, rising from 2025-01; no column shows a loss of its own -> every column is the block
+    index = [{"month": m, "index": 0.0 if m < "2025-01" else 0.8} for m in MONTHS]
+    block = height_curve(S, index, MONTHS, 0.6)
+    zs = smooth(noisy(), np.ones((6, 8), bool)).reshape(T, -1)
+    h, own = cell_curves(zs, MONTHS, S, block)
+    assert not own.any() and np.allclose(h, np.array(block)[:, None])
+    assert h[M("2022-06")].max() < 1 and h[-1].min() > h[M("2022-06")].max()  # drops, then rises
+
+
+def test_noisy_flat_cells_have_no_loss_of_their_own():
+    on = np.ones((6, 8), bool)
     for seed in range(5):
-        assert (heights(noisy(seed=seed)) == 1).all()
+        assert not cell_curves(smooth(noisy(seed=seed), on).reshape(T, -1), MONTHS, S)[1].any()
+        assert (heights(noisy(seed=seed), {"before": "2022-01"}) == 1).all()  # intact building: all stand
 
 
 def wing(z):
@@ -39,9 +52,10 @@ def wing(z):
 
 
 def test_wing_loss_drops_only_wing_cells_at_the_event():
-    h = heights(wing(noisy()), {"destroyed": "2022-03"})
+    st = {"destroyed": "2022-03"}
+    h = heights(wing(noisy()), st, block=height_curve(st, [], MONTHS, 3 / 8))  # 3 of 8 columns lost
     after = h[M("2022-06")]
-    assert (after[:, 6:] < 0.2).all() and (after[:, :4] == 1).all()  # the 3x3 blur may touch the seam column
+    assert (after[:, 6:] < 0.2).all() and np.allclose(after[:, :4], 5 / 8)  # the rest follows the block
     assert (h[: M("2022-03")] == 1).all()
     assert (h[M("2022-03"), :, 6:] < 0.2).all()  # dated at the block's destroyed month
 
@@ -88,14 +102,16 @@ def test_clipped_shares_sum_to_footprint_area_and_keep_holes():
     assert centre_in <= {i for i, _, _ in cells}
 
 
-def test_no_cells_file_unless_some_column_changes():
+def test_cells_file_whenever_destroyed():
     xs, ys = np.arange(5, 80, 10.0) + 500000, np.arange(75, 0, -10.0) + 5600000
     to_ll = Transformer.from_crs(UTM, "EPSG:4326", always_xy=True).transform
     fp = transform(to_ll, Polygon([(500010, 5600010), (500070, 5600010), (500070, 5600070), (500010, 5600070)]))
     z = xr.DataArray(noisy(len(ys), len(xs)), dims=("time", "y", "x"),
                      coords={"time": pd.date_range("2021-01-01", periods=T, freq="MS"), "y": ys, "x": xs})
-    assert cells_json("p", z, fp, UTM, S) is None  # destroyed stage, but no cell shows it
     assert cells_json("p", z, fp, UTM, {"before": "2022-01"}) is None  # intact
+    flat = cells_json("p", z, fp, UTM, S)  # destroyed, but no cell shows it: every column follows the building
+    assert not any(c["own"] for c in flat["cells"]) and flat["stages"][M("2022-06")] == "destroyed"
+    assert all(len(set(row)) == 1 and row[0] == RUBBLE for row in flat["h"][M("2022-03"):M("2025-01")])
     out = cells_json("p", z.copy(data=wing(z.values)), fp, UTM, S)
     assert len(out["h"]) == T and len(out["h"][0]) == len(out["cells"])
     assert all(len(c["parts"][0][0]) >= 4 and c["parts"][0][0][0] == c["parts"][0][0][-1] for c in out["cells"])
@@ -103,7 +119,7 @@ def test_no_cells_file_unless_some_column_changes():
 
 def test_rebuilt_without_construction_drops_then_ramps_to_full():
     h = heights(wing(noisy()), {"destroyed": "2022-03", "rebuilt": "2024-03"})
-    assert (h[M("2022-04"), :, 6:] < 0.2).all() and (h[M("2022-04"), :, :4] == 1).all()
+    assert (h[M("2022-04"), :, 6:] < 0.2).all()
     wing_mean = h[M("2022-03"):M("2024-03"), :, 6:].mean(axis=(1, 2))
     assert (np.diff(wing_mean) >= -1e-9).all()
     assert (h[M("2024-03"):] == 1).all()

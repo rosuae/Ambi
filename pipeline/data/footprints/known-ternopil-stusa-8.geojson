@@ -1,0 +1,42 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              25.6475886,
+              49.5582681
+            ],
+            [
+              25.6477313,
+              49.5582069
+            ],
+            [
+              25.6475325,
+              49.5580118
+            ],
+            [
+              25.6473898,
+              49.558073
+            ],
+            [
+              25.6475886,
+              49.5582681
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "known-ternopil-stusa-8",
+        "osm_id": 232875996,
+        "name": "Ternopil, Vasylia Stusa 8",
+        "levels": "9",
+        "source": "osm-api (way v9, historic=ruins)"
+      }
+    }
+  ]
+}

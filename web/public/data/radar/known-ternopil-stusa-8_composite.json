@@ -1,0 +1,53 @@
+{
+ "id": "known-ternopil-stusa-8",
+ "months": {
+  "r": "2022-01",
+  "g": "2026-01",
+  "b": "2026-10"
+ },
+ "windows": {
+  "r": [
+   "2021-11",
+   "2022-01"
+  ],
+  "g": [
+   "2026-01",
+   "2026-03"
+  ],
+  "b": [
+   "2026-08",
+   "2026-10"
+  ]
+ },
+ "g_stage": "destroyed",
+ "boundsLonLat": [
+  [
+   25.646568,
+   49.55747
+  ],
+  [
+   25.648538,
+   49.558752
+  ]
+ ],
+ "cornersLonLat": [
+  [
+   25.646568,
+   49.558729
+  ],
+  [
+   25.648503,
+   49.558752
+  ],
+  [
+   25.648538,
+   49.557493
+  ],
+  [
+   25.646602,
+   49.55747
+  ]
+ ],
+ "warnings": [],
+ "note": "Sentinel-1 VV radar, 3-month medians, one brightness scale for all three dates. Red = before, green = the destruction month, blue = now. Grey = similar signal at all three dates; dark = weak signal throughout. Red tint = signal present before, weaker later; yellow tint = present before and at the destruction month, weaker now; cyan tint = appeared by the destruction month and still there; blue tint = stronger now than at both earlier dates; magenta tint = present before and now, weaker at the destruction month (consistent with rebuilt). Tints are radar changes, not a verdict."
+}
