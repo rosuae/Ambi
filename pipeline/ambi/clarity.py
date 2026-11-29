@@ -59,29 +59,59 @@ def radar_clarity(contrasts: dict[str, pd.Series], key_stages: dict[str, str],
     return round(at(best), 3), best
 
 
-def optical_clarity(ds: xr.Dataset, picks: list, footprint_ll: Polygon, m: pd.Period | None, window: int = 12,
-                    n: int = 3) -> float:
-    """Footprint-minus-box colour (B04/B03/B02 reflectance) in the n clean frames before month m vs the n after
-    it (month m itself skipped), relative to the frame-to-frame noise of that colour."""
-    if not picks or m is None:
-        return 0.0
+def footprint_colour(ds: xr.Dataset, picks: list, footprint_ll: Polygon) -> pd.DataFrame:
+    """Per clean S2 frame (indexed by month): footprint mean minus box mean of B04/B03/B02 reflectance, so
+    seasonal light cancels. Empty if there are no frames or the footprint covers no pixel."""
+    if not picks:
+        return pd.DataFrame()
     rgb = ds[["B04", "B03", "B02"]].isel(time=[i for _, i, _ in picks]).to_array("band").astype(float) / 10_000
     rgb = rgb.where(rgb > 0)
     inside, _ = masks(rgb, footprint_ll, _chip_crs(ds), 0)
     if not inside.any():
-        return 0.0
+        return pd.DataFrame()
     vals = rgb.values  # band, time, y, x
     with np.errstate(all="ignore"):
-        f = pd.DataFrame((np.nanmean(vals[:, :, inside], -1) - np.nanmean(vals, (-1, -2))).T,
-                         index=pd.PeriodIndex([p for p, _, _ in picks], freq="M")).dropna()
+        return pd.DataFrame((np.nanmean(vals[:, :, inside], -1) - np.nanmean(vals, (-1, -2))).T,
+                            index=pd.PeriodIndex([p for p, _, _ in picks], freq="M")).dropna()
+
+
+def _colour_noise(f: pd.DataFrame) -> float:
+    """Frame-to-frame noise (like radar _noise): a real change happens once, so it barely moves this."""
+    return max(1.4826 * float(np.linalg.norm(f.diff().dropna().abs().median())) / np.sqrt(2), 0.005)
+
+
+def optical_clarity(f: pd.DataFrame, m: pd.Period | None, window: int = 12, n: int = 3) -> float:
+    """Footprint colour (`footprint_colour`) in the n clean frames before month m vs the n after it (month m
+    itself skipped), relative to the frame-to-frame noise of that colour."""
+    if f.empty or m is None:
+        return 0.0
     before = f[(f.index < m) & (f.index >= m - window)].tail(n)
     after = f[(f.index > m) & (f.index <= m + window)].head(n)
     if before.empty or after.empty:
         return 0.0
-    d = float(np.linalg.norm(after.median() - before.median()))
-    # frame-to-frame noise (like radar _noise): a real change happens once, so it barely moves this
-    noise = max(1.4826 * float(np.linalg.norm(f.diff().dropna().abs().median())) / np.sqrt(2), 0.005)
-    return round(_score(d / noise), 3)
+    return round(_score(float(np.linalg.norm(after.median() - before.median())) / _colour_noise(f)), 3)
+
+
+def optical_rebuild(f: pd.DataFrame, destroyed: str | None, event_month: str, min_z: float, frames: int,
+                    wreck_months: int = 6, min_gap_months: int = 6) -> dict | None:
+    """Photos show a new structure after a post-event radar destruction: `frames` consecutive clean frames, starting
+    >= min_gap_months after the destroyed month, whose footprint colour all sit >= min_z × noise away from the wreck
+    (median of the frames in the wreck_months after the destroyed month; < 2 there -> None). The gap keeps the
+    destruction and clearing out. Returns {"rebuiltFrom": first month of that run, "score": score(lowest z)} or None.
+    The new look need not match the old one: a new bridge on a slightly different line looks different."""
+    if f.empty or not destroyed or destroyed < event_month:
+        return None
+    d = pd.Period(destroyed, "M")
+    wreck = f[(f.index > d) & (f.index <= d + wreck_months)]
+    if len(wreck) < 2:
+        return None
+    later = f[f.index >= d + min_gap_months]
+    z = later.sub(wreck.median()).apply(np.linalg.norm, axis=1) / _colour_noise(f)
+    run = z.rolling(frames).min()  # lowest z over each run of `frames` consecutive frames
+    hits = np.flatnonzero(run.values >= min_z)
+    if not len(hits):
+        return None
+    return {"rebuiltFrom": str(z.index[hits[0] - frames + 1]), "score": round(_score(float(run.iloc[hits[0]])), 3)}
 
 
 def clarity(radar: float, optical: float, month: pd.Period | None) -> dict:

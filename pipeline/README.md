@@ -103,6 +103,20 @@ How clearly the satellites show the building's key change, 0..1 each. `score(x) 
   0 if there is no S2 cube or no frames on one side.
 - **overall** = 0.6 · radar + 0.4 · optical (radar is the primary sensor; S2 only confirms what a person can see).
 
+## Photo rebuild check (`clarity.optical_rebuild`, `optical` in the project properties and the registry entry)
+
+Radar over water or next to a new outline can miss a rebuild (Desna bridge: the footprint is the new bridge, the old one
+stood slightly east). After a radar `destroyed` stage the photos get a second opinion:
+
+- Only for a destroyed stage on or after the event month. Footprint colour per clean frame as in the clarity score.
+  Wreck = median of the frames in the 6 months after the destroyed month (fewer than 2: none).
+- Rebuilt from month M if the 6 consecutive frames from M (`optical_rebuild_frames`) all sit ≥ 7 × noise
+  (`optical_rebuild_z`) from the wreck, and M is ≥ 6 months after the destroyed month (so the collapse and the
+  clearing do not count). The new look need not match the old one. `score` = 1 − exp(−lowest z / 4).
+- Calibration (Nov 2026, 9 exported projects): best 6-frame minimum z is 8.5 for Desna and ≤ 5.5 for the rest
+  (Hotel Ukraine 5.5, Kharkiv ODA 2.5, FLORA-13 2, Borodianka / Antonivskyi 1.5, Uman / Lesia Serdiuka 56 1, Kakhovka 0.5).
+- Radar keeps its verdict. The web reader shows "SENSORS DISAGREE" when radar state is `none` and `optical` is set.
+
 ## Showcase rule (`real.showcase_reason`, `showcaseReason` in the project properties and the registry entry)
 
 Register records are repair/reconstruction projects, not damage reports: many buildings stayed standing and show
