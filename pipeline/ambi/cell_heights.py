@@ -13,9 +13,9 @@ rest stands. Per-pixel radar is noisy, so each column follows the same stage-lik
 - columns with their own loss rise monotonically from 'construction' (running max of the recovery towards the
   pre-event level z = 0, capped below full height until 'rebuilt').
 Each cell carries `own` (true: its own curve); the frontend labels the other columns with the building's stage.
-Bridges and dams (follow_block=False, cells file `followBlock: false`): a loss is |z| beyond |Z_LOSS| starting within
-SYNC months of 'destroyed' (wreckage in water turns brighter; later changes such as water level are ignored), and
-columns without their own loss stay standing as 'before'.
+Bridges and dams (follow_block=False): a column's own loss is |z| beyond |Z_LOSS| starting within SYNC months of
+'destroyed' (wreckage in water turns brighter; later changes such as water level are ignored). As for buildings,
+columns without their own loss follow the block, so no column stays 'before' after the destruction.
 """
 from __future__ import annotations
 
@@ -72,8 +72,8 @@ def cell_curves(zs: np.ndarray, months: list[str], stages: dict,
                 block: list[float] | None = None, follow_block: bool = True) -> tuple[np.ndarray, np.ndarray]:
     """zs [T, C] smoothed z per month and cell -> (h [T, C] in 0..1, own [C]: the column has its own loss).
     block: the building's height at each of `months` (height.height_curve; default: without a radar index).
-    follow_block=False (bridges, dams): a loss is |z| beyond |Z_LOSS| (wreckage in water turns brighter) and
-    columns without their own loss stay standing instead of following the block."""
+    follow_block=False (bridges, dams): a loss is |z| beyond |Z_LOSS| (wreckage in water turns brighter), synced
+    to the event. Columns without their own loss follow the block in both cases."""
     T, C = zs.shape
     h = np.ones((T, C))
     zs = pd.DataFrame(zs).ffill().fillna(0).to_numpy()  # missing months: last value; none yet: baseline
@@ -117,8 +117,7 @@ def cell_curves(zs: np.ndarray, months: list[str], stages: dict,
         else:
             h[t] = np.where(dropped, level, 1)
     own = np.isfinite(low)
-    if follow_block:
-        h[:, ~own] = blk  # no loss of its own: the column is the building
+    h[:, ~own] = blk  # no loss of its own: the column is the building
     return h, own
 
 
@@ -140,7 +139,6 @@ def cells_json(pid: str, z: xr.DataArray, footprint_lonlat: Polygon, crs: CRS, s
     assert np.isfinite(h).all(), pid
     return {
         "id": pid, "cellSizeM": round(size),
-        **({} if follow_block else {"followBlock": False}),  # columns without own loss stand ('before')
         "months": months,
         "stages": [stage_at(stages, m) for m in months],  # the building's stage, for columns without own loss
         "cells": [{"id": f"c{i}", "parts": parts, "share": share, "own": bool(o)}

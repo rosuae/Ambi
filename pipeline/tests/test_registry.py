@@ -25,7 +25,7 @@ def write(data, features, snapshot="2026-11-28"):
 
 
 def test_registry_entries_assets_and_detail(tmp_path):
-    write(tmp_path, [feature("a", heightM=27.0, damage={"extentShare": 0.7, "dropDb": 3, "bothOrbits": True}),
+    write(tmp_path, [feature("a", heightM=27.0, nameEn="Repair at 36 Buchmy St", shortNameEn="BUCHMY 36", damage={"extentShare": 0.7, "dropDb": 3, "bothOrbits": True}),
                      feature("b", budget=0.0, paid=5.0, plannedStart=None, confidenceReason="one orbit", registered=False)])
     for sub, name in (("series", "a.json"), ("grid", "a.json"), ("radar", "a_composite.json"), ("cells", "a.json")):
         (tmp_path / sub).mkdir()
@@ -39,6 +39,8 @@ def test_registry_entries_assets_and_detail(tmp_path):
     assert a["paidShare"] == 0.4 and b["paidShare"] is None
     assert a["extentShare"] == 0.7 and b["extentShare"] is None
     assert a["shortName"] == "БУЧМИ 36"
+    assert (a["nameEn"], a["shortNameEn"]) == ("Repair at 36 Buchmy St", "BUCHMY 36")
+    assert "nameEn" not in b and "shortNameEn" not in b  # no translation row: no fields
     assert (a["heightM"], a["paid"], a["expectedProgress"], a["confidenceReason"]) == (27.0, 40.0, 1.0, None)
     assert (b["heightM"], b["paid"], b["expectedProgress"], b["confidenceReason"]) == (None, 5.0, None, "one orbit")
     assert (a["observedProgress"], a["daysNoActivity"]) == (0.0, 10)

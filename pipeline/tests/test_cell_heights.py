@@ -135,9 +135,9 @@ def test_nan_months_do_not_poison_heights():
     assert h[-1, :, 6:].min() > 0.5  # the wing still rises
 
 
-def test_over_water_only_the_bright_span_drops_the_rest_stands():
-    # bridge destroyed 2022-11: one span (x 0..1) turns +6σ brighter (wreckage in the water); the block says
-    # destroyed, but with follow_block=False the other columns stay at full height
+def test_over_water_bright_span_is_own_loss_the_rest_follows_the_block():
+    # bridge destroyed 2022-11: one span (x 0..1) turns +6σ brighter (wreckage in the water): its own loss;
+    # the other columns follow the destroyed block, like buildings
     stages = {"before": "2022-01", "destroyed": "2022-11"}
     z = noisy(seed=3) * 0.3
     z[M("2022-11"):, :, :2] += 6
@@ -149,8 +149,7 @@ def test_over_water_only_the_bright_span_drops_the_rest_stands():
     span[:, 0] = True  # x=0 stays bright through the 3x3 smoothing; x=1 mixes with x=2
     assert own.reshape(z.shape[1:])[span].all() and not own.reshape(z.shape[1:])[:, 3:].any()
     assert h[-1].reshape(z.shape[1:])[span].max() == RUBBLE
-    assert (h.reshape(z.shape)[:, :, 3:] == 1).all()  # standing, not following the block
-    assert cell_curves(zs, MONTHS, stages, block)[0][:, ~own].min() < 1  # buildings: the same columns follow the block
+    assert np.allclose(h[:, ~own], np.asarray(block)[:, None])  # the rest follows the block
 
 
 def test_over_water_bright_span_rises_when_it_returns_to_the_baseline():

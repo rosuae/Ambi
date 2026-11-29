@@ -103,9 +103,9 @@ function columnStages(cells) {
   const low = cells.cells.map(() => 1);
   return cells.h.map((row, t) => row.map((h, c) => {
     const building = cells.stages?.[t] ?? 'before';
-    if (cells.cells[c].own === false) return cells.followBlock === false ? 'before' : building; // bridges/dams: standing
+    if (cells.cells[c].own === false) return building;
     low[c] = Math.min(low[c], h);
-    return low[c] >= 1 ? (cells.followBlock === false ? 'before' : building) : h >= 1 ? 'rebuilt' : h > low[c] + 0.01 ? 'construction' : 'destroyed';
+    return low[c] >= 1 ? building : h >= 1 ? 'rebuilt' : h > low[c] + 0.01 ? 'construction' : 'destroyed';
   }));
 }
 
@@ -367,21 +367,22 @@ export function createBuildingView(host, { entry, footprint, profile, cells = nu
       if (first) tw.cols.c0 = tw.cols.c1;
       const was = col.stages;
       col.stages = stages;
-      // legend: every stage present among the columns, with its column count
+      // legend: every stage present among the columns, as % of the footprint area (cells weighted by their share inside it)
+      const pctOf = idx => Math.round((100 * idx.reduce((a, c) => a + share[c], 0)) / shareSum);
       hud.querySelectorAll('li').forEach(li => {
-        const n = stages.filter(s => s === li.dataset.stage).length;
-        li.classList.toggle('on', n > 0);
-        li.querySelector('em').textContent = n || '';
+        const idx = stages.flatMap((s, c) => (s === li.dataset.stage ? [c] : []));
+        li.classList.toggle('on', idx.length > 0);
+        li.querySelector('em').textContent = idx.length ? `${Math.max(1, pctOf(idx))}%` : '';
       });
       if (!first) {
         const dropped = stages.flatMap((s, c) => (s === 'destroyed' && was[c] === 'before' ? [c] : []));
         const rising = stages.flatMap((s, c) => (s === 'construction' && was[c] === 'destroyed' ? [c] : []));
         if (dropped.length) {
           if (!reduced) burst(dropped);
-          showEvent(`DESTROYED · ${frame.month} · ${dropped.length} OF ${C} CELLS`, 'destroyed');
+          showEvent(`DESTROYED · ${frame.month} · ${Math.max(1, pctOf(dropped))}% OF THE FOOTPRINT`, 'destroyed');
         }
         if (rising.length) {
-          showEvent(`RISING · ${frame.month} · ${rising.length} OF ${C} CELLS`, 'construction');
+          showEvent(`RISING · ${frame.month} · ${Math.max(1, pctOf(rising))}% OF THE FOOTPRINT`, 'construction');
           if (!reduced) {
             col.glow.fill(0);
             for (const c of rising) col.glow.set(rgbOf.construction, c * 3);

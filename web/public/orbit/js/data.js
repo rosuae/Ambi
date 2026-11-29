@@ -39,6 +39,10 @@ function fromEntry(e) {
   const verdict = e.state === 'none' && e.optical ? 'disagree' : e.state;
   return {
     ...e,
+    // English display text when the pipeline exported it (translations.csv); the original stays in nameOriginal
+    shortName: e.shortNameEn ?? e.shortName,
+    name: e.nameEn ?? e.name,
+    nameOriginal: e.nameEn ? e.name : null,
     verdict,
     stateInfo: STATE[verdict] || { label: String(e.state).toUpperCase(), color: '#8FA3C4', cls: 'info' },
     registered,

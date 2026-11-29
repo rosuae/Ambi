@@ -234,3 +234,15 @@ def test_showcase_exclude_is_read_from_the_config():
     from ambi.config import load_config
     excl = load_config("ukraine").showcase_exclude
     assert {"dream-300925-82FA84FA", "known-ternopil-stusa-8"} <= excl
+
+
+def test_translations_join(tmp_path):
+    from ambi.real import read_translations
+
+    path = tmp_path / "t.csv"
+    path.write_text("id,short_name_en,name_en\na,A 1,Works at 1 A St\nb,,Works at 2 B St\n", encoding="utf-8")
+    t = read_translations(path)
+    assert t["a"] == {"shortNameEn": "A 1", "nameEn": "Works at 1 A St"}
+    assert t["b"] == {"nameEn": "Works at 2 B St"}  # empty cell: no field
+    assert t.get("missing", {}) == {}  # no row: no fields
+    assert read_translations(tmp_path / "none.csv") == {}

@@ -104,6 +104,18 @@ def read_projects(path=PROJECTS_CSV) -> list[tuple[str, ProjectMeta]]:
     return out
 
 
+TRANSLATIONS_CSV = PIPELINE_DIR / "data" / "translations.csv"
+
+
+def read_translations(path=TRANSLATIONS_CSV) -> dict[str, dict]:
+    """id -> {nameEn, shortNameEn}, only the non-empty cells; a project with no row gets no fields."""
+    if not path.exists():
+        return {}
+    cols = {"name_en": "nameEn", "short_name_en": "shortNameEn"}
+    return {r["id"]: {cols[k]: v.strip() for k, v in r.items() if k in cols and v and v.strip()}
+            for r in csv.DictReader(open(path, encoding="utf-8"))}
+
+
 OVER_WATER = ("bridge", "dam")  # destruction may brighten the radar: dated by change_onset if no drop is seen
 
 
@@ -134,6 +146,7 @@ def showcase_reason(key_stages: dict, clarity: dict, event_month: str, min_optic
 def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
     """Export the given keys from data/projects.csv (all rows if ids is empty)."""
     metas = dict(read_projects())
+    translations = read_translations()
     features, series, grids, cells, done, states, report = [], [], [], [], [], {}, []
     event_month = cfg.event_date.strftime("%Y-%m")
     for pid in ids or list(metas):
@@ -167,6 +180,7 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
             project.damage.extent_share = damage_extent(z, inside, c.destroyed.month, cfg.thresholds.z_damage,
                                                         any_sign=over_water)
         feature = project_feature(project, poly)
+        feature["properties"].update(translations.get(meta.id, {}))  # English display text; name stays original
         k = 2 * cfg.thresholds.step_window_months
         radar, m = radar_clarity(contrasts, project.key_stages, k)
         s2, colour = None, pd.DataFrame()

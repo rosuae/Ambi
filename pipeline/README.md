@@ -27,6 +27,10 @@
 footprint/cache file name). `python -m ambi.cli projects <keys>` upserts DREAM candidates; rows from other
 sources can be added by hand. `python -m ambi.cli export-real` exports every row that has real Sentinel-1 chips.
 
+`data/translations.csv` (`id,short_name_en,name_en`, `id` as in `projects.csv`) holds English display names,
+translated by hand. `export-real` adds them as `nameEn` / `shortNameEn`; an empty cell or a missing row adds nothing,
+and `name` keeps the original. Street names use the official Ukrainian national transliteration.
+
 Offline pipeline: project register → building footprints → Sentinel-1 chips → features → classification → static files for the web app (`web/public/data/`). See `../docs/ARCHITECTURE.md`.
 
 ## Setup
