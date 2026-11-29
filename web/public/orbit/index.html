@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ambi — Orbital verification</title>
+<title>Ambi</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2302060F'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%232F8BFF'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='5' fill='none' stroke='%238CC2FF' stroke-width='1.5' transform='rotate(-24 16 16)'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/orbit/css/fonts.css">
 <link rel="stylesheet" href="/orbit/css/style.css">
@@ -23,9 +23,9 @@
 <div class="boot" id="boot">
   <div class="boot-inner">
     <div class="boot-brand"><span class="brand-dot"></span>AMBI</div>
-    <div class="boot-sub">ORBITAL RECONSTRUCTION VERIFICATION</div>
+    <div class="boot-sub">SATELLITE CHECK OF FUNDED REBUILDING</div>
     <div class="boot-bar"><i></i></div>
-    <div class="boot-status" id="boot-status">ESTABLISHING SATELLITE LINK</div>
+    <div class="boot-status" id="boot-status">LOADING THE REGISTRY</div>
   </div>
 </div>
 
@@ -34,7 +34,7 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-24 12 12)"/></svg>
     AMBI
   </div>
-  <div class="mission">RECONSTRUCTION VERIFICATION // MISSION 04-2417</div>
+  <div class="mission">SATELLITE CHECK OF FUNDED REBUILDING</div>
   <div class="right">
     <span id="hud-coords"></span>
     <span class="sep"></span>
@@ -47,17 +47,12 @@
   <!-- ================= ORBIT ================= -->
   <section class="view view-orbit is-active" data-view="orbit">
     <aside class="panel side-panel left-panel">
-      <div class="panel-head"><span>PROJECTS / <span id="city-head"></span></span><span id="project-count"></span></div>
+      <div class="panel-head"><span>PROJECTS</span><span id="project-count"></span></div>
       <div class="city-block">
-        <span class="k">REGION</span>
         <div class="city" id="city-name"></div>
         <div class="city-meta" id="city-meta"></div>
       </div>
       <div class="project-list" id="project-list"></div>
-      <div class="panel-foot">
-        <span class="status ok"><i></i>LIVE SNAPSHOT</span>
-        <span class="k" id="city-sources"></span>
-      </div>
     </aside>
 
     <div class="marker-layer" id="marker-layer"></div>
@@ -67,14 +62,7 @@
       <div class="tele-body">
         <h3 id="tele-name"></h3>
         <p class="tele-address" id="tele-address"></p>
-        <div class="tele-grid">
-          <div><span class="k">RISK</span><span class="v" id="tele-risk">—</span></div>
-          <div><span class="k">PAID</span><span class="v" id="tele-paid">—</span></div>
-          <div><span class="k">REGISTER</span><span class="v" id="tele-plan">—</span></div>
-          <div><span class="k">SATELLITE</span><span class="v red" id="tele-obs">—</span></div>
-          <div><span class="k">NO ACTIVITY</span><span class="v" id="tele-days">—</span></div>
-          <div><span class="k">CONFIDENCE</span><span class="v" id="tele-conf">—</span></div>
-        </div>
+        <div class="tele-grid"></div>
         <div class="risk-track"><span id="risk-fill"></span></div>
         <svg class="spark" id="tele-spark" viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true"></svg>
         <button class="btn-primary" id="open-file" type="button">OPEN FILE <span>→</span></button>
@@ -82,31 +70,31 @@
       <div class="panel-foot"><span class="k">SOURCE</span><span class="k" id="tele-source"></span></div>
     </aside>
 
-    <div class="orbit-hint">DRAG TO ROTATE <span>/</span> SCROLL TO ZOOM</div>
+    <div class="orbit-hint">CLICK A DOT <span>/</span> DRAG TO ROTATE <span>/</span> SCROLL TO ZOOM</div>
   </section>
 
   <!-- ================= QUEUE ================= -->
   <section class="view view-queue" data-view="queue">
     <div class="view-title">
       <span class="k">INSPECTOR QUEUE</span>
-      <h2>ORDERED BY RISK.<br>NOT ALPHABETICALLY.</h2>
+      <h2>SORTED BY RISK</h2>
     </div>
     <div class="queue-layout">
       <div class="queue-main">
         <div class="queue-list" id="queue-list"></div>
         <div class="panel queue-foot">
-          <div class="panel-head"><span>NEXT AFTER THE FLAG</span><span>HUMAN IN THE LOOP</span></div>
+          <div class="panel-head"><span>AFTER THE FLAG</span></div>
           <div class="foot-grid">
             <div><span class="k">01 / VISIT</span><p>An inspector checks the site and attaches evidence.</p></div>
             <div><span class="k">02 / CONFIRM</span><p>A person confirms, corrects or dismisses the flag.</p></div>
-            <div><span class="k">03 / LEARN</span><p>The outcome feeds back into the risk model.</p></div>
+            <div><span class="k">03 / LEARN</span><p>The outcome goes into the next risk model run.</p></div>
           </div>
         </div>
       </div>
       <aside class="panel queue-summary">
-        <div class="panel-head"><span>PORTFOLIO SUMMARY</span><span class="status info"><i></i><span id="sum-count"></span> PROJECTS</span></div>
+        <div class="panel-head"><span>SUMMARY</span><span class="status info"><i></i><span id="sum-count"></span> PROJECTS</span></div>
         <div class="summary-rows">
-          <div class="summary-row"><span class="k">PRIORITY</span><span class="v red" id="sum-priority">—</span></div>
+          <div class="summary-row"><span class="k">NEED A VISIT</span><span class="v red" id="sum-priority">—</span></div>
           <div class="summary-row"><span class="k">WATCH</span><span class="v amber" id="sum-watch">—</span></div>
           <div class="summary-row"><span class="k">HIGHEST RISK</span><span class="v" id="sum-risk">—</span></div>
           <div class="summary-row"><span class="k">SNAPSHOT</span><span class="v snapshot"></span></div>
@@ -115,7 +103,6 @@
           <span class="k">RISK</span>
           <p>paid share × (1 − observed progress) × time without activity</p>
         </div>
-        <div class="panel-foot"><span class="status bad"><i></i><span id="sum-visit"></span> NEED A VISIT</span><span class="k">HUMAN CONFIRMS</span></div>
       </aside>
     </div>
   </section>
@@ -165,17 +152,12 @@
           <span class="v red" id="m-obs">—</span>
           <small>observed recovery</small>
         </div>
-        <div class="metric-rows">
-          <div><span class="k">CONTRACT</span><span class="v" id="m-budget">—</span></div>
-          <div><span class="k">PAID</span><span class="v" id="m-paid">—</span></div>
-          <div><span class="k">DAYS NO ACTIVITY</span><span class="v" id="m-days">—</span></div>
-          <div><span class="k">CONFIDENCE</span><span class="v" id="m-conf">—</span></div>
-        </div>
+        <div class="metric-rows"></div>
         <div class="confidence-note" id="confidence-note"></div>
       </div>
 
       <div class="panel chart-panel">
-        <div class="panel-head"><span>RADAR CONTRAST / MONTHLY (DB)</span><span class="k">SENTINEL-1 / ASC + DESC</span></div>
+        <div class="panel-head"><span>SENTINEL-1 RADAR / MONTHLY DB</span></div>
         <div class="chart" id="chart"></div>
       </div>
 
@@ -186,8 +168,7 @@
           <p></p>
         </div>
         <div class="verdict-actions">
-          <span class="status" id="verdict-risk"></span>
-          <a class="btn-danger" id="send-inspector" href="#queue">QUEUE INSPECTION</a>
+          <a class="btn-danger" id="send-inspector" href="#queue">OPEN INSPECTOR QUEUE →</a>
         </div>
       </div>
     </div>
