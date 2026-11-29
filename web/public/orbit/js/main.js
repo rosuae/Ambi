@@ -287,8 +287,8 @@ function renderDetail(entry) {
     .catch(err => { console.error(err); $('#chart').innerHTML = '<div class="chart-empty">CASE FILE UNAVAILABLE</div>'; });
 }
 
-// phones get a narrow viewBox with bigger type; redrawn when the width crosses 600px
-const phone = matchMedia('(max-width:600px)');
+// phones get a narrow viewBox with bigger type; redrawn when the width crosses 860px (same as the phone CSS)
+const phone = matchMedia('(max-width:860px)');
 phone.addEventListener('change', () => { if (caseData) renderChart(caseData); });
 function renderChart(p) {
   let chart = '';
@@ -358,6 +358,9 @@ function setStage(i, animate = true) {
   if (!frame) return;
   $('#stage-date').textContent = `${frame.date || frame.month}${frame.stage ? ' / ' + frame.stage.toUpperCase() : ''}`;
   $('#filmstrip').querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === stageIndex));
+  // mobile-polish: keep the active thumb in view when the filmstrip scrolls sideways (phones); horizontal only
+  const fs = $('#filmstrip'), on = fs.querySelector('.on');
+  if (on && fs.scrollWidth > fs.clientWidth) fs.scrollLeft = on.offsetLeft - (fs.clientWidth - on.offsetWidth) / 2;
   $('#stage-range').value = String(stageIndex);
   setChartCursor($('#chart svg'), frame.month);
   const lost = $('#stage-card .lost');
@@ -505,6 +508,8 @@ function bindEvents() {
   });
   const toGlobe = () => { mapWanted = false; transitionTo('orbit'); };
   $('#map-back').addEventListener('click', toGlobe);
+  // mobile-polish: on the phone city map the selected-project panel is a bottom sheet; tap it to expand / collapse
+  $('#telemetry').addEventListener('click', e => { if (!e.target.closest('button')) document.body.classList.toggle('sheet-open'); });
 
   $('#send-inspector').addEventListener('click', e => { e.preventDefault(); transitionTo('queue'); });
 
