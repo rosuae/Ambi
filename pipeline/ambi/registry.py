@@ -57,7 +57,7 @@ def _entry(f: dict, data: Path) -> dict:
     pt = shape(f["geometry"]).representative_point()
     budget, paid = p.get("budgetEur") or 0, p.get("paidEur") or 0  # *Eur fields hold amounts in `currency`
     return {
-        "id": pid, "name": p["name"], "shortName": short_name(pid, p["name"]), "source": p["source"],
+        "id": pid, "name": p["name"], "shortName": short_name(pid, p["name"]), "source": p["source"], "registered": p.get("registered", True),
         "country": p["country"], "city": p["city"], "lon": round(pt.x, 6), "lat": round(pt.y, 6),
         "state": p["state"], "riskScore": p["riskScore"], "confidence": p["confidence"],
         "keyStages": p.get("keyStages") or {}, "budget": budget, "currency": p.get("currency") or "EUR",

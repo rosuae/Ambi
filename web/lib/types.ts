@@ -12,6 +12,7 @@ export type Evidence = {
 export type Project = {
   id: string;
   source: string;
+  registered: boolean; // false: reference row, not in a funding register
   name: string;
   country: string;
   city: string;
@@ -155,6 +156,7 @@ export type RegistryEntry = {
   name: string;
   shortName: string;          // <= 24 chars, for markers and compact lists
   source: string;             // register / origin, e.g. "DREAM", "Public reporting (not in a register)"
+  registered: boolean;        // false: reference row, not in a funding register (plan, paid, risk do not apply)
   country: string;
   city: string;
   lon: number;                // representative point inside the footprint

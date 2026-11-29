@@ -74,6 +74,7 @@ type Evidence = {
 type Project = {
   id: string;                 // project id in the source register
   source: string;             // register name, e.g. "DREAM"
+  registered: boolean;        // false: reference row, not in a funding register (projects.csv `registered`)
   name: string;               // e.g. "School No. 3, Irpin"
   country: string;
   city: string;
@@ -145,7 +146,7 @@ Readers (the Next app and the `/orbit` intro) never read `projects.geojson` or p
 
 | File | Size | Read by | Content |
 |---|---|---|---|
-| `/data/registry/index.json` | small (one entry per project, no geometry) | lists, queue, maps, globe | `RegistryIndex` (`web/lib/types.ts`): `version`, `snapshotDate`, `count`, `projects[]` of `RegistryEntry` incl. `assets` |
+| `/data/registry/index.json` | small (one entry per project, no geometry) | lists, queue, maps, globe | `RegistryIndex` (`web/lib/types.ts`): `version`, `snapshotDate`, `count`, `projects[]` of `RegistryEntry` incl. `assets` and `registered` (false: a reference row, not in a funding register; readers show "not in a register" instead of plan, paid, risk) |
 | `/data/registry/footprints.geojson` | one file, geometry only | 2D fill, 3D extrusion | FeatureCollection, properties `{id}` |
 | `/data/registry/projects/<id>.json` | one per project | case file, PDF, inspect | `RegistryProject`: `entry` + full `Project` + `footprint` + `heightProfile` (monthly 0..1 height + stage for the 3D view, computed once in the pipeline) |
 | `/data/series|grid|s2|radar/<id>…` | heavy, optional | case file, 3D | unchanged; fetched **only** when `entry.assets.<kind>` is true |

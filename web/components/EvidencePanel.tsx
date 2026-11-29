@@ -59,7 +59,7 @@ export default function EvidencePanel({ project: p, s2Frames }: { project: Proje
         })}
       </ul>
       <div className={`mt-3 rounded-md border px-3 py-2 ${high ? "border-emerald-700/60" : "border-amber-600/60"}`}>
-        <span className={`text-xs font-medium ${high ? "text-emerald-400" : "text-amber-400"}`}>{high ? "High" : "Low"} confidence</span>
+        <span className={`text-xs font-medium ${high ? "text-emerald-400" : "text-amber-400"}`}>Radar signal quality: {high ? "high" : "low"}</span>
         {p.confidenceReason && <p className="text-xs text-muted">{p.confidenceReason}</p>}
       </div>
     </section>
