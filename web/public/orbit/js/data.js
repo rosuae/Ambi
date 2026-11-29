@@ -26,9 +26,13 @@ export const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(
 // - days without activity only while the satellite sees no activity (state none).
 // - lostPct: share of the footprint lost in the destruction, only when measured and > 0.
 // - photoRebuilt: month the photos show a new structure (pipeline `optical`), a marker next to the radar stages, never one of them.
+// - photoFrom: photoRebuilt only when the sensors disagree; from that month the case file shows the photo view of the site
+//   (3D columns back up in amber, no "footprint lost", the big number labelled RADAR SEES).
 // - verdict: 'disagree' when radar sees no rebuilding (state none) but the photos do (optical), else the radar state.
 //   Status pills, globe dots and the case-file recommendation all follow it; radar stages and risk stay radar's.
 export const needsVisit = p => p.state === 'none' && p.riskScore > 0.5;
+// true when month m is at/after the photo-rebuild month of a project whose sensors disagree
+export const photoView = (p, m) => !!(p?.photoFrom && m >= p.photoFrom);
 function fromEntry(e) {
   const registered = !!e.registered;
   const lost = pct(e.extentShare);
@@ -46,6 +50,7 @@ function fromEntry(e) {
     daysNoActivity: registered && e.state === 'none' ? e.daysNoActivity ?? null : null,
     lostPct: lost > 0 ? lost : null,
     photoRebuilt: e.optical?.rebuiltFrom ?? null,
+    photoFrom: verdict === 'disagree' ? e.optical.rebuiltFrom : null,
     signal: e.confidence ? e.confidence.toUpperCase() : null
   };
 }

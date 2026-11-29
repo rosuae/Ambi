@@ -1,10 +1,11 @@
 // 3D stage view of one building: real footprint extruded to h × height, Sentinel-2 frame of the month as ground.
 // Driven by the case-file month slider: view.setFrame(frame). Every change tweens; nothing jumps.
 import * as THREE from 'three';
-import { STAGE_COLOR } from './data.js';
+import { STAGE_COLOR, photoView } from './data.js';
 
 export const FALLBACK_HEIGHT_M = 12; // same as web/lib/height.ts
-const STAGES = ['before', 'destroyed', 'construction', 'rebuilt'];
+const STAGES = ['before', 'destroyed', 'construction', 'rebuilt', 'photo']; // photo: rebuilt per the photos, radar disagrees
+const LABEL = s => (s === 'photo' ? 'REBUILT (PHOTOS)' : s.toUpperCase());
 const TWEEN_MS = 600;
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // ease-in-out cubic
 
@@ -266,7 +267,7 @@ export function createBuildingView(host, { entry, footprint, profile, cells = nu
   const hud = document.createElement('div');
   hud.className = 'b3d-hud';
   hud.innerHTML = `
-    <ul class="b3d-legend">${STAGES.map(s => `<li data-stage="${s}"><i style="background:${STAGE_COLOR[s]};color:${STAGE_COLOR[s]}"></i>${s.toUpperCase()}<em></em></li>`).join('')}</ul>
+    <ul class="b3d-legend">${STAGES.filter(s => s !== 'photo' || entry.photoFrom).map(s => `<li data-stage="${s}"><i style="background:${STAGE_COLOR[s]};color:${STAGE_COLOR[s]}"></i>${LABEL(s)}<em></em></li>`).join('')}</ul>
     <div class="b3d-readout"><b>—</b><small>${cols ? 'FOOTPRINT MEAN, ' : ''}${entry.heightM != null ? `OF ${heightM} M ON RECORD` : `${FALLBACK_HEIGHT_M} M ASSUMED, NO HEIGHT ON RECORD`}</small></div>
     <div class="b3d-event" aria-live="polite"></div>`;
   host.append(hud);
@@ -349,7 +350,9 @@ export function createBuildingView(host, { entry, footprint, profile, cells = nu
 
   function setFrame(frame) {
     if (!frame) return;
-    const p = pointAt(profile, frame.month);
+    // from entry.photoFrom on the photos show a new structure: whatever radar saw drop stands again, in the photo colour
+    const photo = photoView(entry, frame.month);
+    const p = photo ? { h: 1, stage: 'photo' } : pointAt(profile, frame.month);
     const first = cur.h == null;
     const prev = cur.stage;
     tw = { t0: performance.now(), ms: first ? 0 : reduced ? 220 : TWEEN_MS, h0: cur.h ?? p.h, h1: p.h, c0: cur.color.clone(), c1: new THREE.Color(STAGE_COLOR[p.stage]) };
@@ -358,8 +361,8 @@ export function createBuildingView(host, { entry, footprint, profile, cells = nu
     if (cols) {
       let mi = 0; // nearest cell month at or before the frame (the first one for earlier frames)
       for (let i = 1; i < cells.months.length && cells.months[i] <= frame.month; i++) mi = i;
-      const stages = stagesAt[mi];
-      const h1 = Float32Array.from(cells.h[mi]);
+      const stages = photo ? stagesAt[mi].map(s => (s === 'before' ? s : 'photo')) : stagesAt[mi];
+      const h1 = Float32Array.from(cells.h[mi], (h, c) => (stages[c] === 'photo' ? 1 : h));
       tw.cols = { h0: first ? h1 : col.h.slice(), h1, c0: first ? null : col.rgb.slice(), c1: Float32Array.from(stages.flatMap(s => rgbOf[s])) };
       if (first) tw.cols.c0 = tw.cols.c1;
       const was = col.stages;
@@ -386,6 +389,7 @@ export function createBuildingView(host, { entry, footprint, profile, cells = nu
           }
         }
         if (stages.includes('rebuilt') && !was.includes('rebuilt')) showEvent(`REBUILT · ${frame.month}`, 'rebuilt');
+        if (stages.includes('photo') && !was.includes('photo')) showEvent(`REBUILT (PHOTOS) · ${entry.photoFrom}`, 'photo');
       }
     } else {
       hud.querySelectorAll('li').forEach(li => li.classList.toggle('on', li.dataset.stage === p.stage));
@@ -393,6 +397,7 @@ export function createBuildingView(host, { entry, footprint, profile, cells = nu
         if (p.stage === 'destroyed' && prev === 'before') { if (!reduced) burst(); showEvent(`DESTROYED · ${month}`, 'destroyed'); }
         if (p.stage === 'construction' && prev === 'destroyed') { if (!reduced) rise = { t0: performance.now() }; showEvent(`CONSTRUCTION STARTS · ${month}`, 'construction'); }
         if (p.stage === 'rebuilt') showEvent(`REBUILT · ${month}`, 'rebuilt');
+        if (photo) showEvent(`REBUILT (PHOTOS) · ${entry.photoFrom}`, 'photo');
       }
     }
 

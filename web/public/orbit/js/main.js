@@ -1,4 +1,4 @@
-import { loadIndex, loadCase, loadFootprints, fmtMoney, needsVisit, esc, STAGE_COLOR, PHONE_MQ } from './data.js';
+import { loadIndex, loadCase, loadFootprints, fmtMoney, needsVisit, esc, photoView, STAGE_COLOR, PHONE_MQ } from './data.js';
 import { createBuildingView, releaseRenderer, centroid, projector } from './building.js';
 import { createGlobe } from './globe.js';
 import { createCityMap } from './citymap.js';
@@ -275,6 +275,8 @@ function renderDetail(entry) {
   // blank the previous case right away so B's header never sits over A's evidence
   for (const id of ['#m-plan', '#m-obs']) animateNumber($(id), null);
   $('#m-plan').closest('.metric-big').hidden = entry.planPct == null;
+  // radar's number is not the final word when the photos disagree
+  $('#m-obs').previousElementSibling.textContent = entry.photoFrom ? 'RADAR SEES' : 'SATELLITE SEES';
   $('.metric-rows').innerHTML = '';
   $('#confidence-note').textContent = '';
   $('#chart').innerHTML = '<div class="chart-empty">LOADING</div>';
@@ -304,7 +306,7 @@ function renderChart(p) {
 function renderCase(p) {
   animateNumber($('#m-plan'), p.planPct, '%');
   const mObs = $('#m-obs');
-  mObs.className = `v ${obsCls(p.observedPct)}`;
+  mObs.className = `v ${p.photoFrom ? 'amber' : obsCls(p.observedPct)}`;
   animateNumber(mObs, p.observedPct, '%');
   $('.metric-rows').innerHTML = cells([
     ['REGISTER', p.registered ? null : NOT_REG, 'na'],
@@ -373,7 +375,7 @@ function setStage(i, animate = true) {
   $('#stage-range').value = String(stageIndex);
   setChartCursor($('#chart svg'), frame.month);
   const lost = $('#stage-card .lost');
-  if (lost) lost.hidden = !(caseData?.keyStages?.destroyed && frame.month >= caseData.keyStages.destroyed);
+  if (lost) lost.hidden = !(caseData?.keyStages?.destroyed && frame.month >= caseData.keyStages.destroyed) || photoView(caseData, frame.month);
   building?.setFrame(frame);
 
   const a = $('#stage-a');
