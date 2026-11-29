@@ -277,7 +277,7 @@ function renderCase(p) {
   $('#confidence-note').textContent = p.confidenceReason || '';
 
   let chart = '';
-  try { chart = buildChart(p.series, 1800, 190, p.keyStages); } catch (err) { console.warn(err); }
+  try { chart = buildChart(p.series, ...(matchMedia('(max-width:600px)').matches ? [520, 260] : [1800, 190]), p.keyStages); } catch (err) { console.warn(err); }
   $('#chart').innerHTML = chart || '<div class="chart-empty">NO SENTINEL-1 SERIES FOR THIS PROJECT</div>';
 
   frames = pickFrames(p.frames, p.keyStages, 12);

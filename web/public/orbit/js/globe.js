@@ -138,6 +138,26 @@ export function createGlobe(canvas, cities, onFrame) {
     blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
   })));
 
+  /* country outlines (Natural Earth 1:110m, local file); Ukraine a touch brighter */
+  const borderLines = (rings, r, color, opacity) => {
+    const pos = [];
+    for (const c of rings) {
+      for (let i = 2; i < c.length; i += 2) {
+        const a = latLonToVec3(c[i - 1], c[i - 2], r), b = latLonToVec3(c[i + 1], c[i], r);
+        pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    globe.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+      color, transparent: true, opacity, depthWrite: false
+    })));
+  };
+  fetch('/orbit/data/borders.json').then(r => r.json()).then(d => {
+    borderLines(d.lines, 1.002, 0x4C8FE8, 0.32);
+    borderLines(d.ukraine, 1.003, 0xBFE0FF, 0.95);
+  }).catch(() => { /* outlines are decoration; the dotted globe still works */ });
+
   /* atmosphere rim */
   const atmo = new THREE.Mesh(
     new THREE.SphereGeometry(1.028, 64, 64),
@@ -253,17 +273,30 @@ export function createGlobe(canvas, cities, onFrame) {
     idle = 0;
   }
 
+  // one pointer drags, two pointers pinch-zoom (touch)
+  const pts = new Map();
+  let pinch = 0;
+  const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   canvas.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragging = true;
     clearTimeout(resumeTimer);
     auto = false;
     idle = 0;
     lastX = e.clientX;
     lastY = e.clientY;
+    if (pts.size === 2) pinch = spread();
     canvas.setPointerCapture?.(e.pointerId);
   });
   canvas.addEventListener('pointermove', e => {
-    if (!dragging) return;
+    if (!dragging || !pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size >= 2) {
+      const d = spread();
+      if (pinch) view.tRadius = clamp(view.tRadius * pinch / d, 2.25, 4.8);
+      pinch = d;
+      return;
+    }
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
     lastX = e.clientX;
@@ -271,12 +304,16 @@ export function createGlobe(canvas, cities, onFrame) {
     view.tTheta -= dx * 0.0045;
     view.tPhi = clamp(view.tPhi - dy * 0.004, 0.26, 2.56);
   });
-  window.addEventListener('pointerup', () => {
-    if (!dragging) return;
+  const release = e => {
+    pts.delete(e.pointerId);
+    if (pts.size === 1) { const p = [...pts.values()][0]; lastX = p.x; lastY = p.y; pinch = 0; }
+    if (!dragging || pts.size) return;
     dragging = false;
     idle = 0;
     resumeAuto(5000);
-  });
+  };
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     view.tRadius = clamp(view.tRadius + e.deltaY * 0.0016, 2.25, 4.8);
