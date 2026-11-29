@@ -99,6 +99,7 @@ def read_projects(path=PROJECTS_CSV) -> list[tuple[str, ProjectMeta]]:
         r = {k: (v if v != "" else None) for k, v in r.items()}
         for k in ("budget_eur", "paid_eur", "height_m"):
             r[k] = float(r[k]) if r[k] is not None else None
+        r["registered"] = r.get("registered") != "False"  # column absent or empty: a register row
         out.append((key, ProjectMeta(**r)))
     return out
 

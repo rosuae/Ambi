@@ -13,7 +13,7 @@ import SeriesChart from "@/components/SeriesChart";
 import StageSlider from "@/components/StageSlider";
 import StateBadge from "@/components/StateBadge";
 import { loadMeta, useData } from "@/lib/data";
-import { money, pct } from "@/lib/format";
+import { daysNoActivity, inRegister, lostShare, money, needsVisit, NOT_IN_REGISTER, pct } from "@/lib/format";
 import { getComposite, getGrid, getProject, getS2, getSeries } from "@/lib/registry";
 import type { ProjectFeature, RegistryEntry } from "@/lib/types";
 
@@ -88,6 +88,11 @@ export default function ProjectPage() {
   if (!feature || !entry) return <p className="p-6 text-muted">Loading…</p>;
   const p = feature.properties;
   const eventMonth = meta?.context.eventDate.slice(0, 7) ?? "2022-02";
+  const registered = inRegister(entry);
+  const days = daysNoActivity(entry);
+  const lost = lostShare(entry);
+  const month = months[monthIdx];
+  const lostNow = lost !== null && !!p.keyStages.destroyed && !!month && month >= p.keyStages.destroyed;
 
   return (
     <div className="h-full overflow-y-auto print:h-auto print:overflow-visible">
@@ -103,7 +108,7 @@ export default function ProjectPage() {
         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
           <StateBadge state={p.state} />
           <span>{p.source} · {p.declaredStatus}</span>
-          <span>risk {p.riskScore.toFixed(2)}</span>
+          {registered ? <span className={needsVisit(entry) ? "text-red-400" : undefined}>risk {p.riskScore.toFixed(2)}</span> : <span>{NOT_IN_REGISTER.toLowerCase()}</span>}
           {meta?.mock ? <span className="text-amber-400">mock radar data</span> : <span className="text-emerald-400">real Copernicus data</span>}
         </div>
         {p.showcaseReason && <p className="mt-1.5 text-sm text-muted">Satellite saw: <span className="text-foreground">{p.showcaseReason}</span></p>}
@@ -136,6 +141,11 @@ export default function ProjectPage() {
                 <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/70 px-2 py-0.5 font-mono text-xs text-white">
                   Sentinel-1 radar · {showComposite ? "colour composite" : months[monthIdx]}
                 </span>
+                {lostNow && (
+                  <span className="pointer-events-none absolute right-2 top-2 rounded bg-black/70 px-2 py-0.5 font-mono text-xs text-white">
+                    <b className="text-red-400">{pct(lost)}</b> of the footprint lost
+                  </span>
+                )}
                 {composite && (
                   <div className="absolute left-2 top-9 flex rounded-md bg-black/70 p-0.5 text-xs print:hidden">
                     {[false, true].map((c) => (
@@ -182,13 +192,20 @@ export default function ProjectPage() {
           <aside className={`text-sm ${printing ? "grid grid-cols-2 gap-6" : "space-y-5"}`}>
             <div className="space-y-3">
             <dl className={`grid gap-4 ${printing ? "grid-cols-3" : "grid-cols-2"}`}>
-              <div><dt className="text-muted">Budget</dt><dd className="text-base">{money(p.budgetEur, p.currency)}</dd></div>
-              <div><dt className="text-muted">Paid</dt><dd className="text-base">{money(p.paidEur, p.currency)}</dd>{p.paidNote && <dd className="text-xs text-muted">{p.paidNote}</dd>}</div>
-              <div><dt className="text-muted">Plan says</dt><dd className="text-base">{p.plannedStart ? pct(p.expectedProgress) : "—"}</dd></div>
+              {registered ? (
+                <>
+                  {p.budgetEur > 0 && <div><dt className="text-muted">Budget</dt><dd className="text-base">{money(p.budgetEur, p.currency)}</dd></div>}
+                  <div><dt className="text-muted">Paid</dt><dd className="text-base">{p.paidEur ? money(p.paidEur, p.currency) : "Nothing paid"}</dd>{p.paidNote && <dd className="text-xs text-muted">{p.paidNote}</dd>}</div>
+                  {entry.expectedProgress !== null && <div><dt className="text-muted">Plan says</dt><dd className="text-base">{pct(entry.expectedProgress)}</dd></div>}
+                </>
+              ) : (
+                <div className="col-span-2"><dt className="text-muted">Register</dt><dd className="text-base">{NOT_IN_REGISTER}</dd></div>
+              )}
               <div><dt className="text-muted">Satellite sees</dt><dd className="text-base">{pct(p.observedProgress)}</dd></div>
-              <div><dt className="text-muted">Days w/o activity</dt><dd className="text-base">{p.state === "stabilised" ? "—" : p.daysNoActivity}</dd></div>
+              {days !== null && <div><dt className="text-muted">Days w/o activity</dt><dd className="text-base">{days}</dd></div>}
+              {lost !== null && <div><dt className="text-muted">Footprint lost</dt><dd className="text-base">{pct(lost)}</dd></div>}
             </dl>
-            {p.state === "none" && p.riskScore > 0.5 && (
+            {needsVisit(entry) && (
               <Link href={`/inspect/${p.id}`} className="block w-full rounded-md bg-red-600 px-4 py-2 text-center font-medium text-white hover:bg-red-500 print:hidden">Send inspector</Link>
             )}
             </div>
@@ -198,7 +215,7 @@ export default function ProjectPage() {
 
         <section className={printing ? "mt-4 break-inside-avoid" : "mt-8"}>
           <h2 className="text-sm font-semibold">Sentinel-1: building vs. surroundings (dB, monthly)</h2>
-          {series ? <SeriesChart series={series} currentMonth={months[monthIdx]} eventMonth={eventMonth} /> : entry.assets.series ? <p className="text-muted">Loading…</p> : <p className="text-muted">No radar data for this building.</p>}
+          {series ? <SeriesChart series={series} currentMonth={months[monthIdx]} eventMonth={eventMonth} onPick={(m) => { const i = months.indexOf(m); if (i >= 0) setMonthIdx(i); }} /> : entry.assets.series ? <p className="text-muted">Loading…</p> : <p className="text-muted">No radar data for this building.</p>}
         </section>
         <div className={printing ? "mt-4" : "mt-8"}>
           <AuditDetails project={p} meta={meta ?? null} />

@@ -30,6 +30,7 @@ class ProjectMeta:
     paid_note: str | None = None      # e.g. "assumed on schedule" when the register has no payment data
     currency: str = "EUR"
     ground_truth: str | None = None   # independent evidence, e.g. "rebuilt" from public reporting (validation only)
+    registered: bool = True           # source is a funding register; False: reference row (e.g. public reporting)
 
 
 @dataclass
@@ -68,6 +69,7 @@ class Project:
         out = {
             "id": m.id,
             "source": m.source,
+            "registered": m.registered,
             "name": m.name,
             "country": m.country,
             "city": m.city,

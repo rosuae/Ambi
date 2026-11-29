@@ -12,7 +12,7 @@ export default function AuditDetails({ project: p, meta }: { project: Project; m
           <dt className="text-muted">Register id</dt><dd className="font-mono text-xs leading-5">{p.id}</dd>
           <dt className="text-muted">Source</dt><dd>{p.source}, {p.city}, {p.country}</dd>
           <dt className="text-muted">Declared status</dt><dd>{p.declaredStatus}</dd>
-          <dt className="text-muted">Planned</dt><dd>{p.plannedStart} to {p.plannedEnd}</dd>
+          {p.plannedStart && <><dt className="text-muted">Planned</dt><dd>{p.plannedStart} to {p.plannedEnd}</dd></>}
           {p.paidDate && <><dt className="text-muted">Last payment</dt><dd>{p.paidDate}</dd></>}
           {STAGES.map((s) => (
             <div key={s} className="contents">
