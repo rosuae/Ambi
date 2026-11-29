@@ -24,3 +24,11 @@ thresholds:
   min_coverage: 0.6           # share of months with radar data; less -> low confidence
   no_activity_cap_days: 90    # risk score saturates after this many days without activity
   showcase_min_optical: 0.5   # export a project with no post-event radar stage only if photo clarity >= this (README "Showcase rule")
+
+# Projects kept out of the export by hand (ids as in projects.csv `id`); they stay in pipeline/data/showcase.csv
+# with the reason "excluded by hand". Weak or single-sensor cases dropped from the demo.
+showcase_exclude:
+  - dream-170524-41B97AB3     # Бучми 36: photo-only, optical 0.515
+  - dream-080725-531F091E     # Отакара Яроша 12: photo-only, optical 0.595
+  - dream-300925-82FA84FA     # Леся Сердюка 54: photo-only
+  - known-ternopil-stusa-8    # Ternopil, Stusa 8: radar weak, S2 only

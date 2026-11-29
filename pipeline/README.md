@@ -119,6 +119,8 @@ nothing at 10 m. `export-real` analyses every row of `data/projects.csv` but exp
   that max lets 16 of 19 flat buildings pass on noise.
 - Months, not days: a radar stage in the event month itself counts (monthly composites cannot place it before/after
   the event day); a photo change in the event month does not.
+- Manual exclusions: ids listed under `showcase_exclude` in the context config are never exported, whatever they
+  show (weak or single-sensor cases kept out of the demo); `showcase.csv` lists them as "excluded by hand".
 
 Everything else is dropped from the web data (its series/grid/s2/img/radar/registry files are removed) but stays in
 `data/projects.csv`; `data/showcase.csv` lists every analysed project with `shown` and the reason (upserted by key, so a
