@@ -191,7 +191,7 @@ body.mode-detail #scene{opacity:.28;transition-duration:.5s}
 .city-label{
   position:absolute;left:22px;top:-19px;display:flex;flex-direction:column;gap:3px;
   padding:6px 9px;border:1px solid var(--line-2);background:rgba(3,9,20,.72);
-  backdrop-filter:blur(6px);text-align:left;white-space:nowrap;
+  text-align:left;white-space:nowrap; /* no backdrop blur: the Ukraine outline shows through */
 }
 .city-label b{font-family:var(--mono);font-size:10px;letter-spacing:.16em;font-weight:500;color:var(--text)}
 .city-label small{font-family:var(--mono);font-size:8px;letter-spacing:.12em;color:var(--text-3)}
@@ -486,3 +486,67 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
 .stage-card .lost{display:inline-flex;align-items:baseline;gap:5px;padding-left:10px;border-left:1px solid var(--line);color:var(--text-2)}
 .stage-card .lost[hidden]{display:none}
 .stage-card .lost b{font-weight:500;font-size:11px;color:var(--red)}
+/* ---------------- phone (portrait) ---------------- */
+@media (max-width:600px){
+  html,body{overflow:hidden;overscroll-behavior:none}
+  .hud-top{height:52px;padding:0 16px;gap:10px;grid-template-columns:auto 1fr}
+  .hud-top .right{gap:12px;min-width:0;white-space:nowrap}
+  .hud-top #hud-coords,#hud-coords + .sep{display:none}
+  .app{top:52px;bottom:62px}
+  .view{padding:12px 16px 20px}
+  .view-detail,.view-queue{overflow-x:hidden;-webkit-overflow-scrolling:touch}
+
+  /* orbit: globe owns the top half (drag / pinch), the panels scroll in their own box below it */
+  #scene{top:52px;height:48svh}
+  .marker-layer{display:block;top:52px;bottom:auto;height:48svh;overflow:hidden}
+  .view-orbit{top:48svh;padding-top:12px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(2,6,15,.55),rgba(2,6,15,.85))}
+  .view.view-orbit.is-active{pointer-events:auto}
+  .view-orbit .side-panel{flex:none}
+  .right-panel{order:-1}
+  .project-list{overflow:visible}
+  .tele-body h3{font-size:22px}
+  .tele-address,.city-meta,.project-row .sub{font-size:10px}
+  .project-row .name{font-size:14px}
+  .panel-head,.panel-foot,.k,.status{font-size:10px}
+  .city-label{display:none}
+
+  /* queue */
+  .view-title h2{font-size:28px}
+  .queue-row{grid-template-columns:36px 1fr auto;padding:14px 12px}
+  .queue-row .qrank{font-size:16px}
+  .queue-row .qname{font-size:16px}
+  .queue-row .qaddr{font-size:10px;white-space:normal}
+  .queue-foot .foot-grid{grid-template-columns:1fr}
+  .queue-foot .foot-grid > div{border-right:0;border-bottom:1px solid var(--line)}
+  .queue-foot .foot-grid > div:last-child{border-bottom:0}
+
+  /* case file: imagery / 3D, then numbers, then radar chart */
+  .detail-head,.detail-grid{flex:none}
+  .detail-head{gap:8px}
+  .detail-title h2{font-size:24px}
+  .detail-title p{white-space:normal;font-size:10px}
+  .detail-status{flex-wrap:wrap;gap:8px}
+  .imagery-panel{min-height:0}
+  .imagery{flex:none;aspect-ratio:1;min-height:0}
+  .imagery-panel .panel-head{flex-wrap:wrap}
+  .mode-toggle{margin-right:0}
+  .mode-toggle button{padding:8px 14px;font-size:10px}
+  .filmstrip{grid-template-columns:repeat(6,1fr)}
+  .stage-card{max-width:calc(100% - 20px);bottom:38px}
+  .b3d-readout{max-width:calc(100% - 160px)}
+  .b3d-readout small{text-align:right}
+  .metric-big .v{font-size:30px}
+  .metric-big small,.metric-rows .v{font-size:11px}
+  .confidence-note{font-size:12px}
+  .chart{padding:6px 4px 2px}
+  .verdict-copy p{font-size:13px}
+  .verdict-actions{width:100%;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+  .mission-nav{left:16px;right:16px;bottom:12px}
+  .toast{bottom:70px;max-width:calc(100% - 32px)}
+  .boot-inner{width:auto;padding:0 16px}
+}
+@media (max-width:380px){
+  .hud-top .led,.hud-top .led + .sep{display:none}
+}

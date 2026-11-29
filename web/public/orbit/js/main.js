@@ -158,7 +158,7 @@ function selectProject(p, focus = true) {
     row.classList.toggle('is-active', row.dataset.id === p.id);
   });
   updateTelemetry(p);
-  if (globe && focus) globe.focusCity(city);
+  if (globe && focus) globe.focusCity(p);
   document.title = `Ambi — ${p.shortName}`;
 }
 
@@ -271,6 +271,15 @@ function renderDetail(entry) {
     .catch(err => { console.error(err); $('#chart').innerHTML = '<div class="chart-empty">CASE FILE UNAVAILABLE</div>'; });
 }
 
+// phones get a narrow viewBox with bigger type; redrawn when the width crosses 600px
+const phone = matchMedia('(max-width:600px)');
+phone.addEventListener('change', () => { if (caseData) renderChart(caseData); });
+function renderChart(p) {
+  let chart = '';
+  try { chart = buildChart(p.series, ...(phone.matches ? [400, 250] : [1800, 190]), p.keyStages, phone.matches ? 1.6 : 1); } catch (err) { console.warn(err); }
+  $('#chart').innerHTML = chart || '<div class="chart-empty">NO SENTINEL-1 SERIES FOR THIS PROJECT</div>';
+}
+
 function renderCase(p) {
   animateNumber($('#m-plan'), p.planPct, '%');
   const mObs = $('#m-obs');
@@ -286,9 +295,7 @@ function renderCase(p) {
   ]);
   $('#confidence-note').textContent = p.confidenceReason ? `Signal quality: ${p.confidenceReason}` : '';
 
-  let chart = '';
-  try { chart = buildChart(p.series, 1800, 190, p.keyStages); } catch (err) { console.warn(err); }
-  $('#chart').innerHTML = chart || '<div class="chart-empty">NO SENTINEL-1 SERIES FOR THIS PROJECT</div>';
+  renderChart(p);
 
   frames = pickFrames(p.frames, p.keyStages, 12);
   $('.imagery-panel').classList.toggle('is-empty', !frames.length);
@@ -419,7 +426,9 @@ function transitionTo(name, origin) {
   const y = origin?.y ?? window.innerHeight / 2;
   transition.style.setProperty('--x', `${x}px`);
   transition.style.setProperty('--y', `${y}px`);
-  transition.classList.add('on');
+  // into the case file: the globe dives at the project first, the iris follows
+  const lead = name === 'detail' && globe ? globe.focusCity(selected, 1.75) * (currentView === 'orbit' ? 0.45 : 0) : 0;
+  setTimeout(() => transition.classList.add('on'), lead);
 
   setTimeout(() => {
     setView(name);
@@ -427,7 +436,7 @@ function transitionTo(name, origin) {
       transition.classList.remove('on');
       busy = false;
     }, 80);
-  }, 440);
+  }, 440 + lead);
 }
 
 function setView(name) {
