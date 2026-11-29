@@ -1,4 +1,4 @@
-import { loadIndex, loadCase, loadFootprints, fmtMoney, needsVisit, STAGE_COLOR } from './data.js';
+import { loadIndex, loadCase, loadFootprints, fmtMoney, needsVisit, esc, STAGE_COLOR } from './data.js';
 import { createBuildingView, releaseRenderer, centroid, projector } from './building.js';
 import { createGlobe } from './globe.js';
 import { createCityMap } from './citymap.js';
@@ -44,7 +44,7 @@ let caseData = null;
 /* ---------------- helpers ---------------- */
 const pad = n => String(n).padStart(2, '0');
 const statusHTML = s => `<i></i>${s.label}`;
-const NOT_REG = 'NOT IN A REGISTER';
+const NOT_REG = 'REFERENCE · NOT IN A REGISTER';
 const riskText = p => (p.registered ? `RISK ${p.risk}` : NOT_REG);
 // key/value cells that apply to this project (data.js display rules); null values are left out
 const cells = (list, cls = '') => list.filter(([, v]) => v != null)
@@ -59,9 +59,10 @@ const coords = c => latLon(c).replace(' ', ' / ');
 const srcName = p => p.source.split(' (')[0];
 const fullName = p => {
   const n = p.name.replace(/\s*\([^)]*\)$/, '');
-  return n.toUpperCase().startsWith(p.shortName.toUpperCase()) ? n.slice(p.shortName.length).replace(/^\s*[—-]\s*/, '') : n;
+  const rest = n.slice(p.shortName.length);
+  const strip = n.toUpperCase().startsWith(p.shortName.toUpperCase()) && /^($|[\s,—-])/.test(rest);
+  return (strip ? rest.replace(/^[\s,—-]+/, '') : n) || p.name;
 };
-const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
 function animateNumber(el, to, suffix = '', decimals = 0, duration = 800) {
   cancelAnimationFrame(el._raf);
@@ -119,7 +120,7 @@ const onFrame = (points, radius) => markers.update(points, radius);
 
 /* ---------------- globe markers: one per city (js/markers.js) ---------------- */
 function renderMarkers() {
-  markers = createMarkers(markerLayer, cities, { onPick: c => selectProject(c === city ? selected : c.projects[0]) });
+  markers = createMarkers(markerLayer, cities, { surface: canvas, onPick: c => selectProject(c === city ? selected : c.projects[0]) });
   markers.setSelected(city.name);
 }
 
@@ -228,14 +229,14 @@ function renderQueue() {
 
 /* ---------------- detail ---------------- */
 const VERDICT = {
-  none: ['', 'var(--red)', 'NO REBUILDING SEEN', 'The satellite sees no rebuilding. An inspector should check the site.'],
+  none: ['', 'var(--red)', 'NO REBUILDING SEEN', 'The satellite sees no rebuilding.'],
   construction: ['is-amber', 'var(--amber)', 'KEEP WATCHING', 'The satellite sees work underway. Check again after the next monthly pass.'],
   stabilised: ['is-green', 'var(--green)', 'REBUILT', 'The satellite sees the site rebuilt. No visit needed.']
 };
 
 function renderDetail(entry) {
   // header + verdict from the index entry right away; numbers and imagery once the case file loads
-  $('#detail-id').textContent = entry.id.toUpperCase();
+  $('#detail-id').textContent = entry.id.toUpperCase() + (entry.registered ? '' : ` · ${NOT_REG}`);
   $('#detail-name').textContent = entry.shortName;
   $('#detail-fullname').textContent = fullName(entry);
   $('#detail-fullname').title = entry.name;
@@ -253,7 +254,9 @@ function renderDetail(entry) {
   const h3 = verdict.querySelector('h3');
   h3.textContent = needsVisit(entry) ? 'SEND AN INSPECTOR' : title;
   h3.style.color = color;
-  verdict.querySelector('.verdict-copy p').textContent = copy;
+  // the inspector line only where the risk rule asks for a visit (needsVisit), the reference note only off-register
+  verdict.querySelector('.verdict-copy p').textContent = needsVisit(entry) ? `${copy} An inspector should check the site.`
+    : !entry.registered && entry.state === 'none' ? `${copy} This is a reference case, not a register project.` : copy;
 
   const n = registry.indexOf(entry);
   $('#case-pos').textContent = `${pad(n + 1)} / ${pad(registry.length)}`;

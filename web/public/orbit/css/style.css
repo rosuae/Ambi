@@ -183,36 +183,38 @@ body.map-on:not(.mode-queue):not(.mode-detail) .map-back{display:block}
 .btn-primary:hover{box-shadow:0 0 34px rgba(47,139,255,.6);transform:translateY(-1px)}
 .btn-primary span{font-size:14px}
 
-/* globe markers (js/markers.js): spaced dots with a --hit px hit area, one-line labels at close range */
+/* globe markers (js/markers.js): dots fixed at their true spot; picking runs on the canvas, so markers take no pointer events */
 .marker-layer{position:fixed;inset:0;pointer-events:none;z-index:4}
 .city-marker{
   position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;
-  cursor:pointer;pointer-events:auto;color:inherit;transition:opacity .3s ease,visibility .3s;
+  pointer-events:none;color:inherit;transition:opacity .3s ease,visibility .3s;
 }
-.city-marker::before{content:"";position:absolute;left:calc(var(--hit) / -2);top:calc(var(--hit) / -2);width:var(--hit);height:var(--hit);border-radius:50%}
 .city-marker.is-hidden{opacity:0;visibility:hidden}
-.city-marker:focus-visible{outline:0}
+.city-marker:focus-visible{outline:0;z-index:2}
 .city-marker .dot{
-  position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;
-  background:var(--c);box-shadow:0 0 0 2px rgba(2,6,15,.9),0 0 12px 2px var(--c);transition:transform .2s var(--ease);
+  position:absolute;left:-4.5px;top:-4.5px;width:9px;height:9px;border-radius:50%;
+  background:var(--c);box-shadow:0 0 0 1.5px rgba(2,6,15,.9),0 0 10px 1px var(--c);transition:transform .2s var(--ease);
 }
-.city-marker:is(:hover,:focus-visible) .dot{transform:scale(1.5)}
 .city-marker:focus-visible .dot{outline:2px solid var(--blue-2);outline-offset:3px}
-.city-marker .leader{position:absolute;left:0;top:0;width:var(--len);height:1px;background:rgba(140,194,255,.5);transform-origin:0 0;transform:rotate(var(--ang))}
-.city-marker .ring{display:none;position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:1px solid var(--c);animation:ping 2.6s var(--ease) infinite}
+.city-marker .ring{display:none;position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;border:1px solid var(--c);animation:ping 2.6s var(--ease) infinite}
 .city-marker.is-selected .ring{display:block}
 .city-label,.cluster-label{
   position:absolute;white-space:nowrap;pointer-events:none;
   font-family:var(--mono);font-size:10px;line-height:18px;letter-spacing:.16em;color:var(--text);
   padding:0 6px;background:rgba(3,9,20,.82);border:1px solid var(--line-2);
 }
-.city-label{display:none;left:12px;top:-9px}
+/* offsets match GAP in markers.js */
+.city-label{display:none;left:12px;top:0;transform:translateY(-50%)}
 .city-marker[data-side="l"] .city-label{left:auto;right:12px}
 .city-marker[data-side="b"] .city-label{left:0;top:10px;transform:translateX(-50%)}
-.city-marker[data-side="t"] .city-label{left:0;top:-28px;transform:translateX(-50%)}
-.marker-layer.is-close .city-marker:not([data-side=""]) .city-label,
-.city-marker:is(:hover,:focus-visible) .city-label{display:block}
-.city-marker:is(:hover,:focus-visible){z-index:2}
+.city-marker[data-side="t"] .city-label{left:0;top:auto;bottom:10px;transform:translateX(-50%)}
+.city-marker:not([data-side=""]) .city-label,.city-marker:focus-visible .city-label{display:block}
+.marker-layer.is-measuring .city-label{display:block;visibility:hidden}
+@media (hover:hover){
+  .city-marker.is-hover{z-index:2}
+  .city-marker.is-hover .city-label{display:block}
+  .city-marker.is-hover .dot{transform:scale(1.4)}
+}
 .cluster-label{left:0;top:0;color:var(--text-2);border-color:var(--line);transition:opacity .3s}
 .cluster-label.is-hidden{opacity:0}
 @keyframes ping{
