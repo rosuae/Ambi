@@ -14,6 +14,8 @@
 <body class="booting">
 
 <canvas id="scene" aria-hidden="true"></canvas>
+<div id="citymap" class="citymap" role="region" aria-label="City map of the selected project"></div>
+<button class="btn-ghost map-back" id="map-back" type="button">← ORBIT</button>
 <div class="fx-grid" aria-hidden="true"></div>
 <div class="fx-vignette" aria-hidden="true"></div>
 
@@ -86,7 +88,7 @@
   <!-- ================= QUEUE ================= -->
   <section class="view view-queue" data-view="queue">
     <div class="view-title">
-      <span class="k">INSPECTOR QUEUE / <span id="queue-city"></span></span>
+      <span class="k">INSPECTOR QUEUE</span>
       <h2>ORDERED BY RISK.<br>NOT ALPHABETICALLY.</h2>
     </div>
     <div class="queue-layout">
@@ -121,7 +123,7 @@
   <!-- ================= DETAIL ================= -->
   <section class="view view-detail" data-view="detail">
     <header class="detail-head">
-      <button class="btn-ghost" id="detail-back" type="button">← ORBIT</button>
+      <button class="btn-ghost" id="detail-back" type="button">← CITY MAP</button>
       <div class="detail-title">
         <span class="k">CASE FILE / <span id="detail-id"></span></span>
         <h2 id="detail-name"></h2>

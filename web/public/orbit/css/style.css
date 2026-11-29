@@ -44,6 +44,20 @@ img{display:block;max-width:100%}
 body.ready #scene{opacity:1}
 body.mode-queue #scene{opacity:.55;transition-duration:.5s}
 body.mode-detail #scene{opacity:.28;transition-duration:.5s}
+/* city map (js/citymap.js): cross-fades in over the end of the globe dive, panels stay on top */
+#citymap{position:fixed;inset:0;z-index:1;opacity:0;visibility:hidden;background:var(--bg);
+  transition:opacity .7s var(--ease),visibility 0s .7s}
+#citymap.on{opacity:1;visibility:visible;transition:opacity .7s var(--ease)}
+body.map-on #scene{opacity:0;transition-duration:.7s}
+body.map-on .fx-grid,body.map-on .marker-layer,body.map-on .orbit-hint{opacity:0;visibility:hidden}
+body.mode-queue #citymap.on{opacity:.4}
+body.mode-detail #citymap.on{opacity:.22}
+.map-back{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:12;display:none}
+body.map-on:not(.mode-queue):not(.mode-detail) .map-back{display:block}
+.citymap .maplibregl-ctrl-attrib{background:rgba(2,6,15,.7);color:var(--text-3);font-family:var(--mono);font-size:9px}
+.citymap .maplibregl-ctrl-attrib a{color:var(--text-2)}
+.citymap .maplibregl-ctrl-attrib-button{filter:invert(1) opacity(.6)}
+.citymap .maplibregl-ctrl-bottom-right{bottom:64px} /* clear of the mission nav */
 .fx-grid{
   position:fixed;inset:0;z-index:1;pointer-events:none;
   background-image:
@@ -497,6 +511,9 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
   /* orbit: globe owns the top half (drag / pinch), the panels scroll in their own box below it */
   #scene{top:52px;height:48svh}
   .marker-layer{display:block;top:52px;bottom:auto;height:48svh;overflow:hidden}
+  #citymap{top:52px;bottom:auto;height:48svh}
+  .map-back{top:62px;left:16px;transform:none}
+  .citymap .maplibregl-ctrl-bottom-right{bottom:0}
   .view-orbit{top:48svh;padding-top:12px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
     border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(2,6,15,.55),rgba(2,6,15,.85))}
   .view.view-orbit.is-active{pointer-events:auto}
