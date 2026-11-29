@@ -4,9 +4,10 @@
 const STATE = {
   stabilised:   { label: 'REBUILT',            color: '#7DFFB2', cls: 'ok'   },
   construction: { label: 'UNDER CONSTRUCTION', color: '#FFC46B', cls: 'warn' },
-  none:         { label: 'NO ACTIVITY',        color: '#FF5C7A', cls: 'bad'  }
+  none:         { label: 'NO ACTIVITY',        color: '#FF5C7A', cls: 'bad'  },
+  disagree:     { label: 'SENSORS DISAGREE',   color: '#FFC46B', cls: 'warn' }
 };
-export const STAGE_COLOR = { before: '#8FA3C4', destroyed: '#FF5C7A', construction: '#FFC46B', rebuilt: '#7DFFB2' };
+export const STAGE_COLOR = { before: '#8FA3C4', destroyed: '#FF5C7A', construction: '#FFC46B', rebuilt: '#7DFFB2', photo: '#FFC46B' }; // photo: the photo-rebuild frame, not a radar stage
 const BASE = '/data/registry';
 let version = '';
 const cases = new Map();
@@ -22,13 +23,18 @@ export const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(
 // - risk is red only when an inspector visit is due (same rule as the Next case page), else neutral.
 // - days without activity only while the satellite sees no activity (state none).
 // - lostPct: share of the footprint lost in the destruction, only when measured and > 0.
+// - photoRebuilt: month the photos show a new structure (pipeline `optical`), a marker next to the radar stages, never one of them.
+// - verdict: 'disagree' when radar sees no rebuilding (state none) but the photos do (optical), else the radar state.
+//   Status pills, globe dots and the case-file recommendation all follow it; radar stages and risk stay radar's.
 export const needsVisit = p => p.state === 'none' && p.riskScore > 0.5;
 function fromEntry(e) {
   const registered = !!e.registered;
   const lost = pct(e.extentShare);
+  const verdict = e.state === 'none' && e.optical ? 'disagree' : e.state;
   return {
     ...e,
-    stateInfo: STATE[e.state] || { label: String(e.state).toUpperCase(), color: '#8FA3C4', cls: 'info' },
+    verdict,
+    stateInfo: STATE[verdict] || { label: String(e.state).toUpperCase(), color: '#8FA3C4', cls: 'info' },
     registered,
     risk: registered ? Number(e.riskScore || 0).toFixed(2) : null,
     riskCls: needsVisit(e) ? 'bad' : 'info',
@@ -37,6 +43,7 @@ function fromEntry(e) {
     observedPct: pct(e.observedProgress),
     daysNoActivity: registered && e.state === 'none' ? e.daysNoActivity ?? null : null,
     lostPct: lost > 0 ? lost : null,
+    photoRebuilt: e.optical?.rebuiltFrom ?? null,
     signal: e.confidence ? e.confidence.toUpperCase() : null
   };
 }

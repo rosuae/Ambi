@@ -28,6 +28,8 @@ class Thresholds:
     min_coverage: float = 0.6
     no_activity_cap_days: int = 90
     showcase_min_optical: float = 0.5
+    optical_rebuild_z: float = 7.0
+    optical_rebuild_frames: int = 6
 
 
 @dataclass(frozen=True)

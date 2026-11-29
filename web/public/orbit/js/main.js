@@ -231,7 +231,8 @@ function renderQueue() {
 const VERDICT = {
   none: ['', 'var(--red)', 'NO REBUILDING SEEN', 'The satellite sees no rebuilding.'],
   construction: ['is-amber', 'var(--amber)', 'KEEP WATCHING', 'The satellite sees work underway. Check again after the next monthly pass.'],
-  stabilised: ['is-green', 'var(--green)', 'REBUILT', 'The satellite sees the site rebuilt. No visit needed.']
+  stabilised: ['is-green', 'var(--green)', 'REBUILT', 'The satellite sees the site rebuilt. No visit needed.'],
+  disagree: ['is-amber', 'var(--amber)', 'SENSORS DISAGREE', 'Radar sees no rebuilding.'] // copy gets the photo month
 };
 
 function renderDetail(entry) {
@@ -245,14 +246,15 @@ function renderDetail(entry) {
   $('#detail-risk').className = `status ${entry.riskCls}`;
   $('#detail-risk').innerHTML = `<i></i>${riskText(entry)}`;
 
-  const [cls, color, title, copy] = VERDICT[entry.state] || VERDICT.none;
+  const [cls, color, title, base] = VERDICT[entry.verdict] || VERDICT.none;
+  const copy = entry.verdict === 'disagree' ? `${base} Photos show a new structure from ${entry.photoRebuilt}.` : base;
   const verdict = $('.verdict-panel');
   const action = $('#send-inspector');
   verdict.classList.remove('is-amber', 'is-green');
   action.classList.remove('is-amber', 'is-green');
   if (cls) { verdict.classList.add(cls); action.classList.add(cls); }
   const h3 = verdict.querySelector('h3');
-  h3.textContent = needsVisit(entry) ? 'SEND AN INSPECTOR' : title;
+  h3.textContent = needsVisit(entry) && entry.verdict !== 'disagree' ? 'SEND AN INSPECTOR' : title;
   h3.style.color = color;
   // the inspector line only where the risk rule asks for a visit (needsVisit), the reference note only off-register
   verdict.querySelector('.verdict-copy p').textContent = needsVisit(entry) ? `${copy} An inspector should check the site.`
@@ -313,7 +315,7 @@ function renderCase(p) {
 
   renderChart(p);
 
-  frames = pickFrames(p.frames, p.keyStages, 12);
+  frames = pickFrames(p.frames, p.photoRebuilt ? { ...p.keyStages, photo: p.photoRebuilt } : p.keyStages, 12);
   $('.imagery-panel').classList.toggle('is-empty', !frames.length);
   $('#imagery-tag').textContent = `10 M / ${p.boxM} M BOX`;
   // open on the first frame after the destruction when there is one, else the latest
@@ -356,7 +358,10 @@ function setStage(i, animate = true) {
   stageIndex = Math.max(0, Math.min(frames.length - 1, i));
   const frame = frames[stageIndex];
   if (!frame) return;
-  $('#stage-date').textContent = `${frame.date || frame.month}${frame.stage ? ' / ' + frame.stage.toUpperCase() : ''}`;
+  const photo = caseData?.photoRebuilt && frame.month >= caseData.photoRebuilt; // from the photo-rebuild frame on
+  const tag = photo ? 'REBUILT (PHOTOS)' : frame.stage && frame.stage !== 'photo' ? frame.stage.toUpperCase() : '';
+  $('#stage-date').textContent = `${frame.date || frame.month}${tag ? ' / ' + tag : ''}`;
+  $('#stage-date').classList.toggle('photo', !!photo);
   $('#filmstrip').querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === stageIndex));
   $('#stage-range').value = String(stageIndex);
   setChartCursor($('#chart svg'), frame.month);
@@ -392,6 +397,7 @@ function renderStageCard(p) {
   const list = Object.entries(p.keyStages || {}).filter(([, m]) => m).sort((a, b) => a[1].localeCompare(b[1]));
   $('#stage-card').innerHTML = list.map(([k, m]) =>
     `<button type="button" data-month="${m}" style="--stage:${STAGE_COLOR[k]}"><i></i>${k.toUpperCase()} <b>${m}</b></button>`).join('') +
+    (p.photoRebuilt ? `<button type="button" class="photo" data-month="${esc(p.photoRebuilt)}"><i></i>PHOTOS: REBUILT <b>${esc(p.photoRebuilt)}</b></button>` : '') +
     (p.lostPct != null && p.keyStages?.destroyed ? `<span class="lost" hidden><b>${p.lostPct}%</b> OF THE FOOTPRINT LOST</span>` : '');
 }
 
