@@ -5,7 +5,7 @@ Work on one task from `docs/TASKS.md` at a time and tick it off when done.
 Full PRD (team doc): https://claude.ai/artifact/WtntunVL6TBD4dtqbXPNhM
 
 ## Tech Stack
-- Frontend: Next.js (App Router) + TypeScript + Tailwind + Lucide icons, map with MapLibre GL (or Leaflet), charts with Recharts.
+- Frontend: Next.js only serves the static `/orbit` page (`web/public/orbit`: vanilla JS + Three.js, MapLibre GL for the city map); no Tailwind, Lucide or Recharts.
 - Data: static files precomputed offline, served from `web/public/data/` (GeoJSON + JSON + PNG). No database, no backend server in the MVP.
 - Pipeline: Python 3.12 in `pipeline/` — openEO on Copernicus Data Space Ecosystem, geopandas, rasterio. Runs offline, writes into `web/public/data/`.
 - AI/APIs: none required at demo time. Copernicus Data Space (openEO / Sentinel Hub) only in the pipeline.

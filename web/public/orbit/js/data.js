@@ -1,7 +1,6 @@
 // Reads the registry (docs/ARCHITECTURE.md "Registry (read contract)").
 // Boot reads only index.json; a case file adds projects/<id>.json + the assets `entry.assets` lists.
 
-// Same semantics as web/lib/format.ts STATE_COLOR, in this console's HUD tones.
 const STATE = {
   stabilised:   { label: 'REBUILT',            color: '#7DFFB2', cls: 'ok'   },
   construction: { label: 'UNDER CONSTRUCTION', color: '#FFC46B', cls: 'warn' },
@@ -15,7 +14,7 @@ const cases = new Map();
 const pct = v => (v == null ? null : Math.round(v * 100));
 export const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r.json(); });
 
-// Display rules, one place for the globe panel, queue and case file (the Next app: web/lib/format.ts).
+// Display rules, one place for the globe panel, queue and case file.
 // A value that does not apply is null and its field is hidden, never shown as '—' or 0.
 // - registered: from the pipeline (projects.csv `registered`). Reference rows (e.g. public reporting) say NOT IN A REGISTER instead of
 //   plan, paid, risk and days (risk is 0 by construction without payments).
