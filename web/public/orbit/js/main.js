@@ -1,4 +1,4 @@
-import { loadIndex, loadCase, loadFootprints, fmtMoney, needsVisit, esc, STAGE_COLOR } from './data.js';
+import { loadIndex, loadCase, loadFootprints, fmtMoney, needsVisit, esc, STAGE_COLOR, PHONE_MQ } from './data.js';
 import { createBuildingView, releaseRenderer, centroid, projector } from './building.js';
 import { createGlobe } from './globe.js';
 import { createCityMap } from './citymap.js';
@@ -142,6 +142,7 @@ function renderCity() {
 
 function selectProject(p, focus = true) {
   selected = p;
+  document.body.classList.remove('sheet-open'); // mobile-polish
   if (city.name !== p.city) { city = cities.find(c => c.name === p.city); renderCity(); markers.setSelected(city.name); }
   projectList.querySelectorAll('.project-row').forEach(row => {
     row.classList.toggle('is-active', row.dataset.id === p.id);
@@ -287,8 +288,8 @@ function renderDetail(entry) {
     .catch(err => { console.error(err); $('#chart').innerHTML = '<div class="chart-empty">CASE FILE UNAVAILABLE</div>'; });
 }
 
-// phones get a narrow viewBox with bigger type; redrawn when the width crosses 860px (same as the phone CSS)
-const phone = matchMedia('(max-width:860px)');
+// phones get a narrow viewBox with bigger type; redrawn when the phone layout switches
+const phone = matchMedia(PHONE_MQ);
 phone.addEventListener('change', () => { if (caseData) renderChart(caseData); });
 function renderChart(p) {
   let chart = '';
@@ -357,10 +358,11 @@ function setStage(i, animate = true) {
   const frame = frames[stageIndex];
   if (!frame) return;
   $('#stage-date').textContent = `${frame.date || frame.month}${frame.stage ? ' / ' + frame.stage.toUpperCase() : ''}`;
-  $('#filmstrip').querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === stageIndex));
-  // mobile-polish: keep the active thumb in view when the filmstrip scrolls sideways (phones); horizontal only
-  const fs = $('#filmstrip'), on = fs.querySelector('.on');
-  if (on && fs.scrollWidth > fs.clientWidth) fs.scrollLeft = on.offsetLeft - (fs.clientWidth - on.offsetWidth) / 2;
+  const fs = $('#filmstrip');
+  fs.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === stageIndex));
+  // mobile-polish: keep the active thumb in the sideways-scrolling strip; horizontal only, so scrubbing the chart never scrolls the page
+  const on = fs.children[stageIndex];
+  if (on && fs.scrollWidth > fs.clientWidth) fs.scrollLeft = on.offsetLeft - fs.offsetLeft - (fs.clientWidth - on.offsetWidth) / 2;
   $('#stage-range').value = String(stageIndex);
   setChartCursor($('#chart svg'), frame.month);
   const lost = $('#stage-card .lost');
@@ -461,6 +463,7 @@ function transitionTo(name, origin) {
 
 function setView(name) {
   currentView = name;
+  document.body.classList.remove('sheet-open'); // mobile-polish
   views.forEach(v => v.classList.toggle('is-active', v.dataset.view === name));
   navBtns.forEach(b => b.classList.toggle('on', b.dataset.nav === name));
   document.body.classList.toggle('mode-queue', name === 'queue');
@@ -508,8 +511,10 @@ function bindEvents() {
   });
   const toGlobe = () => { mapWanted = false; transitionTo('orbit'); };
   $('#map-back').addEventListener('click', toGlobe);
-  // mobile-polish: on the phone city map the selected-project panel is a bottom sheet; tap it to expand / collapse
-  $('#telemetry').addEventListener('click', e => { if (!e.target.closest('button')) document.body.classList.toggle('sheet-open'); });
+  // mobile-polish: on the phone city map the selected-project panel is a bottom sheet; its head expands / collapses it
+  $('#telemetry .panel-head').addEventListener('click', () => {
+    if (document.body.classList.contains('map-on') && phone.matches) document.body.classList.toggle('sheet-open');
+  });
 
   $('#send-inspector').addEventListener('click', e => { e.preventDefault(); transitionTo('queue'); });
 

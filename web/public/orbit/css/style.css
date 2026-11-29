@@ -426,21 +426,6 @@ body.detail-open .view-detail .verdict-panel{animation-delay:.26s}
   .imagery-panel{min-height:420px}
   .view-detail{overflow:auto}
 }
-@media (max-width:860px){
-  .hud-top .mission{display:none}
-  .hud-top{grid-template-columns:1fr 1fr}
-  .view{padding:14px}
-  .view-orbit{display:flex;flex-direction:column;overflow:auto;gap:12px}
-  .side-panel{max-height:none;width:100%;margin-top:0}
-  .marker-layer{display:none}
-  .orbit-hint{display:none}
-  .queue-layout{grid-template-columns:1fr}
-  .queue-row{grid-template-columns:48px 1fr 90px;gap:10px}
-  .queue-row .qmetric,.queue-row .qbar,.queue-row .qopen{display:none}
-  .detail-head{grid-template-columns:1fr;gap:10px}
-  .detail-title h2{font-size:30px}
-  .view-title h2{font-size:34px}
-  .verdict-panel{flex-direction:column;align-items:flex-start}
 }
 
 /* ---------------- focus + motion ---------------- */
@@ -505,7 +490,8 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
    Portrait phones, 601–860px and landscape phones share this block; the orbit layout splits below:
    portrait = globe on top, panels under it, city map full height with a bottom sheet;
    landscape = globe left, panels in a right column. Desktop (>860px, taller than 500px) is untouched. */
-@media (max-width:860px),(max-height:500px) and (orientation:landscape){
+/* phone condition: keep in sync with PHONE_MQ in js/data.js */
+@media (max-width:860px),(max-height:500px) and (orientation:landscape) and (pointer:coarse){
   :root{
     --hud:calc(52px + env(safe-area-inset-top,0px));
     --nav:calc(72px + env(safe-area-inset-bottom,0px));
@@ -537,6 +523,9 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
   .btn-danger{height:48px;width:100%;justify-content:center;font-size:12px}
 
   /* orbit panels */
+  .view-orbit{display:flex;flex-direction:column;overflow:auto;gap:12px}
+  .side-panel{max-height:none;width:100%;margin-top:0}
+  .orbit-hint{display:none}
   .view-orbit .side-panel{flex:none}
   .right-panel{order:-1}
   .project-list{overflow:visible}
@@ -556,6 +545,8 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
   .queue-row > .status{grid-column:2;justify-self:start}
   .queue-row .qname{font-size:clamp(16px,4.6vw,19px);overflow-wrap:anywhere}
   .queue-row .qaddr{font-size:var(--label);white-space:normal}
+  .queue-layout{grid-template-columns:1fr}
+  .queue-row .qmetric,.queue-row .qbar,.queue-row .qopen{display:none}
   .queue-foot .foot-grid{grid-template-columns:1fr}
   .queue-foot .foot-grid > div{border-right:0;border-bottom:1px solid var(--line)}
   .queue-foot .foot-grid > div:last-child{border-bottom:0}
@@ -610,7 +601,8 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
   .metrics-panel{display:grid;grid-template-columns:1fr 1fr}
   .metrics-panel > :not(.metric-big){grid-column:1 / -1}
   .metric-big{display:flex;flex-direction:column;gap:4px;padding:12px 14px}
-  .metric-big + .metric-big{border-left:1px solid var(--line)}
+  .metric-big:not([hidden]) + .metric-big{border-left:1px solid var(--line)}
+  .metric-big[hidden] + .metric-big,.metric-big:has(+ .metric-big[hidden]){grid-column:1 / -1}
   .metric-big .v{order:1;font-size:clamp(34px,11vw,48px);letter-spacing:-.02em}
   .metric-big small{order:2;margin-top:0}
   .metric-rows > div{padding:9px 14px;gap:12px}
@@ -630,13 +622,9 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
   .boot-sub{font-size:var(--label);line-height:1.6}
   .marker-layer{display:block;overflow:hidden}
   .city-label,.cluster-label{font-size:11px;line-height:20px}
-}
-@media (max-width:380px){
-  .hud-top .led,.hud-top .led + .sep{display:none}
-}
 
-/* portrait (and 601–860px): globe above, panels below; on the city map the selected project is a bottom sheet */
-@media (max-width:860px) and (min-height:501px){
+  /* default (portrait, 601–860px, short windows): globe above, panels below; on the city map the selected project is a bottom sheet */
+  @media not all and (max-height:500px) and (orientation:landscape) and (pointer:coarse){
   #scene{top:var(--hud);height:48svh}
   .marker-layer{top:var(--hud);bottom:auto;height:48svh}
   #citymap{top:var(--hud);bottom:auto;height:48svh}
@@ -653,12 +641,16 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
   body.map-on .right-panel .panel-head::before{content:"";position:absolute;left:50%;top:5px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line-2)}
   body.map-on:not(.sheet-open) :is(.left-panel,.tele-address,.tele-grid,.risk-track,.spark,#telemetry .panel-foot){display:none}
   body.map-on:not(.sheet-open) .tele-body{flex-direction:row;align-items:center;gap:12px;padding:10px 14px 12px}
-  body.map-on:not(.sheet-open) .tele-body h3{flex:1;min-width:0;font-size:clamp(18px,5vw,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  body.map-on:not(.sheet-open) .tele-body h3{flex:1;min-width:0;font-size:clamp(18px,5vw,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body.map-on:not(.sheet-open) #open-file{width:auto;flex:none;padding:0 18px}
+  }
+}
+@media (max-width:380px){
+  .hud-top .led,.hud-top .led + .sep{display:none}
 }
 
 /* landscape phone: globe / city map left, panels in a scrolling right column */
-@media (max-height:500px) and (orientation:landscape){
+@media (max-height:500px) and (orientation:landscape) and (pointer:coarse){
   :root{--hud:calc(44px + env(safe-area-inset-top,0px));--nav:calc(60px + env(safe-area-inset-bottom,0px));--col:min(380px,46vw)}
   .hud-top .brand-mark{height:22px}
   .mission-nav{bottom:calc(8px + env(safe-area-inset-bottom,0px));height:44px}
@@ -671,7 +663,8 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
   .detail-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .imagery-panel{grid-column:1;grid-row:1}
   .metrics-panel{grid-column:2;grid-row:1;align-self:start}
+  .imagery{aspect-ratio:4/3}
   .chart-panel,.verdict-panel{grid-column:1 / -1}
   .chart svg{max-height:70svh}
-  body:is(.mode-queue,.mode-detail) #citymap{width:100%}
+  body:is(.mode-queue,.mode-detail) :is(#scene,#citymap.on){opacity:0} /* the left-hand map / globe would dim only half the screen */
 }

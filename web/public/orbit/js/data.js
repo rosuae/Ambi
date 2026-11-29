@@ -7,6 +7,8 @@ const STATE = {
   none:         { label: 'NO ACTIVITY',        color: '#FF5C7A', cls: 'bad'  }
 };
 export const STAGE_COLOR = { before: '#8FA3C4', destroyed: '#FF5C7A', construction: '#FFC46B', rebuilt: '#7DFFB2' };
+// phone layout condition, same string as the phone @media in css/style.css
+export const PHONE_MQ = '(max-width:860px),(max-height:500px) and (orientation:landscape) and (pointer:coarse)';
 const BASE = '/data/registry';
 let version = '';
 const cases = new Map();
