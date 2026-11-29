@@ -231,11 +231,12 @@ export function createGlobe(canvas, cities, onFrame) {
       blending: THREE.AdditiveBlending, depthWrite: false
     }));
     line.rotation.x = tilt;
+    line.userData.curve = curve;
     scene.add(line);
     return line;
   }
 
-  ellipseRing(1.52, 1.0, -0.36, 0.30);
+  const satOrbit = ellipseRing(1.52, 1.0, -0.36, 0.30); // the satellite rides exactly on this line
   ellipseRing(1.28, 0.84, 0.55, 0.16);
   ellipseRing(1.52, 1.0, -0.36, 0.85, 0.9, 2.15);
 
@@ -382,10 +383,9 @@ export function createGlobe(canvas, cities, onFrame) {
     pointsMat.uniforms.uPixel.value = renderer.getPixelRatio();
 
     const t = reduceMotion ? 0 : performance.now() / 1000;
-    const a = t * 0.16;
-    const ex = Math.cos(a) * 1.52;
-    const ez = Math.sin(a) * 1.0;
-    sat.position.set(ex, ez * Math.sin(-0.36), ez * Math.cos(-0.36));
+    // constant speed along the drawn orbit line: arc-length position on its own curve, same tilt as the line
+    const q = satOrbit.userData.curve.getPointAt((t / 40) % 1);
+    sat.position.set(q.x, 0, q.y).applyEuler(satOrbit.rotation);
     satGlow.position.copy(sat.position);
 
     halo.material.opacity = 0.30 + Math.sin(t * 0.7) * 0.03;
