@@ -1,5 +1,5 @@
 {
- "version": "2026-11-29-46671984",
+ "version": "2026-11-29-06c4d939",
  "snapshotDate": "2026-11-29",
  "count": 9,
  "projects": [
@@ -31,6 +31,7 @@
    "observedProgress": 0.5,
    "daysNoActivity": 0,
    "confidenceReason": "orbits disagree",
+   "nameEn": "Emergency restoration works (major repair) of the apartment building of the FLORA-13 residential complex at 72 Natalii Uzhvii St (entrances 1-3), Kharkiv",
    "clarity": {
     "radar": 0.258,
     "optical": 0.7,
@@ -74,6 +75,8 @@
    "observedProgress": 0.0,
    "daysNoActivity": 424,
    "confidenceReason": "footprint has 11 px (< 20)",
+   "nameEn": "Emergency restoration works (major repair) of the apartment building at 56 Lesia Serdiuka St, Kharkiv",
+   "shortNameEn": "LESIA SERDIUKA 56",
    "clarity": {
     "radar": 0.395,
     "optical": 0.439,

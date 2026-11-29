@@ -242,6 +242,8 @@ function renderDetail(entry) {
   $('#detail-name').textContent = entry.shortName;
   $('#detail-fullname').textContent = fullName(entry);
   $('#detail-fullname').title = entry.name;
+  $('#detail-orig').textContent = entry.nameOriginal ? `${entry.country}: ${entry.nameOriginal}` : '';
+  $('#detail-orig').title = entry.nameOriginal || '';
   $('#detail-why').textContent = entry.showcaseReason ? `RADAR: ${entry.showcaseReason.replace(/\s*\(radar\)$/, '')}` : '';
   $('#detail-status').innerHTML = `<span class="status ${entry.stateInfo.cls}">${statusHTML(entry.stateInfo)}</span>`;
   $('#detail-risk').className = `status ${entry.riskCls}`;

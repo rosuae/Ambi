@@ -67,6 +67,7 @@ def _entry(f: dict, data: Path) -> dict:
         "expectedProgress": p.get("expectedProgress") if p.get("plannedStart") and p.get("plannedEnd") else None,
         "observedProgress": p["observedProgress"], "daysNoActivity": p["daysNoActivity"],
         "confidenceReason": p.get("confidenceReason"),
+        **{k: p[k] for k in ("nameEn", "shortNameEn") if p.get(k)},
         **({"clarity": p["clarity"]} if p.get("clarity") else {}),
         **({"showcaseReason": p["showcaseReason"]} if p.get("showcaseReason") else {}),
         "optical": p.get("optical"),
