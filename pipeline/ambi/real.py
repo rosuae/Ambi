@@ -11,7 +11,7 @@ import pandas as pd
 from .cdse import chip_path, s2_path
 from .cell_heights import cells_json
 from .chips import load_chip, masks
-from .clarity import clarity, optical_clarity, radar_clarity
+from .clarity import clarity, footprint_colour, optical_clarity, optical_rebuild, radar_clarity, sensors_disagree
 from .classify import build_project, expected_progress, monthly_index
 from .config import PIPELINE_DIR, Config
 from .export import grid_json, project_feature, series_json, write_all
@@ -180,6 +180,11 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
             radar, m = 0.0, radar_clarity(contrasts, {}, k, since=pd.Period(event_month, "M"))[1]
         cl = clarity(radar, optical_clarity(s2[0], s2[1], poly, m) if s2 else 0.0, m)
         feature["properties"]["clarity"] = cl
+        # photos as a second opinion after a radar destruction; radar's own stages and state stay untouched
+        optical = optical_rebuild(footprint_colour(s2[0], s2[1], poly), project.key_stages.get("destroyed"),
+                                  cfg.thresholds.optical_rebuild_z, cfg.thresholds.optical_rebuild_frames) if s2 else None
+        feature["properties"]["optical"] = optical
+        feature["properties"]["sensorsDisagree"] = sensors_disagree(project.state, optical)
         states[pid] = (meta, project.state, "destroyed" in project.key_stages)  # validation counts every analysed project
         excluded = meta.id in cfg.showcase_exclude
         reason = None if excluded else showcase_reason(project.key_stages, cl, event_month,

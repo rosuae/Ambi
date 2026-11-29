@@ -231,7 +231,8 @@ function renderQueue() {
 const VERDICT = {
   none: ['', 'var(--red)', 'NO REBUILDING SEEN', 'The satellite sees no rebuilding.'],
   construction: ['is-amber', 'var(--amber)', 'KEEP WATCHING', 'The satellite sees work underway. Check again after the next monthly pass.'],
-  stabilised: ['is-green', 'var(--green)', 'REBUILT', 'The satellite sees the site rebuilt. No visit needed.']
+  stabilised: ['is-green', 'var(--green)', 'REBUILT', 'The satellite sees the site rebuilt. No visit needed.'],
+  disagree: ['is-amber', 'var(--amber)', 'SENSORS DISAGREE', 'Radar sees no rebuilding.']
 };
 
 function renderDetail(entry) {
@@ -245,17 +246,20 @@ function renderDetail(entry) {
   $('#detail-risk').className = `status ${entry.riskCls}`;
   $('#detail-risk').innerHTML = `<i></i>${riskText(entry)}`;
 
-  const [cls, color, title, copy] = VERDICT[entry.state] || VERDICT.none;
+  const disagree = entry.verdict === 'disagree';
+  const [cls, color, title, copy] = VERDICT[entry.verdict] || VERDICT.none;
   const verdict = $('.verdict-panel');
   const action = $('#send-inspector');
   verdict.classList.remove('is-amber', 'is-green');
   action.classList.remove('is-amber', 'is-green');
   if (cls) { verdict.classList.add(cls); action.classList.add(cls); }
   const h3 = verdict.querySelector('h3');
-  h3.textContent = needsVisit(entry) ? 'SEND AN INSPECTOR' : title;
+  h3.textContent = needsVisit(entry) && !disagree ? 'SEND AN INSPECTOR' : title;
   h3.style.color = color;
   // the inspector line only where the risk rule asks for a visit (needsVisit), the reference note only off-register
-  verdict.querySelector('.verdict-copy p').textContent = needsVisit(entry) ? `${copy} An inspector should check the site.`
+  verdict.querySelector('.verdict-copy p').textContent = disagree
+    ? `${copy} Photos show a new structure from ${entry.photoRebuilt}. An inspector should check the site.`
+    : needsVisit(entry) ? `${copy} An inspector should check the site.`
     : !entry.registered && entry.state === 'none' ? `${copy} This is a reference case, not a register project.` : copy;
 
   const n = registry.indexOf(entry);
@@ -392,6 +396,7 @@ function renderStageCard(p) {
   const list = Object.entries(p.keyStages || {}).filter(([, m]) => m).sort((a, b) => a[1].localeCompare(b[1]));
   $('#stage-card').innerHTML = list.map(([k, m]) =>
     `<button type="button" data-month="${m}" style="--stage:${STAGE_COLOR[k]}"><i></i>${k.toUpperCase()} <b>${m}</b></button>`).join('') +
+    (p.photoRebuilt ? `<button type="button" class="photo" data-month="${p.photoRebuilt}"><i></i>PHOTOS: REBUILT <b>${p.photoRebuilt}</b></button>` : '') +
     (p.lostPct != null && p.keyStages?.destroyed ? `<span class="lost" hidden><b>${p.lostPct}%</b> OF THE FOOTPRINT LOST</span>` : '');
 }
 

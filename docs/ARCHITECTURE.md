@@ -98,6 +98,8 @@ type Project = {
   evidence: Evidence[];
   images?: Partial<Record<Stage, string>>;    // P1: /data/img/<id>_<stage>.png
   orbit?: "asc" | "desc";   // S1 orbit the verdict came from; absent when the orbits were averaged
+  optical: { rebuiltFrom: string; score: number } | null; // photo rebuild check (clarity.optical_rebuild), only after a radar 'destroyed'
+  sensorsDisagree: boolean;   // radar state "none" but optical says rebuilt (clarity.sensors_disagree); radar stages stay as they are
 };
 ```
 
@@ -157,6 +159,7 @@ Rules:
 - `version` changes on every export; readers cache by `id` + `version`.
 - Source-agnostic: entries come from `pipeline/data/projects.csv` whatever the register (DREAM, public reporting, later manual entry). Adding projects later = a new source adapter writing `projects.csv` rows; the read contract does not change.
 - Showcase rule: only projects where the satellite shows something are exported — a radar stage in or after the event month, or a Sentinel-2 photo change (`clarity.optical` ≥ `thresholds.showcase_min_optical`, `clarity.month` strictly after the event month; without a post-event radar stage `clarity` is measured at radar's biggest step on or after the event month). Each kept entry carries `showcaseReason` (what the satellite saw); every analysed project, kept or dropped, is listed in `pipeline/data/showcase.csv`.
+- Photo rebuild check (`pipeline/ambi/clarity.py`): after a radar `destroyed` stage, `optical` = the first of `thresholds.optical_rebuild_frames` (6) consecutive clean S2 frames whose footprint colour (footprint minus box, B04/B03/B02) all sit ≥ `thresholds.optical_rebuild_z` (7) × frame-to-frame noise away from the wreck (median of the first 3 frames after the destroyed month); `score` = 1 − exp(−lowest z / 4). It never changes `keyStages` or `state`. `sensorsDisagree` = state `none` and `optical` set; `/orbit` then shows an amber "SENSORS DISAGREE" recommendation and a "PHOTOS: REBUILT <month>" marker beside the radar stages. Both fields are in `projects.geojson` and every `RegistryEntry`.
 - Example files: `docs/registry-example/` (real values from the 2026-11-28 export, 3 projects).
 
 ## Static files served (no server API)

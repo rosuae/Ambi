@@ -22,6 +22,8 @@ export const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(
 // - risk is red only when an inspector visit is due (same rule as the Next case page), else neutral.
 // - days without activity only while the satellite sees no activity (state none).
 // - lostPct: share of the footprint lost in the destruction, only when measured and > 0.
+// - photoRebuilt: month the photos show a new structure (pipeline `optical`), a marker next to the radar stages, never one of them.
+// - verdict: 'disagree' when the pipeline says the sensors disagree (radar none, photos rebuilt), else the radar state.
 export const needsVisit = p => p.state === 'none' && p.riskScore > 0.5;
 function fromEntry(e) {
   const registered = !!e.registered;
@@ -37,6 +39,8 @@ function fromEntry(e) {
     observedPct: pct(e.observedProgress),
     daysNoActivity: registered && e.state === 'none' ? e.daysNoActivity ?? null : null,
     lostPct: lost > 0 ? lost : null,
+    photoRebuilt: e.optical?.rebuiltFrom ?? null,
+    verdict: e.sensorsDisagree ? 'disagree' : e.state,
     signal: e.confidence ? e.confidence.toUpperCase() : null
   };
 }

@@ -4,7 +4,7 @@ import xarray as xr
 from pyproj import Transformer
 from shapely.geometry import box
 
-from ambi.clarity import clarity, optical_clarity, radar_clarity
+from ambi.clarity import clarity, optical_clarity, optical_rebuild, radar_clarity, sensors_disagree
 from ambi.s2_scenes import pick_frames
 
 IDX = pd.period_range("2020-01", "2026-10", freq="M")
@@ -79,3 +79,25 @@ def test_post_war_photo_change_found_when_radar_month_is_pre_war():
     assert score == 0.0 and abs((month - M).n) <= 1
     post = clarity(0.0, optical_clarity(ds, picks, FP, month), month)
     assert showcase_reason({"destroyed": "2021-05"}, post, "2022-02", 0.5) == f"photo change {month} (inspector case)"
+
+
+def colours(new_from: str | None, seed=0, sd=0.004):
+    """Footprint colour per frame: noise around the wreck, plus a lasting shift from new_from (a new structure)."""
+    v = np.random.default_rng(seed).normal(0, sd, (len(IDX), 3))
+    if new_from:
+        v[IDX >= pd.Period(new_from, "M")] += 0.08
+    return pd.DataFrame(v, index=IDX)
+
+
+def test_optical_rebuild_fires_on_a_lasting_new_look_after_destruction():
+    got = optical_rebuild(colours("2024-06"), "2022-03", 7.0, 6)
+    assert got["rebuiltFrom"] == "2024-06" and got["score"] > 0.8
+    assert sensors_disagree("none", got) and not sensors_disagree("construction", got)
+
+
+def test_optical_rebuild_ignores_noise_and_short_blips():
+    f = colours(None)
+    f.loc[pd.Period("2024-06", "M"):pd.Period("2024-09", "M")] += 0.08  # 4 frames, shorter than the 6 required
+    assert optical_rebuild(f, "2022-03", 7.0, 6) is None
+    assert optical_rebuild(colours("2024-06"), None, 7.0, 6) is None  # no radar destruction: nothing to test
+    assert not sensors_disagree("none", None)
