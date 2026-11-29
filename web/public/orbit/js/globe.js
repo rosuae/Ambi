@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getJSON } from './data.js';
 
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -141,22 +142,48 @@ export function createGlobe(canvas, cities, onFrame) {
   /* country outlines (Natural Earth 1:110m, local file); Ukraine a touch brighter */
   const borderLines = (rings, r, color, opacity) => {
     const pos = [];
+    const index = [];
     for (const c of rings) {
-      for (let i = 2; i < c.length; i += 2) {
-        const a = latLonToVec3(c[i - 1], c[i - 2], r), b = latLonToVec3(c[i + 1], c[i], r);
-        pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      const first = pos.length / 3;
+      for (let i = 0; i < c.length; i += 2) {
+        const v = latLonToVec3(c[i + 1], c[i], r);
+        pos.push(v.x, v.y, v.z);
+        if (i) index.push(first + i / 2 - 1, first + i / 2);
       }
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    geo.setIndex(index);
     globe.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
       color, transparent: true, opacity, depthWrite: false
     })));
   };
-  fetch('/orbit/data/borders.json').then(r => r.json()).then(d => {
-    borderLines(d.lines, 1.002, 0x4C8FE8, 0.32);
-    borderLines(d.ukraine, 1.003, 0xBFE0FF, 0.95);
-  }).catch(() => { /* outlines are decoration; the dotted globe still works */ });
+  // GL lines are always 1 device px, so the highlight is a ribbon with a real width on the sphere
+  const borderRibbon = (rings, r, w, color, opacity) => {
+    const pos = [];
+    for (const c of rings) {
+      for (let i = 2; i < c.length; i += 2) {
+        const a = latLonToVec3(c[i - 1], c[i - 2], r), b = latLonToVec3(c[i + 1], c[i], r);
+        const side = b.clone().sub(a).cross(a).normalize().multiplyScalar(w / 2);
+        const [a1, a2, b1, b2] = [a.clone().add(side), a.clone().sub(side), b.clone().add(side), b.clone().sub(side)];
+        for (const v of [a1, a2, b1, b1, a2, b2]) pos.push(v.x, v.y, v.z);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide
+    }));
+    mesh.renderOrder = 2; // above the additive dots
+    globe.add(mesh);
+  };
+  const small = window.matchMedia('(max-width:600px)').matches;
+  getJSON('/data/geo/borders.json').then(d => {
+    // phones: 1 device px lines vanish between the dots, so the borders get a width too
+    if (small) borderRibbon(d.lines, 1.002, 0.0035, 0x6FA6F0, 0.55);
+    else borderLines(d.lines, 1.002, 0x4C8FE8, 0.32);
+    borderRibbon(d.ukraine, 1.003, small ? 0.009 : 0.0055, 0xD6E8FF, 0.95);
+  }).catch(err => console.warn('country outlines not loaded:', err)); // decoration: the dotted globe still works
 
   /* atmosphere rim */
   const atmo = new THREE.Mesh(
@@ -264,13 +291,29 @@ export function createGlobe(canvas, cities, onFrame) {
     if (!reduceMotion) resumeTimer = setTimeout(() => { auto = true; }, ms);
   };
 
-  function focusCity(c = city) {
-    view.tTheta = view.theta + (((c.lon * D2R - view.theta) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
-    view.tPhi = (90 - c.lat) * D2R;
-    view.tRadius = 2.92;
+  // one eased camera move (like a map flyTo); the render loop below plays it, reduced motion jumps
+  let tween = null;
+  const ease = u => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+  function flyTo(to, ms = 1400) {
     clearTimeout(resumeTimer);
     auto = false;
     idle = 0;
+    if (reduceMotion) {
+      Object.assign(view, to, { tTheta: to.theta, tPhi: to.phi, tRadius: to.radius });
+      tween = null;
+      return 0;
+    }
+    tween = { from: { theta: view.theta, phi: view.phi, radius: view.radius }, to, t0: performance.now(), ms };
+    return ms;
+  }
+
+  // returns the move's duration in ms (0 under reduced motion)
+  function focusCity(c = city, radius = 2.92) {
+    return flyTo({
+      theta: view.theta + (((c.lon * D2R - view.theta) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI,
+      phi: (90 - c.lat) * D2R,
+      radius
+    });
   }
 
   // one pointer drags, two pointers pinch-zoom (touch)
@@ -278,6 +321,7 @@ export function createGlobe(canvas, cities, onFrame) {
   let pinch = 0;
   const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   canvas.addEventListener('pointerdown', e => {
+    tween = null;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragging = true;
     clearTimeout(resumeTimer);
@@ -285,7 +329,7 @@ export function createGlobe(canvas, cities, onFrame) {
     idle = 0;
     lastX = e.clientX;
     lastY = e.clientY;
-    if (pts.size === 2) pinch = spread();
+    pinch = pts.size === 2 ? spread() : 0;
     canvas.setPointerCapture?.(e.pointerId);
   });
   canvas.addEventListener('pointermove', e => {
@@ -293,7 +337,7 @@ export function createGlobe(canvas, cities, onFrame) {
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pts.size >= 2) {
       const d = spread();
-      if (pinch) view.tRadius = clamp(view.tRadius * pinch / d, 2.25, 4.8);
+      if (pinch && d) view.tRadius = clamp(view.tRadius * pinch / d, 2.25, 4.8);
       pinch = d;
       return;
     }
@@ -306,7 +350,8 @@ export function createGlobe(canvas, cities, onFrame) {
   });
   const release = e => {
     pts.delete(e.pointerId);
-    if (pts.size === 1) { const p = [...pts.values()][0]; lastX = p.x; lastY = p.y; pinch = 0; }
+    pinch = pts.size === 2 ? spread() : 0;
+    if (pts.size === 1) { const p = [...pts.values()][0]; lastX = p.x; lastY = p.y; }
     if (!dragging || pts.size) return;
     dragging = false;
     idle = 0;
@@ -316,6 +361,7 @@ export function createGlobe(canvas, cities, onFrame) {
   window.addEventListener('pointercancel', release);
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
+    tween = null;
     view.tRadius = clamp(view.tRadius + e.deltaY * 0.0016, 2.25, 4.8);
   }, { passive: false });
 
@@ -328,10 +374,20 @@ export function createGlobe(canvas, cities, onFrame) {
 
     if (!dragging && auto && idle > 2.6) view.tTheta += dt * 0.013;
 
-    const k = 1 - Math.pow(0.001, dt);
-    view.theta += (view.tTheta - view.theta) * k;
-    view.phi += (view.tPhi - view.phi) * k;
-    view.radius += (view.tRadius - view.radius) * k;
+    if (tween) {
+      const u = Math.min(1, (performance.now() - tween.t0) / tween.ms);
+      const e = ease(u);
+      for (const key of ['theta', 'phi', 'radius']) {
+        view[key] = tween.from[key] + (tween.to[key] - tween.from[key]) * e;
+      }
+      view.tTheta = view.theta; view.tPhi = view.phi; view.tRadius = view.radius;
+      if (u === 1) tween = null;
+    } else {
+      const k = 1 - Math.pow(0.001, dt);
+      view.theta += (view.tTheta - view.theta) * k;
+      view.phi += (view.tPhi - view.phi) * k;
+      view.radius += (view.tRadius - view.radius) * k;
+    }
 
     camera.position.set(
       view.radius * Math.sin(view.phi) * Math.sin(view.theta),
@@ -389,8 +445,8 @@ export function createGlobe(canvas, cities, onFrame) {
   return {
     focusCity,
     resumeOrbit() {
-      resumeAuto();
-      view.tRadius = 3.95;
+      flyTo({ theta: view.theta, phi: view.phi, radius: 3.95 });
+      resumeAuto(1400);
     },
     dispose() {
       cancelAnimationFrame(raf);

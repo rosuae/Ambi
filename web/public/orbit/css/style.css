@@ -191,7 +191,7 @@ body.mode-detail #scene{opacity:.28;transition-duration:.5s}
 .city-label{
   position:absolute;left:22px;top:-19px;display:flex;flex-direction:column;gap:3px;
   padding:6px 9px;border:1px solid var(--line-2);background:rgba(3,9,20,.72);
-  backdrop-filter:blur(6px);text-align:left;white-space:nowrap;
+  text-align:left;white-space:nowrap; /* no backdrop blur: the Ukraine outline shows through */
 }
 .city-label b{font-family:var(--mono);font-size:10px;letter-spacing:.16em;font-weight:500;color:var(--text)}
 .city-label small{font-family:var(--mono);font-size:8px;letter-spacing:.12em;color:var(--text-3)}
@@ -487,10 +487,12 @@ a.btn-ghost,a.btn-danger{text-decoration:none;display:inline-flex;align-items:ce
   .view{padding:12px 16px 20px}
   .view-detail,.view-queue{overflow-x:hidden;-webkit-overflow-scrolling:touch}
 
-  /* orbit: globe in the top half, panels scroll up over it */
+  /* orbit: globe owns the top half (drag / pinch), the panels scroll in their own box below it */
   #scene{top:52px;height:48svh}
   .marker-layer{display:block;top:52px;bottom:auto;height:48svh;overflow:hidden}
-  .view-orbit{padding-top:calc(48svh - 8px);overflow-y:auto;overflow-x:hidden}
+  .view-orbit{top:48svh;padding-top:12px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(2,6,15,.55),rgba(2,6,15,.85))}
+  .view.view-orbit.is-active{pointer-events:auto}
   .view-orbit .side-panel{flex:none}
   .right-panel{order:-1}
   .project-list{overflow:visible}

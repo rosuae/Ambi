@@ -13,7 +13,7 @@ let version = '';
 const cases = new Map();
 
 const pct = v => (v == null ? null : Math.round(v * 100));
-const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r.json(); });
+export const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r.json(); });
 
 function fromEntry(e) {
   return {
