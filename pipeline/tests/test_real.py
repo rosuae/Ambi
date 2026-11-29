@@ -228,3 +228,9 @@ def test_both_orbits_only_when_drops_fall_in_the_same_window():
     assert "this orbit dates a drop to 2024-11" in late.evidence[1].detail
     same = project("2023-02")
     assert same.damage.both_orbits is True and "dates a drop" not in same.evidence[1].detail
+
+
+def test_showcase_exclude_is_read_from_the_config():
+    from ambi.config import load_config
+    excl = load_config("ukraine").showcase_exclude
+    assert {"dream-300925-82FA84FA", "known-ternopil-stusa-8"} <= excl

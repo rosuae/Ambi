@@ -41,6 +41,7 @@ class Config:
     ring_m: int = 30
     city: str | None = None
     thresholds: Thresholds = field(default_factory=Thresholds)
+    showcase_exclude: frozenset[str] = frozenset()  # project ids kept out of the export by hand
 
 
 def load_config(name_or_path: str = "ukraine") -> Config:
@@ -59,6 +60,7 @@ def load_config(name_or_path: str = "ukraine") -> Config:
         ring_m=int(raw.get("ring_m", 30)),
         city=raw.get("city"),
         thresholds=Thresholds(**(raw.get("thresholds") or {})),
+        showcase_exclude=frozenset(raw.get("showcase_exclude") or []),
     )
 
 

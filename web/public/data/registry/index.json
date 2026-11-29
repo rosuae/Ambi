@@ -1,7 +1,7 @@
 {
- "version": "2026-11-29-2ce62a0d",
+ "version": "2026-11-29-aa2163b8",
  "snapshotDate": "2026-11-29",
- "count": 14,
+ "count": 10,
  "projects": [
   {
    "id": "dream-080424-4E6DC47A",
@@ -43,126 +43,6 @@
     "s2": true,
     "radar": true,
     "cells": true
-   }
-  },
-  {
-   "id": "dream-170524-41B97AB3",
-   "name": "Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку по вул. Бучми, 36 в м. Харків",
-   "shortName": "БУЧМИ 36",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.361894,
-   "lat": 50.026739,
-   "state": "none",
-   "riskScore": 0.845,
-   "confidence": "low",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 142770087.0,
-   "currency": "UAH",
-   "paidShare": 0.845,
-   "extentShare": null,
-   "heightM": 27.0,
-   "paid": 120604868.01,
-   "expectedProgress": 0.846,
-   "observedProgress": 0.0,
-   "daysNoActivity": 926,
-   "confidenceReason": "footprint has 19 px (< 20)",
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.515,
-    "overall": 0.206,
-    "month": "2022-03"
-   },
-   "showcaseReason": "photo change 2022-03 (inspector case)",
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-080725-531F091E",
-   "name": "Капітальний ремонт гуртожитку №4, розташованого за адресою: м. Харків, пров. Отакара Яроша, 12, в частині заміни окремих існуючих заповнень віконних прорізів (к",
-   "shortName": "ОТАКАРА ЯРОША 12",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.215394,
-   "lat": 50.023235,
-   "state": "none",
-   "riskScore": 0.0,
-   "confidence": "low",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 3706889.0,
-   "currency": "UAH",
-   "paidShare": 0.0,
-   "extentShare": null,
-   "heightM": 15.0,
-   "paid": 0,
-   "expectedProgress": 1.0,
-   "observedProgress": 0.0,
-   "daysNoActivity": 508,
-   "confidenceReason": "footprint has 12 px (< 20)",
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.595,
-    "overall": 0.238,
-    "month": "2023-08"
-   },
-   "showcaseReason": "photo change 2023-08 (inspector case)",
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
-   }
-  },
-  {
-   "id": "dream-300925-82FA84FA",
-   "name": " Аварійно-відновлювальні роботи (капітальний ремонт) багатоквартирного житлового будинку по вул. Леся Сердюка, 54 в м. Харків",
-   "shortName": "ЛЕСЯ СЕРДЮКА 54",
-   "source": "DREAM",
-   "country": "UA",
-   "city": "Kharkiv",
-   "lon": 36.352283,
-   "lat": 50.043081,
-   "state": "none",
-   "riskScore": 0.0,
-   "confidence": "low",
-   "keyStages": {
-    "before": "2022-01"
-   },
-   "budget": 420213664.0,
-   "currency": "UAH",
-   "paidShare": 0.0,
-   "extentShare": null,
-   "heightM": 27.0,
-   "paid": 0,
-   "expectedProgress": 0.778,
-   "observedProgress": 0.0,
-   "daysNoActivity": 425,
-   "confidenceReason": "footprint has 19 px (< 20)",
-   "clarity": {
-    "radar": 0.0,
-    "optical": 0.997,
-    "overall": 0.399,
-    "month": "2025-10"
-   },
-   "showcaseReason": "photo change 2025-10 (inspector case)",
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": false
    }
   },
   {
@@ -445,47 +325,6 @@
     "month": "2023-02"
    },
    "showcaseReason": "destroyed 2023-02 (radar)",
-   "assets": {
-    "series": true,
-    "grid": true,
-    "s2": true,
-    "radar": true,
-    "cells": true
-   }
-  },
-  {
-   "id": "known-ternopil-stusa-8",
-   "name": "Ternopil, Vasylia Stusa 8 — 9-storey tower hit 19 Nov 2025, demolition from Dec 2025 (reference, not a register project)",
-   "shortName": "TERNOPIL STUSA 8",
-   "source": "Public reporting (not in a register)",
-   "country": "UA",
-   "city": "Ternopil",
-   "lon": 25.647561,
-   "lat": 49.55814,
-   "state": "none",
-   "riskScore": 0.0,
-   "confidence": "low",
-   "keyStages": {
-    "before": "2022-01",
-    "destroyed": "2026-01"
-   },
-   "budget": 0,
-   "currency": "UAH",
-   "paidShare": null,
-   "extentShare": 1.0,
-   "heightM": 27.0,
-   "paid": 0,
-   "expectedProgress": null,
-   "observedProgress": 0.0,
-   "daysNoActivity": 332,
-   "confidenceReason": "footprint has 4 px (< 20)",
-   "clarity": {
-    "radar": 0.167,
-    "optical": 0.99,
-    "overall": 0.496,
-    "month": "2026-01"
-   },
-   "showcaseReason": "destroyed 2026-01 (radar)",
    "assets": {
     "series": true,
     "grid": true,

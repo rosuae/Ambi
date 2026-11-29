@@ -180,10 +180,13 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         cl = clarity(radar, optical_clarity(s2[0], s2[1], poly, m) if s2 else 0.0, m)
         feature["properties"]["clarity"] = cl
         states[pid] = (meta, project.state, "destroyed" in project.key_stages)  # validation counts every analysed project
-        reason = showcase_reason(project.key_stages, cl, event_month, cfg.thresholds.showcase_min_optical)
+        excluded = meta.id in cfg.showcase_exclude
+        reason = None if excluded else showcase_reason(project.key_stages, cl, event_month,
+                                                       cfg.thresholds.showcase_min_optical)
         report.append({"key": pid, "id": meta.id, "name": meta.name, "shown": bool(reason),
-                       "reason": reason or f"nothing seen after {event_month}: stages {project.key_stages}, "
-                                           f"photo clarity {cl['optical']} at {cl['month']}"})
+                       "reason": reason or ("excluded by hand (showcase_exclude in config)" if excluded else
+                                            f"nothing seen after {event_month}: stages {project.key_stages}, "
+                                            f"photo clarity {cl['optical']} at {cl['month']}")})
         print(f"{meta.id:24} {'SHOW' if reason else 'drop':4} {report[-1]['reason']}")
         if not reason:
             continue
