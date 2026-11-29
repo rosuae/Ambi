@@ -15,7 +15,7 @@ from .clarity import clarity, optical_clarity, radar_clarity
 from .classify import build_project, expected_progress, monthly_index
 from .config import PIPELINE_DIR, Config
 from .export import grid_json, project_feature, series_json, write_all
-from .features import change_onset, contrast_series, damage_extent, pixel_zscores
+from .features import baseline_window, change_onset, contrast_series, damage_extent, pixel_zscores
 from .footprints import load_footprint
 from .mock import _category
 from .models import ProjectMeta
@@ -105,6 +105,10 @@ def read_projects(path=PROJECTS_CSV) -> list[tuple[str, ProjectMeta]]:
 
 OVER_WATER = ("bridge", "dam")  # destruction may brighten the radar: dated by change_onset if no drop is seen
 
+
+def ch_months(chip) -> pd.PeriodIndex:
+    return pd.DatetimeIndex(chip["time"].values).to_period("M")
+
 SHOWCASE_STAGES = ("destroyed", "construction", "rebuilt")
 SHOWCASE_CSV = PIPELINE_DIR / "data" / "showcase.csv"
 
@@ -147,17 +151,20 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
             continue
         meta = metas[pid]
         # same box and grid for both orbits, so the footprint pixel count does not depend on the orbit
-        project, c, overall = build_project(meta, contrasts, int(next(iter(chips.values()))[2].sum()), cfg, snapshot)
+        over_water = meta.category in OVER_WATER
+        onsets = {o: change_onset(pixel_zscores(ch, baseline_window(ch_months(ch), cfg.event_date, cfg.baseline_months),
+                                                cfg.thresholds.min_std_db), ins, pd.Period(event_month, "M"),
+                                  persist=cfg.thresholds.step_window_months)
+                  for o, (ch, _, ins, _) in chips.items()} if over_water else None
+        project, c, overall = build_project(meta, contrasts, int(next(iter(chips.values()))[2].sum()), cfg, snapshot,
+                                            onsets=onsets)
         # pixels, heatmap and damage extent from the orbit the verdict came from (asc when orbits were averaged)
         main = project.orbit or ("asc" if "asc" in chips else "desc")
         chip, crs, inside, ring = chips[main]
         z = pixel_zscores(chip, c.baseline, cfg.thresholds.min_std_db)
-        if meta.category in OVER_WATER and "destroyed" not in project.key_stages:
-            if m := change_onset(z, inside, c.baseline[1] + 1, persist=cfg.thresholds.step_window_months):
-                project.key_stages["destroyed"] = str(m)
-                project.destroyed_window = (str((m - 1).start_time.date()), str(m.end_time.date()))
         if c.destroyed and project.damage:
-            project.damage.extent_share = damage_extent(z, inside, c.destroyed.month, cfg.thresholds.z_damage)
+            project.damage.extent_share = damage_extent(z, inside, c.destroyed.month, cfg.thresholds.z_damage,
+                                                        any_sign=over_water)
         feature = project_feature(project, poly)
         k = 2 * cfg.thresholds.step_window_months
         radar, m = radar_clarity(contrasts, project.key_stages, k)
@@ -187,7 +194,7 @@ def build_real(cfg: Config, ids: list[str], snapshot: date) -> None:
         grids.append(grid_json(meta.id, main, z, crs, inside, ring))
         extent = project.damage.extent_share if project.damage else None  # same inputs as the heightProfile
         if cj := cells_json(meta.id, z, poly, crs, project.key_stages, index, extent,
-                            meta.category not in OVER_WATER):
+                            not over_water):
             cells.append(cj)
         done.append((pid, meta.id, poly, s2))
         print(f"{meta.id:24} {project.state:12} clarity {feature['properties']['clarity']} stages {project.key_stages}")

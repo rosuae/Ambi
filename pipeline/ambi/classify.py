@@ -84,8 +84,9 @@ def _baseline(index: pd.PeriodIndex, event: date, months: int) -> tuple[pd.Perio
 # ---------- core classification ----------
 
 def classify_series(s: pd.Series, event_date: date, baseline_months: int, th: Thresholds,
-                    destroyed_elsewhere: bool = False) -> SeriesClass:
-    """destroyed_elsewhere: another orbit saw this building destroyed, so a cleared-lot low applies here too."""
+                    destroyed_elsewhere: bool = False, onset: pd.Period | None = None) -> SeriesClass:
+    """destroyed_elsewhere: another orbit saw this building destroyed, so a cleared-lot low applies here too.
+    onset: per-pixel change onset (features.change_onset, bridges/dams), the destruction when no drop is seen."""
     v = to_monthly(s)
     k = th.step_window_months
     steps = detect_steps(v, k, th.min_shift_db)
@@ -117,6 +118,9 @@ def classify_series(s: pd.Series, event_date: date, baseline_months: int, th: Th
         if len(year) >= 6 and float(year.median()) <= base_med - th.min_shift_db:
             below = v.loc[post_start:] <= base_med - th.min_shift_db / 2
             destroyed = Step(below.idxmax(), float(year.median()) - base_med, gradual=True)
+
+    if destroyed is None and onset is not None and onset >= post_start:
+        destroyed = Step(onset, float(v.loc[onset : onset + (k - 1)].median()) - base_med)
 
     ref_from = destroyed.month if destroyed else post_start
     ref = float(v.loc[ref_from : ref_from + (k - 1)].median())
@@ -235,14 +239,14 @@ def risk_score(paid: float, budget: float, observed: float, days_no_activity: in
     return paid_share * (1.0 - observed) * min(1.0, days_no_activity / cap)
 
 
-def classify_orbits(contrasts: dict[str, pd.Series], cfg: Config):
+def classify_orbits(contrasts: dict[str, pd.Series], cfg: Config, onsets: dict | None = None):
     """-> (verdict, the series it came from, each orbit's own verdict, the verdict's orbit or None when the
-    orbits were averaged, orbits the construction was borrowed from)."""
+    orbits were averaged, orbits the construction was borrowed from). onsets: {orbit: change onset} (bridges/dams)."""
     th = cfg.thresholds
     overall = combine_orbits(contrasts)
     c = classify_series(overall, cfg.event_date, cfg.baseline_months, th)
     per_orbit = {
-        o: classify_series(s, cfg.event_date, cfg.baseline_months, th)
+        o: classify_series(s, cfg.event_date, cfg.baseline_months, th, onset=(onsets or {}).get(o))
         for o, s in contrasts.items()
         if s is not None and len(to_monthly(s)) >= 3 * th.step_window_months
     }
@@ -283,10 +287,11 @@ def build_project(
     cfg: Config,
     snapshot: date,
     extent_share: float | None = None,
+    onsets: dict | None = None,
 ) -> tuple[Project, SeriesClass, pd.Series]:
     """contrasts: {"asc": Series, "desc": Series} of monthly building-vs-surroundings dB."""
     th = cfg.thresholds
-    c, overall, per_orbit, main, helpers = classify_orbits(contrasts, cfg)
+    c, overall, per_orbit, main, helpers = classify_orbits(contrasts, cfg, onsets)
 
     # Evidence: each orbit's own verdict vs the overall one.
     evidence = []

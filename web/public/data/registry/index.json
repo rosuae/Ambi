@@ -1,5 +1,5 @@
 {
- "version": "2026-11-29-363c8ba3",
+ "version": "2026-11-29-2ce62a0d",
  "snapshotDate": "2026-11-29",
  "count": 14,
  "projects": [
@@ -300,28 +300,28 @@
    "lat": 46.670363,
    "state": "none",
    "riskScore": 0.0,
-   "confidence": "low",
+   "confidence": "high",
    "keyStages": {
     "before": "2022-01",
-    "destroyed": "2022-11"
+    "destroyed": "2022-08"
    },
    "budget": 0,
    "currency": "UAH",
    "paidShare": null,
-   "extentShare": null,
+   "extentShare": 0.598,
    "heightM": 15.0,
    "paid": 0,
    "expectedProgress": null,
    "observedProgress": 0.0,
-   "daysNoActivity": 1762,
-   "confidenceReason": "orbits disagree",
+   "daysNoActivity": 1581,
+   "confidenceReason": null,
    "clarity": {
-    "radar": 0.372,
-    "optical": 0.382,
-    "overall": 0.376,
-    "month": "2022-11"
+    "radar": 0.366,
+    "optical": 0.333,
+    "overall": 0.353,
+    "month": "2022-08"
    },
-   "showcaseReason": "destroyed 2022-11 (radar)",
+   "showcaseReason": "destroyed 2022-08 (radar)",
    "assets": {
     "series": true,
     "grid": true,
@@ -349,7 +349,7 @@
    "budget": 0,
    "currency": "UAH",
    "paidShare": null,
-   "extentShare": 0.293,
+   "extentShare": 0.305,
    "heightM": 10.0,
    "paid": 0,
    "expectedProgress": null,
@@ -382,28 +382,28 @@
    "lat": 46.777883,
    "state": "none",
    "riskScore": 0.0,
-   "confidence": "low",
+   "confidence": "high",
    "keyStages": {
     "before": "2022-01",
-    "destroyed": "2022-11"
+    "destroyed": "2023-05"
    },
    "budget": 0,
    "currency": "UAH",
    "paidShare": null,
-   "extentShare": null,
+   "extentShare": 0.739,
    "heightM": 30.0,
    "paid": 0,
    "expectedProgress": null,
    "observedProgress": 0.0,
-   "daysNoActivity": 1762,
-   "confidenceReason": "orbits disagree",
+   "daysNoActivity": 1308,
+   "confidenceReason": null,
    "clarity": {
-    "radar": 0.238,
-    "optical": 0.483,
-    "overall": 0.336,
-    "month": "2022-11"
+    "radar": 0.376,
+    "optical": 0.464,
+    "overall": 0.411,
+    "month": "2023-05"
    },
-   "showcaseReason": "destroyed 2022-11 (radar)",
+   "showcaseReason": "destroyed 2023-05 (radar)",
    "assets": {
     "series": true,
     "grid": true,

@@ -333,6 +333,8 @@ def main():
     me = sub.add_parser("mock-export")
     me.add_argument("--n", type=int, default=5)
     args = p.parse_args()
+    if args.cmd == "footprint" and not args.osm_ways and (args.lat is None or args.lon is None):
+        p.error("footprint needs --osm-ways or both --lat and --lon")
     cfg = load_config(args.config)
     {"check": cmd_check, "footprint": cmd_footprint, "chips": cmd_chips, "analyze": cmd_analyze,
      "dream-scan": cmd_dream_scan, "locate": cmd_locate,

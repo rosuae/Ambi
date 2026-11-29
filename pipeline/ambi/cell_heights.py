@@ -77,6 +77,8 @@ def cell_curves(zs: np.ndarray, months: list[str], stages: dict,
     T, C = zs.shape
     h = np.ones((T, C))
     zs = pd.DataFrame(zs).ffill().fillna(0).to_numpy()  # missing months: last value; none yet: baseline
+    if not follow_block:
+        zs = -np.abs(zs)  # over water: distance from the baseline either way is the loss, and recovery back to 0
     destroyed, construction, rebuilt = stages.get("destroyed"), stages.get("construction"), stages.get("rebuilt")
     if not destroyed:
         return h, np.zeros(C, bool)  # never collapses without a detected destruction (same as the block)
@@ -91,8 +93,7 @@ def cell_curves(zs: np.ndarray, months: list[str], stages: dict,
     for c in range(C):
         run = 0
         for t in range(T):
-            lost = zs[t, c] < Z_LOSS if follow_block else abs(zs[t, c]) > -Z_LOSS
-            run = run + 1 if n[t] >= d and lost else 0
+            run = run + 1 if n[t] >= d and zs[t, c] < Z_LOSS else 0
             first = n[t] - RUN + 1
             if run == RUN and first < end and (follow_block or first <= d + SYNC):  # over water: only the event
                 low[c] = d if first <= d + SYNC else first

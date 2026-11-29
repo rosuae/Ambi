@@ -104,7 +104,7 @@ function columnStages(cells) {
     const building = cells.stages?.[t] ?? 'before';
     if (cells.cells[c].own === false) return cells.followBlock === false ? 'before' : building; // bridges/dams: standing
     low[c] = Math.min(low[c], h);
-    return low[c] >= 1 ? building : h >= 1 ? 'rebuilt' : h > low[c] + 0.01 ? 'construction' : 'destroyed';
+    return low[c] >= 1 ? (cells.followBlock === false ? 'before' : building) : h >= 1 ? 'rebuilt' : h > low[c] + 0.01 ? 'construction' : 'destroyed';
   }));
 }
 

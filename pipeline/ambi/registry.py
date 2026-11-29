@@ -22,7 +22,6 @@ SHORT_NAMES = {
     "known-antonivskyi-bridge": "ANTONIVSKYI BRIDGE",
     "known-desna-bridge-chernihiv": "DESNA BRIDGE CHERNIHIV",
     "known-kakhovka-dam": "KAKHOVKA DAM",
-    "known-antonivka-rail-bridge": "ANTONIVKA RAIL BRIDGE",
     "known-dnipro-peremohy-118": "DNIPRO PEREMOHY 118",
     "known-chernihiv-hotel-ukraine": "HOTEL UKRAINE CHERNIHIV",
     "known-uman-zakhysnykiv-25": "UMAN ZAKHYSNYKIV 25",
